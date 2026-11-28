@@ -16,7 +16,8 @@ import {
   configured,
   live,
   supabase,
-  downloadFile,
+  liveFileDelivery,
+  liveProfileRpc,
   getProfileImageUrl,
   type Backend,
   type Snapshot,
@@ -38,8 +39,8 @@ import { LocalFileStore, compressPhoto, fileDigest, type StoredFile } from "./lo
 const BusinessWorkspace = lazy(() => import("./BusinessWorkspace"));
 const FinanceWorkspace = lazy(() => import("./FinanceWorkspace"));
 const SettingsWorkspace = lazy(() => import("./WorkspaceSettings"));
-const LocalDocumentFile = lazy(() => import("./LocalDocumentFile"));
-const DocumentHistory = lazy(() => import("./DocumentHistory"));
+const DocumentWorkspace = lazy(() => import("./DocumentWorkspace"));
+const FieldReportHistory = lazy(() => import("./FieldReportHistory"));
 const NotificationHistory = lazy(() => import("./BusinessWorkspace").then(m => ({ default: m.NotificationHistory })));
 const OperationalOverview = lazy(() => import("./BusinessWorkspace").then(m => ({ default: m.OperationalOverview })));
 
@@ -72,7 +73,6 @@ function App() {
   const [lens, setLens] = useState<Lens>("combined"),
     [page, setPage] = useState(location.pathname.split("/")[1] || "inbox");
   const [form, setForm] = useState(""),
-    [search, setSearch] = useState(""),
     [palette, setPalette] = useState(false),
     [query, setQuery] = useState(""),
     [message, setMessage] = useState(""),
@@ -87,7 +87,6 @@ function App() {
     [syncing, setSyncing] = useState(false),
     [syncError, setSyncError] = useState("");
   const [capturing, setCapturing] = useState(false);
-  const [selectedDocument, setSelectedDocument] = useState("");
   const [email, setEmail] = useState(""),
     [code, setCode] = useState(""),
     [sent, setSent] = useState(false),
@@ -241,9 +240,11 @@ function App() {
         ? new Outbox(store, async (job) => {
             const localTransport = backend !== live ? { upload: async (file: StoredFile) => {
               const saved = await new LocalFileStore(data!.profile.id).put(file.id, new File([file.blob], file.name, { type: file.type }));
-              return { key: `photos/local/${file.id}`, sha256: saved.sha256 };
-            }} : null;
-            return sendFieldJob(job, localTransport, args => backend.rpc("sync_field_report", args));
+              return { id: file.id, key: `photos/local/${file.id}`, sha256: saved.sha256 };
+            }} : { upload: (file: StoredFile, context: { report: string; project: string }) =>
+              liveFileDelivery(data!.profile.id).upload(file, { purpose: "field", record: context.report, project: context.project }) };
+            return sendFieldJob(job, localTransport, args => backend === live
+              ? liveProfileRpc(data!.profile.id, "sync_field_report", args) : backend.rpc("sync_field_report", args));
           })
         : null,
     [store, backend],
@@ -290,9 +291,7 @@ function App() {
   }, [backend]);
   function nav(next: string) {
     setPage(next);
-    setSelectedDocument("");
     setForm("");
-    setSearch("");
     setPalette(false);
     history.pushState({}, "", `/${next}`);
   }
@@ -600,9 +599,6 @@ function App() {
     documents = data.documents.filter(inLens);
   const pending = requests.filter(
     (r) => r.status === "pending" && r.can_decide,
-  );
-  const filteredDocs = documents.filter((d) =>
-    `${d.doc_no} ${d.title}`.toLowerCase().includes(search.toLowerCase()),
   );
   const title =
     (
@@ -1213,234 +1209,10 @@ function App() {
             </>
           )}
           {page === "projects" && <Suspense fallback={<p>Loading workspace?</p>}><BusinessWorkspace mode="projects" backend={backend} data={data} onChanged={() => void refresh()} /></Suspense>}
-          {page === "documents" && (
-            <>
-              {can("documents.create") && (
-                <form
-                  className="form-panel"
-                >
-                  <h3>Create document draft</h3>
-                  <div className="form-grid">
-                    <label>
-                      Division
-                      <select name="division" defaultValue={lens === "eng" ? "ENG" : lens === "amg" ? "AMG" : "COR"}>
-                        <option value="ENG">Engineering</option>
-                        <option value="AMG">Asset Management</option>
-                        <option value="COR">Corporate</option>
-                      </select>
-                    </label>
-                    <label>
-                      Project
-                      <input name="project" placeholder="P014 or CORP" />
-                    </label>
-                    <label>
-                      Document type
-                      <select name="type">
-                        <option value="RPT">Report</option>
-                        <option value="DWG">Drawing</option>
-                        <option value="LTR">Letter</option>
-                        <option value="CTR">Contract</option>
-                        <option value="QTN">Quotation</option>
-                        <option value="PO">Purchase order</option>
-                        <option value="INV">Invoice</option>
-                        <option value="MIN">Minutes</option>
-                        <option value="POL">Policy</option>
-                      </select>
-                    </label>
-                    <label>
-                      Title
-                      <input name="title" required maxLength={200} />
-                    </label>
-                    <label className="span">
-                      Excerpt
-                      <textarea name="excerpt" maxLength={4096} />
-                    </label>
-                  </div>
-                  <button
-                    type="submit"
-                    onClick={async (event) => {
-                      event.preventDefault();
-                      const form = event.currentTarget.form;
-                      if (!form || !backend) return;
-                      const values = new FormData(form);
-                      try {
-                        await backend.rpc("create_document", {
-                          p_division: String(values.get("division")),
-                          p_project: String(values.get("project") || "CORP"),
-                          p_type: String(values.get("type")),
-                          p_title: String(values.get("title")),
-                          p_excerpt: String(values.get("excerpt") || ""),
-                        });
-                        form.reset();
-                        setMessage("Document draft created.");
-                        await refresh(backend);
-                      } catch (e) {
-                        setError((e as Error).message);
-                      }
-                    }}
-                  >
-                    Create draft
-                  </button>
-                </form>
-              )}
-              <label className="filter">
-                Find by number or title
-                <input
-                  type="search"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="DRN-ENG-P014…"
-                />
-              </label>
-              <div
-                className="table-wrap"
-                tabIndex={0}
-                role="region"
-                aria-label="Scrollable records"
-              >
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Document</th>
-                      <th>Title</th>
-                      <th>Status</th>
-                      <th>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredDocs.map((d) => (
-                      <tr key={d.id}>
-                        <td>
-                          <button
-                            className="code"
-                            onClick={() =>
-                              void navigator.clipboard
-                                .writeText(d.doc_no)
-                                .then(() =>
-                                  setMessage("Document number copied."),
-                                )
-                                .catch(() =>
-                                  setError(
-                                    "Copy is unavailable in this browser.",
-                                  ),
-                                )
-                            }
-                          >
-                            {d.doc_no}
-                          </button>
-                        </td>
-                        <td>{d.title}</td>
-                        <td>
-                          <Status value={d.status} />
-                        </td>
-                        <td>
-                          <div className="action-stack">
-                            <button onClick={() => setSelectedDocument(d.id)}>View history</button>
-                            {d.status === "released" && !preview && (
-                              <button
-                                onClick={() =>
-                                  void downloadFile(d.id).catch((e) =>
-                                    setError(e.message),
-                                  )
-                                }
-                              >
-                                Download
-                              </button>
-                            )}
-                            {preview && d.can_manage && <Suspense fallback={<span>Loading file controls?</span>}><LocalDocumentFile backend={backend} profile={data.profile} document={d} onSaved={() => void refresh()} /></Suspense>}
-                            {!preview && d.can_manage && d.status === "draft" && !d.has_file && <small>File upload is not configured for this workspace.</small>}
-                            {d.can_manage && d.status === "draft" && (
-                              <>
-                                <button
-                                  onClick={async () => {
-                                    if (!backend) return;
-                                    try {
-                                      await backend.rpc("submit_document", {
-                                        p_id: d.id,
-                                      });
-                                      setMessage("Document submitted for review.");
-                                      await refresh(backend);
-                                    } catch (e) {
-                                      setError((e as Error).message);
-                                    }
-                                  }}
-                                >
-                                  Submit for review
-                                </button>
-                              </>
-                            )}
-                            {d.can_release && d.status === "in_review" && (
-                              <button
-                                onClick={async () => {
-                                  if (!backend) return;
-                                  try {
-                                    await backend.rpc("release_document", {
-                                      p_id: d.id,
-                                    });
-                                    setMessage("Document released.");
-                                    await refresh(backend);
-                                  } catch (e) {
-                                    setError((e as Error).message);
-                                  }
-                                }}
-                              >
-                                Release
-                              </button>
-                            )}
-                            {d.can_manage && d.status === "released" && (
-                              <button
-                                onClick={async () => {
-                                  if (!backend) return;
-                                  try {
-                                    await backend.rpc(
-                                      "create_document_revision",
-                                      { p_id: d.id },
-                                    );
-                                    setMessage("Document revision created.");
-                                    await refresh(backend);
-                                  } catch (e) {
-                                    setError((e as Error).message);
-                                  }
-                                }}
-                              >
-                                Create revision
-                              </button>
-                            )}
-                            {d.can_manage &&
-                              ["draft", "in_review"].includes(d.status) && (
-                                <button
-                                  onClick={async () => {
-                                    if (!backend) return;
-                                    try {
-                                      await backend.rpc("withdraw_document", {
-                                        p_id: d.id,
-                                      });
-                                      setMessage("Document withdrawn.");
-                                      await refresh(backend);
-                                    } catch (e) {
-                                      setError((e as Error).message);
-                                    }
-                                  }}
-                                >
-                                  Withdraw
-                                </button>
-                              )}
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                {!filteredDocs.length && (
-                  <Empty
-                    title="No documents found."
-                    text="Released documents appear here when they are available to you."
-                  />
-                )}
-              </div>
-              {selectedDocument && <Suspense fallback={<p>Loading document details…</p>}><DocumentHistory key={selectedDocument} backend={backend} profile={data.profile} id={selectedDocument} onChanged={() => void refresh()} onClose={() => setSelectedDocument("")} /></Suspense>}
-            </>
-          )}
+          {page === "documents" && <Suspense fallback={<p>Loading documents?</p>}><DocumentWorkspace
+            key={`${data.profile.id}-${lens}`} backend={backend} profile={data.profile}
+            division={lens === "combined" ? null : lens === "eng" ? "ENG" : "AMG"}
+            preview={preview} onChanged={() => void refresh()} /></Suspense>}
           {page === "people" && <Suspense fallback={<p>Loading workspace?</p>}><BusinessWorkspace mode="people" backend={backend} data={data} onChanged={() => void refresh()} /></Suspense>}
           {page === "capture" && (
             <section className="form-panel">
@@ -1462,7 +1234,7 @@ function App() {
                     <textarea name="note" required maxLength={12000} rows={6} />
                   </label>
                   <label>Site photos (optional, up to six)<input name="photos" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" multiple /></label>
-                  {!preview && <small>Photos remain on this device until photo delivery is available.</small>}
+                  <small>Photos stay on this device until private storage and report delivery are both confirmed.</small>
                   <div className="actions">
                     <button className="primary" disabled={capturing}>{capturing ? "Saving photos and report?" : "Save on this device"}</button>
                     <button
@@ -1486,6 +1258,7 @@ function App() {
               )}
             </section>
           )}
+          {page === "capture" && <Suspense fallback={<p>Loading synced reports?</p>}><FieldReportHistory key={`${data.profile.id}:${queueCount}`} backend={backend} profile={data.profile} preview={preview} /></Suspense>}
           {page === "finance" && <Suspense fallback={<p>Loading finance workspace…</p>}><FinanceWorkspace backend={backend} data={data} chartStyle={financeChartStyle} /></Suspense>}
           {page === "settings" && <Suspense fallback={<p>Loading settings…</p>}>
             <SettingsWorkspace

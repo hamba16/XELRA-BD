@@ -148,7 +148,7 @@ input, select, textarea { border-radius: var(--r-1); min-width: 0; max-width: 10
 .rail-profile { display: grid; grid-template-columns: 36px minmax(0, 1fr); align-items: center; gap: 2px 10px; padding-bottom: 12px; }
 .rail-bottom .avatar { background: rgb(180 202 218 / 9%); border: 1px solid rgb(180 202 218 / 27%); color: var(--rail-text); border-radius: 3px; }
 .profile-icon { width: 18px; height: 18px; }
-.rail-bottom strong { align-self: end; font-size: var(--t-12); font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; }
+.rail-bottom strong { align-self: end; font-size: var(--t-14); font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; }
 .rail-bottom small { color: var(--rail-muted); font-size: var(--t-12); line-height: 1.4; }
 .rail-account-actions { display: grid; gap: 6px; }
 .rail-account-divider { display: block; width: calc(100% - 16px); height: 1px; background: rgb(172 194 210 / 24%); }
@@ -224,7 +224,9 @@ main.dashboard-page { position: relative; isolation: isolate; background: transp
 .form-panel { padding: var(--s5); gap: var(--s5); }
 .form-panel > h3 { margin: 0; padding-bottom: var(--s4); border-bottom: 1px solid var(--workspace-rule); }
 .form-panel > .actions { padding-top: var(--s4); border-top: 1px solid var(--workspace-rule); gap: var(--s3); }
-.form-grid { gap: var(--s4) var(--s5); align-items: start; }
+.form-grid { gap: var(--s4) var(--s5); align-items: start; min-width: 0; }
+.form-panel { min-width: 0; }
+.form-panel label { min-width: 0; grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
 .form-grid > label { min-width: 0; line-height: 1.5; }
 .form-grid > label:has(textarea) { grid-column: 1 / -1; }
 .form-panel :where(p, small), .notice { overflow-wrap: anywhere; }

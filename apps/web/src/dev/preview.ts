@@ -171,6 +171,22 @@ export function createPreview(profile: Profile): Backend {
     },
     async signOut() {},
     async rpc(name, args) {
+      if (name === "field_report_page") {
+        const rows = [...reports.values()].map(value => {
+          const row = JSON.parse(value) as { p_client: string; p_project: string; p_captured: string; p_body: { note: string; attachments?: { id: string; name: string; size: number; sha256: string }[] } };
+          return { id: row.p_client, project: row.p_project, captured_at: row.p_captured, note: row.p_body.note, photos: row.p_body.attachments || [] };
+        }).reverse();
+        const offset = Number(args.p_offset || 0);
+        return { items: rows.slice(offset, offset + 50), has_more: rows.length > offset + 50 };
+      }
+      if (name === "document_page") {
+        const search = String(args.p_search || "").toLowerCase();
+        const rows = state.documents.filter(d => (!args.p_division || d.division === args.p_division)
+          && (!args.p_status || args.p_status === "all" || d.status === args.p_status)
+          && `${d.doc_no} ${d.title}`.toLowerCase().includes(search));
+        const offset = Number(args.p_offset || 0);
+        return structuredClone({ items: rows.slice(offset, offset + 50), has_more: rows.length > offset + 50 });
+      }
       if (workflows.has(name)) return workflows.rpc(name, args);
       if (["document_detail", "acknowledge_document", "return_document"].includes(name)) {
         const document = state.documents.find(d => d.id === args.p_id);

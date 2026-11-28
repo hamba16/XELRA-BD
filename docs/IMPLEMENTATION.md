@@ -1,5 +1,7 @@
 # Enhanced workspace integration · 26 November 2026
 
+**Current record:** [Verified build state — 29 November 2026](CURRENT_STATE.md) and [private file delivery batch](batches/private-file-delivery.md). The original integration tables below are historical; newer code includes approval-backed document revisions, people/finance/collaboration workflows and verified document/field transport. Hosted phase acceptance remains separate.
+
 ## Source coverage
 
 All 34 files in `files/` are covered by `docs/source/inventory.json`. The ZIP and nested extracted lab match byte for byte. Both PNGs were inspected; the enhanced 1200-pixel root PNG is used by the workspace. The SVG/TS mark retains the supplied geometry. Source text, SQL, TypeScript, Python, tests, workflow, configuration and simulation assumptions were read before integration.

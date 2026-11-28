@@ -2,6 +2,7 @@ name = "xelra-edge"
 main = "index.mjs"
 compatibility_date = "2026-11-26"
 workers_dev = false
+# Add reviewed custom-domain routes only during provider acceptance.
 [triggers]
 crons = ["17 */12 * * *", "*/5 * * * *"]
 [vars]
@@ -12,12 +13,5 @@ bucket_name = "xelra-documents"
 [[r2_buckets]]
 binding = "BACKUPS"
 bucket_name = "xelra-backups"
-routes = [
-  { pattern = "files.dreniak.com", custom_domain = true }
-]
-
-[vars]
-MAIL_ENABLED = "false"
-APP_ORIGIN = "https://xelra-eight.vercel.app"
-SUPABASE_URL = "https://flxzdexhke.supabase.co"
-SUPABASE_PUBLISHABLE_KEY = "sb_publishable_..."
+# APP_ORIGIN, SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY are supplied by the
+# reviewed environment. SUPABASE_SECRET_KEY is a Worker secret, never a var.

@@ -1,5 +1,7 @@
 # Blueprint implementation inventory
 
+**Current assessment:** [Verified build state — 29 November 2026](CURRENT_STATE.md) supersedes the historical matrix below. The 27 November workflow migrations and 29 November private-file batch implement several entries still labelled untouched here. Retain this matrix as the dated baseline, not the current backlog.
+
 Status date: 26 November 2026
 
 This inventory compares the integrated [XELRA blueprint](../XELRA_BLUEPRINT.md) with the executable workspace and the [implementation record](IMPLEMENTATION.md).

@@ -8,7 +8,7 @@ test('file boundary forwards user token and rejects untrusted origins, keys and 
  assert.equal((await serveFile(new Request(url),env)).status,401);
  assert.equal((await serveFile(new Request(url,{method:'POST'}),env)).status,405);
  assert.equal((await serveFile(new Request(url,{headers:{Origin:'https://evil.test'}}),env)).status,403);
- const r=await serveFile(req(),env,async(_url,init)=>{assert.equal(init.headers.authorization,'Bearer user-token');assert.equal(init.headers['Content-Profile'],'api');return Response.json('documents/ENG/test.pdf');});
+ const r=await serveFile(req(),env,async(_url,init)=>{assert.equal(init.headers.authorization,'Bearer user-token');assert.equal(init.headers['Content-Profile'],'api');return Response.json({key:'documents/ENG/test.pdf'});});
  assert.equal(await r.text(),'document');assert.equal(r.headers.get('cache-control'),'no-store');
  assert.equal((await serveFile(req(),env,async()=>Response.json(null))).status,403);
  assert.equal((await serveFile(req(),env,async()=>Response.json('../secret'))).status,403);

@@ -1,5 +1,7 @@
 # Setup, release and recovery
 
+For the current document/field transport, follow the [private file batch deployment order](../docs/batches/private-file-delivery.md#deployment-order-and-remaining-acceptance). The database reservation migration must precede the compatible Worker and frontend. File verification uses a Worker secret; no service key belongs in a browser variable.
+
 ## Toolchain and state
 
 Use Terraform 1.14.0, Supabase CLI 2.109.1, Node 22, Python 3.11+, Docker for local Supabase, and a PostgreSQL client matching the hosted major version (17 in the supplied config/workflows). Provider versions and checksums are locked. Do not upgrade the CLI to v3 without reviewing commands and configuration. No provider pricing assumption in the simulation is a live quote.

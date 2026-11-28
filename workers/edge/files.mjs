@@ -1,3 +1,4 @@
+import { safeObjectKey, userRpc } from './uploads.mjs';
 export async function serveFile(req, env, fetcher = fetch) {
   const headers = {
     "Cache-Control": "no-store",
@@ -20,42 +21,30 @@ export async function serveFile(req, env, fetcher = fetch) {
   if (!["GET", "HEAD"].includes(req.method))
     return new Response("Method not allowed", { status: 405, headers });
   const m = new URL(req.url).pathname.match(
-    /^\/files\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i,
+    /^\/files\/(field\/)?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i,
   );
   if (!m) return new Response("Not found", { status: 404, headers });
   const jwt = req.headers.get("authorization");
   if (!jwt?.startsWith("Bearer "))
     return new Response("Sign in first", { status: 401, headers });
   try {
-    const response = await fetcher(`${env.SUPABASE_URL}/rest/v1/rpc/file_key`, {
-      method: "POST",
-      headers: {
-        apikey: env.SUPABASE_PUBLISHABLE_KEY,
-        authorization: jwt,
-        "Content-Type": "application/json",
-        "Content-Profile": "api",
-        "Accept-Profile": "api",
-      },
-      body: JSON.stringify({ p_file: m[1] }),
-      signal: AbortSignal.timeout(15000),
-    });
+    const kind = m[1] ? 'field' : 'document';
+    const response = await userRpc(env, jwt, 'file_descriptor', { p_id: m[2], p_kind: kind }, fetcher);
     if (!response.ok)
       return new Response("Not allowed", { status: 403, headers });
-    const key = await response.json();
-    if (
-      typeof key !== "string" ||
-      !key.startsWith("documents/") ||
-      key.split("/").includes("..")
-    )
+    const descriptor = await response.json();
+    if (!descriptor || !safeObjectKey(descriptor.key, kind))
       return new Response("Not allowed", { status: 403, headers });
-    const object = await env.DOCS.get(key);
+    const object = req.method === 'HEAD' ? await env.DOCS.head(descriptor.key) : await env.DOCS.get(descriptor.key);
     if (!object)
       return new Response("File unavailable", { status: 404, headers });
+    if (descriptor.verified && (object.size !== descriptor.size || object.customMetadata?.sha256 !== descriptor.sha256))
+      return new Response('Stored file verification failed.', { status: 503, headers });
     return new Response(req.method === "HEAD" ? null : object.body, {
       headers: {
         ...headers,
         "Content-Type":
-          object.httpMetadata?.contentType || "application/octet-stream",
+          descriptor.type || "application/octet-stream",
         "Content-Disposition": "attachment",
         "Content-Security-Policy": "default-src 'none'; sandbox",
       },

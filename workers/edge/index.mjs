@@ -1,4 +1,5 @@
 import { serveFile } from "./files.mjs";
+import { uploadFile } from "./uploads.mjs";
 import { dispatch } from "./notifications.mjs";
 export async function rpc(env, name, args = {}, fetcher = fetch) {
   const r = await fetcher(`${env.SUPABASE_URL}/rest/v1/rpc/${name}`, {
@@ -80,7 +81,9 @@ export async function monitor(env, fetcher = fetch, now = Date.now()) {
   return alerts;
 }
 export default {
-  fetch: serveFile,
+  fetch(req, env) {
+    return new URL(req.url).pathname.startsWith('/uploads/') ? uploadFile(req, env) : serveFile(req, env);
+  },
   scheduled(event, env, ctx) {
     ctx.waitUntil(
       event.cron === "*/5 * * * *" ? dispatch(env, rpc) : monitor(env),

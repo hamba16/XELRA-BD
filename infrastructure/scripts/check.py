@@ -12,6 +12,10 @@ assert config['auth']['jwt_expiry'] <= 900
 assert config['auth']['mfa']['totp']['verify_enabled']
 assert not config['db']['seed']['enabled']
 tomllib.loads((root / 'netlify.toml').read_text())
+worker = tomllib.loads((root / 'workers/edge/wrangler.toml').read_text())
+assert worker['vars']['MAIL_ENABLED'] == 'false'
+assert {bucket['binding'] for bucket in worker['r2_buckets']} == {'DOCS', 'BACKUPS'}
+assert all('routes' not in bucket for bucket in worker['r2_buckets']), 'Worker routes must be top-level'
 json.loads((root / 'package-lock.json').read_text())
 migrations = sorted((root / 'supabase/migrations').glob('*.sql'))
 assert len(migrations) >= 2

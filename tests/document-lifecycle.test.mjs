@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
+import { verifiedDocument } from './helpers/uploads.mjs';
 
 test("document lifecycle: scoped transitions, immutable hash gate and denied roles", async () => {
   const db = new PGlite({ extensions: { btree_gist } });
@@ -83,16 +84,8 @@ test("document lifecycle: scoped transitions, immutable hash gate and denied rol
         /lowercase SHA-256/,
       ),
     );
-    await as(staff, () =>
-      value(
-        "select api.attach_document($1,$2,$3)",
-        [
-          draft,
-          "documents/P014/report.pdf",
-          "a".repeat(64),
-        ],
-      ),
-    );
+    await as(staff, () => assert.rejects(() => value('select api.attach_document($1,$2,$3)', [draft, 'documents/guessed-private-key.pdf', 'a'.repeat(64)]), /Upload and verify/));
+    await verifiedDocument(db, as, value, staff, draft);
     assert.equal(
       await as(staff, () =>
         value("select api.submit_document($1)", [draft]),
@@ -135,7 +128,7 @@ test("document lifecycle: scoped transitions, immutable hash gate and denied rol
     assert.equal(detail.document.status, "draft");
     assert.ok(detail.timeline.some((event) => event.action === "document.revision"));
     assert.match(await value('select doc_no from docs.files where id=$1',[revision]), /RPT-0001-R01$/);
-    await as(director,()=>value('select api.attach_document($1,$2,$3)',[revision,'documents/P014/revision.pdf','b'.repeat(64)]));
+    await verifiedDocument(db, as, value, director, revision, 'b'.repeat(64));
     await as(director,()=>value('select api.submit_document($1)',[revision]));
     await as(director,()=>assert.rejects(()=>value('select api.release_document($1)',[revision]),/cannot decide/));
     await db.exec(`insert into rbac.assignments(person_id,role_code,division) values ('${peer}','director_eng','ENG')`);

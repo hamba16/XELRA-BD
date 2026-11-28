@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { createFileDelivery } from './file-delivery';
 export type Division = "ENG" | "AMG" | "COR";
 export interface Profile {
   id: string;
@@ -77,6 +78,7 @@ export interface DocumentRow {
   can_manage?: boolean;
   can_release?: boolean;
   has_file?: boolean;
+  upload_id?: string | null;
 }
 export interface RecordRow {
   id: string;
@@ -214,12 +216,35 @@ export const live: Backend = {
     if (error) throw error;
   },
 };
-export async function downloadFile(id: string) {
+async function profileToken(profileId: string) {
+  const { data, error } = await requireSupabase().auth.getSession();
+  if (error || !data.session || data.session.user.id !== profileId)
+    throw Error('Sign in with the profile that saved this file or report. The local copy was kept.');
+  return data.session.access_token;
+}
+export async function liveProfileRpc(profileId: string, name: string, args: Record<string, unknown>) {
+  if (!['begin_file_upload', 'commit_document_upload', 'sync_field_report'].includes(name)) throw Error('Unknown file operation.');
+  // Capture this identity's token rather than letting a later session switch
+  // silently submit another profile's locally queued bytes as the new caller.
+  const accessToken = await profileToken(profileId);
+  const response = await fetch(`${url}/rest/v1/rpc/${name}`, { method: 'POST', headers: {
+    apikey: key!, Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json', 'Content-Profile': 'api', 'Accept-Profile': 'api',
+  }, body: JSON.stringify(args), signal: AbortSignal.timeout(30000) });
+  if (!response.ok) throw Error('The file or report operation was refused. Your access may have changed; the local copy was kept.');
+  return response.json() as Promise<unknown>;
+}
+export function liveFileDelivery(profileId: string) {
+  const origin = import.meta.env.VITE_FILES_ORIGIN;
+  if (!origin || !supabase) throw Error('Private file delivery is not configured. Your saved files remain on this device.');
+  return createFileDelivery({ origin, rpc: (name, args) => liveProfileRpc(profileId, name, args), token: () => profileToken(profileId) });
+}
+export async function downloadFile(id: string, kind: 'document' | 'field' = 'document', filename = 'xelra-document') {
   const origin = import.meta.env.VITE_FILES_ORIGIN;
   if (!origin || !supabase)
     throw Error("Document delivery has not been configured.");
   const { data } = await supabase.auth.getSession();
-  const response = await fetch(`${origin}/files/${encodeURIComponent(id)}`, {
+  if (!data.session) throw Error('Sign in again to download this file.');
+  const response = await fetch(`${origin}/files/${kind === 'field' ? 'field/' : ''}${encodeURIComponent(id)}`, {
     headers: { Authorization: `Bearer ${data.session?.access_token}` },
     cache: "no-store",
   });
@@ -230,7 +255,7 @@ export async function downloadFile(id: string) {
   const href = URL.createObjectURL(await response.blob());
   const a = document.createElement("a");
   a.href = href;
-  a.download = "xelra-document";
+  a.download = filename;
   a.click();
   setTimeout(() => URL.revokeObjectURL(href), 1000);
 }

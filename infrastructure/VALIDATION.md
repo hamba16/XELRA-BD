@@ -2,6 +2,8 @@
 
 Original infrastructure validation is archived in `docs/source/VALIDATION.infrastructure.previous.md`. This record concerns the enhanced workspace.
 
+For current evidence, see [29 November build state](../docs/CURRENT_STATE.md) and [private file delivery validation](../docs/batches/private-file-delivery.md#verification). The dated integration results below are historical. The latest batch passes 48 root Node, 6 Python, 61 lab database and 18 browser tests, strict types, production bundle gates, infrastructure checks and all migrations/policies on disposable native PostgreSQL. Supabase local lint could not connect; hosted acceptance remains outstanding.
+
 | Check | Result |
 | --- | --- |
 | Input preservation | 34 source files inventoried with SHA-256; archive and extracted lab byte-identical; original inputs unchanged |

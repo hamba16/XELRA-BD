@@ -1,5 +1,7 @@
 # UI review · enhanced workspace
 
+29 November update: the full Chromium suite passes 18/18, including the new document filters/draft persistence, keyboard details, 320 px axe scan, upload retry after remount, and offline photo compression/sync/download. The pre-existing sidebar text hierarchy and enlarged-text form overflow failures are fixed. The document workspace uses the existing horizontal table region on narrow screens. Screenshot: `.validation/documents-private-files-mobile.png`. The React review covered lazy feature boundaries, profile-keyed state, async error states and explicit input labels. These checks remain local and do not certify physical-device or screen-reader behaviour.
+
 Evidence: source review, running Chromium walkthrough, desktop and 375/320 px viewports, light/dark themes, keyboard command search and axe serious/critical checks. Audience: Dreniak staff making requests/decisions, including mobile users on unreliable networks.
 
 Verdict: **Provisional for pre-production use.** Zero open serious/critical axe findings in the two checked contexts after fixes. This is not full WCAG certification or live sign-in acceptance.
