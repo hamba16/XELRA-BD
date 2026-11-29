@@ -41,11 +41,22 @@ test("development login selects separate synthetic profiles without live auth", 
       "Development-only profile switcher. It uses synthetic local data and does not authenticate with Supabase or access real records.",
     ),
   ).toBeVisible();
+  const chooser = page.getByLabel("Development profile");
+  await expect(chooser).toHaveAccessibleName("Development profile");
+  const axe = await new AxeBuilder({ page }).analyze();
+  expect(
+    axe.violations.filter((v) =>
+      ["critical", "serious"].includes(v.impact || ""),
+    ),
+  ).toEqual([]);
   await expect(
     page.getByRole("button", { name: "Continue with Microsoft" }),
   ).toHaveCount(0);
   await expect(page.getByLabel("Email address")).toHaveCount(0);
-  await page.getByLabel("Development profile").selectOption("test-staff");
+  await expect(chooser).toHaveValue("test-director");
+  await chooser.focus();
+  await chooser.press("ArrowDown");
+  await expect(chooser).toHaveValue("test-staff");
   await page.getByRole("button", { name: "Log in" }).click();
   await expect(page.locator(".rail-bottom strong")).toHaveText("Sample Staff");
   expect(supabaseRequests).toEqual([]);
