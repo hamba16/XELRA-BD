@@ -2,6 +2,8 @@
 
 This assessment supersedes the 26 November inventory for current implementation scope. It compares the complete source blueprint, its integrated amendments, implementation/UI records, infrastructure context/runbook/validation, current application/Worker/migration sources and executable checks. The earlier inventory materially understated the code added on 27 November.
 
+Later on 29 November, the [Phase Zero autonomy and access assessment](batches/phase-zero-autonomy.md) verified actual provider resources, repaired the profile-image CI test, added browser CI coverage and a forward lint migration, and passed the policy suite and strict lint on local Supabase PostgreSQL 17. Hosted acceptance remains open; the record below describes the earlier file-delivery batch.
+
 ## What was already present when this batch started
 
 | Area | Existing executable scope | Remaining boundary |

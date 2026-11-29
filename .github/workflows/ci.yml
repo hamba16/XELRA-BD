@@ -28,6 +28,10 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm test && npm run infra:check && npm run typecheck && npm run build
+      - name: Install Chromium for the synthetic workspace checks
+        run: npx playwright install --with-deps chromium
+      - name: Verify workspace flows and accessibility
+        run: npm run test:browser
       - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
         with:
           terraform_version: '1.14.0'

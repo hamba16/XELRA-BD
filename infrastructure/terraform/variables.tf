@@ -1,4 +1,13 @@
 variable "supabase_organization_id" { type = string }
+variable "existing_supabase_project_ref" {
+  type        = string
+  default     = null
+  description = "Use an approved existing project without creating a project or managing its database password. Import its settings before the first apply."
+  validation {
+    condition     = var.existing_supabase_project_ref == null || can(regex("^[a-z]{20}$", var.existing_supabase_project_ref))
+    error_message = "Use the existing Supabase project's 20-letter reference, or null for a new project."
+  }
+}
 variable "backup_retention_enabled" {
   type        = bool
   default     = false
@@ -10,10 +19,11 @@ variable "supabase_region" {
 }
 variable "database_password" {
   type      = string
+  default   = null
   sensitive = true
   validation {
-    condition     = length(var.database_password) >= 24
-    error_message = "Supply a generated password of at least 24 characters using TF_VAR_database_password."
+    condition     = var.existing_supabase_project_ref != null || try(length(var.database_password) >= 24, false)
+    error_message = "New projects require a generated password of at least 24 characters using TF_VAR_database_password. Existing projects do not require or rotate a password."
   }
 }
 variable "cloudflare_account_id" { type = string }

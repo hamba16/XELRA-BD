@@ -1,4 +1,5 @@
 resource "supabase_project" "production" {
+  count             = var.existing_supabase_project_ref == null ? 1 : 0
   organization_id   = var.supabase_organization_id
   name              = var.name_prefix
   database_password = var.database_password
@@ -6,8 +7,17 @@ resource "supabase_project" "production" {
   lifecycle { prevent_destroy = true }
 }
 
+moved {
+  from = supabase_project.production
+  to   = supabase_project.production[0]
+}
+
+locals {
+  supabase_project_ref = var.existing_supabase_project_ref != null ? var.existing_supabase_project_ref : supabase_project.production[0].id
+}
+
 resource "supabase_settings" "production" {
-  project_ref     = supabase_project.production.id
+  project_ref     = local.supabase_project_ref
   ssl_enforcement = true
   api = jsonencode({
     db_schema            = "api"
