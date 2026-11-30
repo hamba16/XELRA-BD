@@ -81,6 +81,38 @@ test("development login selects separate synthetic profiles without live auth", 
     page.getByRole("button", { name: "Projects", exact: true }),
   ).toBeVisible();
 });
+for (const activation of ["click", "Enter", "Space", "tap"] as const) {
+  test(`preview profile trigger accepts three separate ${activation} activations`, async ({ browser }) => {
+    const context = await browser.newContext({ hasTouch: activation === "tap" });
+    const page = await context.newPage();
+    try {
+      await page.clock.install();
+      await page.goto("/");
+      await page.clock.pauseAt(await page.evaluate(() => Date.now()));
+      const trigger = page.getByRole("button", { name: "Authorised access only." });
+      const chooser = page.getByLabel("Development profile");
+      const activate = () => activation === "click"
+        ? trigger.click()
+        : activation === "tap"
+          ? trigger.tap()
+          : trigger.press(activation);
+      await activate();
+      await page.clock.fastForward(2100);
+      await activate();
+      await page.clock.fastForward(600);
+      await activate();
+      await expect(chooser).toHaveCount(0);
+      await page.clock.fastForward(600);
+      await activate();
+      await expect(chooser).toHaveValue("test-director");
+      await page.getByRole("button", { name: "Return to sign in" }).click();
+      await activate();
+      await expect(chooser).toHaveCount(0);
+    } finally {
+      await context.close();
+    }
+  });
+}
 test("button labels stay legible in disabled, dark, and enlarged-text states", async ({
   page,
 }) => {

@@ -30,7 +30,8 @@ try {
   page.on('pageerror', error => errors.push(error.message));
   for (const profile of profiles) {
     await page.goto(target.origin);
-    await page.getByRole('button', { name: 'Authorised access only.' }).click({ clickCount: 3 });
+    const trigger = page.getByRole('button', { name: 'Authorised access only.' });
+    for (let activation = 0; activation < 3; activation++) await trigger.click();
     await page.getByLabel('Development profile').selectOption(profile.id);
     await page.getByRole('button', { name: 'Log in', exact: true }).click();
     await page.locator('.rail-bottom strong').filter({ hasText: profile.name }).waitFor();

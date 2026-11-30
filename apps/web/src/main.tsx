@@ -95,6 +95,7 @@ function App() {
     [selectedDevProfile, setSelectedDevProfile] = useState("");
   const [devSelectorOpen, setDevSelectorOpen] =
     useState(localDevLoginEnabled);
+  const devTrigger = useRef({ count: 0, startedAt: 0 });
   const dialog = useRef<HTMLDialogElement>(null);
   const [update, setUpdate] = useState<ServiceWorker | null>(null);
   useEffect(() => {
@@ -572,9 +573,21 @@ function App() {
             <button
               type="button"
               className="preview-profile-trigger"
-              onClick={(event) => {
-                if (previewDeployment && devLoginEnabled && event.detail === 3)
+              onClick={() => {
+                if (!previewDeployment || !devLoginEnabled) return;
+                const now = performance.now();
+                const sequence = devTrigger.current;
+                // Count button activations across mouse, touch and keyboard.
+                // Native click.detail only recognises rapid mouse multi-clicks.
+                if (!sequence.count || now - sequence.startedAt > 2000) {
+                  sequence.count = 0;
+                  sequence.startedAt = now;
+                }
+                sequence.count += 1;
+                if (sequence.count === 3) {
+                  sequence.count = 0;
                   setDevSelectorOpen(true);
+                }
               }}
             >
               Authorised access only.
