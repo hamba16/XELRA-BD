@@ -19,4 +19,4 @@ terraform {
 }
 provider "supabase" {}   # SUPABASE_ACCESS_TOKEN
 provider "cloudflare" {} # CLOUDFLARE_API_TOKEN
-provider "netlify" {}    # NETLIFY_TOKEN
+provider "netlify" {}    # NETLIFY_API_TOKEN (bootstrap/release scripts use NETLIFY_TOKEN).

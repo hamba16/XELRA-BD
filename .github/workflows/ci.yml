@@ -38,6 +38,7 @@ jobs:
       - run: terraform -chdir=infrastructure/terraform fmt -check
       - run: terraform -chdir=infrastructure/terraform init -backend=false -input=false -lockfile=readonly
       - run: terraform -chdir=infrastructure/terraform validate
+      - run: terraform -chdir=infrastructure/terraform test
       - run: terraform -chdir=infrastructure/github fmt -check
       - run: terraform -chdir=infrastructure/github init -backend=false -input=false -lockfile=readonly
       - run: terraform -chdir=infrastructure/github validate

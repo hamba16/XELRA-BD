@@ -47,9 +47,9 @@ resource "cloudflare_r2_bucket" "private" {
 }
 
 resource "cloudflare_r2_managed_domain" "private" {
-  for_each    = cloudflare_r2_bucket.private
+  for_each    = toset(["documents", "screenshots", "archives", "backups"])
   account_id  = var.cloudflare_account_id
-  bucket_name = each.value.name
+  bucket_name = cloudflare_r2_bucket.private[each.key].name
   enabled     = false
 }
 

@@ -25,7 +25,12 @@ resource "github_repository" "app" {
   allow_rebase_merge     = false
   allow_squash_merge     = true
   delete_branch_on_merge = true
-  lifecycle { prevent_destroy = true }
+  lifecycle {
+    prevent_destroy = true
+    # Importing an existing repository must not erase its owner-maintained
+    # description, homepage, wiki or project visibility settings.
+    ignore_changes = [description, homepage_url, has_wiki, has_projects]
+  }
 }
 resource "github_repository_vulnerability_alerts" "app" {
   repository = github_repository.app.name

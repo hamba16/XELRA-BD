@@ -1,5 +1,7 @@
 # Phase Zero autonomous delivery scope — 29 November 2026
 
+**Later execution:** [30 November provider bootstrap](phase-zero-provider-bootstrap.md) records the remote state setup, applied GitHub safeguards, existing-resource imports and current blockers. The inventory below is the earlier audit snapshot.
+
 This is a current access and execution assessment of the supplied deployment checklist. It supplements [CURRENT_STATE](../CURRENT_STATE.md) and the [runbook](../../infrastructure/RUNBOOK.md). It does not close Phase Zero or certify production.
 
 The owner confirmed the existing `hamba16/XELRA-BD` repository and Supabase project `rbtuoavhxyflxzdexhke` as production targets. Cloudflare access was verified for the owner's nominated account. The starting checkout was clean on `preview/development-profiles`, commit `7d9f07e`; remote `main` was `b8a36975cff4dcf4706f334bbf4a5869d4f94252`.

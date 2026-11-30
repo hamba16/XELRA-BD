@@ -1,4 +1,7 @@
 supabase_organization_id = "replace-with-organisation-slug"
+# For an approved existing project, set its reference here. Terraform then
+# manages settings only and does not create a project or rotate its password.
+# existing_supabase_project_ref = "replace-with-project-ref"
 supabase_region          = "eu-west-1"
 cloudflare_account_id    = "replace-with-account-id"
 netlify_site_id          = "replace-with-bootstrap-site-id"
