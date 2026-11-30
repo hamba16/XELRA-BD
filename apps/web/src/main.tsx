@@ -1,5 +1,7 @@
 import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { useAuth0 } from "@auth0/auth0-react";
+import { AuthenticationProvider, authConfigured, authEnabled, syntheticAuth } from "./auth";
 import {
   LensSwitcher,
   SplitMark,
@@ -15,7 +17,6 @@ import { BrowserStore } from "./queue";
 import {
   configured,
   live,
-  supabase,
   liveFileDelivery,
   liveProfileRpc,
   getProfileImageUrl,
@@ -58,6 +59,7 @@ const divisions: Record<Division, string> = {
   COR: "Corporate",
 };
 function App() {
+  const identity = useAuth0();
   const previewDeployment = __XELRA_VERCEL_ENV__ === "preview";
   const localDevLoginEnabled =
     import.meta.env.DEV &&
@@ -87,10 +89,7 @@ function App() {
     [syncing, setSyncing] = useState(false),
     [syncError, setSyncError] = useState("");
   const [capturing, setCapturing] = useState(false);
-  const [email, setEmail] = useState(""),
-    [code, setCode] = useState(""),
-    [sent, setSent] = useState(false),
-    [authBusy, setAuthBusy] = useState(false);
+  const [authBusy, setAuthBusy] = useState(false);
   const [devProfiles, setDevProfiles] = useState<Profile[]>([]),
     [selectedDevProfile, setSelectedDevProfile] = useState("");
   const [devSelectorOpen, setDevSelectorOpen] =
@@ -131,16 +130,10 @@ function App() {
     }
   }
   useEffect(() => {
-    if (localDevLoginEnabled || !supabase) return;
-    supabase.auth.getSession().then(({ data }) => {
-      if (data.session) setBackend(live);
-    });
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
-      setBackend(session ? live : null);
-      if (!session) setData(null);
-    });
-    return () => sub.subscription.unsubscribe();
-  }, [localDevLoginEnabled]);
+    if (!authEnabled || !configured || syntheticAuth) return;
+    setBackend(identity.isAuthenticated ? live : null);
+    if (!identity.isAuthenticated) setData(null);
+  }, [identity.isAuthenticated]);
   useEffect(() => {
     if (!devLoginEnabled || !devSelectorOpen) return;
     let active = true;
@@ -361,35 +354,15 @@ function App() {
     if (palette) dialog.current?.showModal();
     else dialog.current?.close();
   }, [palette]);
-  async function auth(action: "oauth" | "send" | "verify") {
-    if (!supabase) return;
+  async function auth() {
     setAuthBusy(true);
     setError("");
     try {
-      const result =
-        action === "oauth"
-          ? await supabase.auth.signInWithOAuth({
-              provider: "azure",
-              options: {
-                scopes: "email",
-                redirectTo: location.origin + "/auth/callback/",
-              },
-            })
-          : action === "send"
-            ? await supabase.auth.signInWithOtp({
-                email,
-                options: {
-                  shouldCreateUser: false,
-                  emailRedirectTo: location.origin + "/auth/callback/",
-                },
-              })
-            : await supabase.auth.verifyOtp({
-                email,
-                token: code,
-                type: "email",
-              });
-      if (result.error) throw result.error;
-      if (action === "send") setSent(true);
+      await identity.loginWithRedirect({
+        appState: {
+          returnTo: location.pathname + location.search + location.hash,
+        },
+      });
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -500,53 +473,16 @@ function App() {
                 </button>
               )}
             </>
-          ) : configured ? (
+          ) : configured && (authConfigured || syntheticAuth) ? (
             <>
               <button
                 className="primary wide"
-                disabled={authBusy}
-                onClick={() => void auth("oauth")}
+                disabled={syntheticAuth || authBusy || (authEnabled && identity.isLoading)}
+                onClick={() => void auth()}
               >
-                Continue with Microsoft
+                {authEnabled && identity.isLoading ? "Checking sign-in…" : "Continue with Auth0"}
               </button>
-              <div className="divider">Or use your invitation email</div>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void auth(sent ? "verify" : "send");
-                }}
-              >
-                <label>
-                  Email address
-                  <input
-                    type="email"
-                    required
-                    autoComplete="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                  />
-                </label>
-                {sent && (
-                  <label>
-                    One-time code
-                    <input
-                      required
-                      inputMode="numeric"
-                      pattern="[0-9]{6}"
-                      maxLength={6}
-                      autoComplete="one-time-code"
-                      value={code}
-                      onChange={(e) => setCode(e.target.value)}
-                    />
-                  </label>
-                )}
-                <button disabled={authBusy} className="wide">
-                  {sent ? "Verify code" : "Send sign-in code"}
-                </button>
-              </form>
-              {sent && (
-                <p role="status">Check your email for the sign-in code.</p>
-              )}
+              <p className="muted">Sign in securely with your workspace account.</p>
             </>
           ) : (
             <p className="notice">
@@ -554,9 +490,9 @@ function App() {
               available when your administrator completes setup.
             </p>
           )}
-          {error && (
+          {(error || (authEnabled && identity.error)) && (
             <p role="alert" className="error">
-              {error}
+              {error || "Sign-in could not be completed. Please try again."}
             </p>
           )}
           {localDevLoginEnabled && !configured && (
@@ -1480,4 +1416,8 @@ function DraftForm({
     </form>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+function IdentityWorkspace() {
+  const { user } = useAuth0();
+  return <App key={user?.sub || 'signed-out'} />;
+}
+createRoot(document.getElementById("root")!).render(<AuthenticationProvider><IdentityWorkspace /></AuthenticationProvider>);

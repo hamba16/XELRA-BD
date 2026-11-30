@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { authToken, authLogout, tokenForProfile } from "./auth-session";
 import { createFileDelivery } from './file-delivery';
 export type Division = "ENG" | "AMG" | "COR";
 export interface Profile {
@@ -118,12 +119,8 @@ export const configured = Boolean(url && key && !url.includes("PROJECT_REF"));
 export const supabase = configured
   ? createClient(url, key, {
       db: { schema: "api" },
-      auth: {
-        persistSession: true,
-        storage: sessionStorage,
-        detectSessionInUrl: true,
-        flowType: "pkce",
-      },
+      accessToken: authToken,
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
     })
   : null;
 const profileImageBucket = "xelra-profile-images";
@@ -212,16 +209,22 @@ export const live: Backend = {
     return checked(await supabase!.rpc(name, args));
   },
   async signOut() {
-    const { error } = await supabase!.auth.signOut();
-    if (error) throw error;
+    await authLogout();
   },
 };
 async function profileToken(profileId: string) {
-  const { data, error } = await requireSupabase().auth.getSession();
-  if (error || !data.session || data.session.user.id !== profileId)
-    throw Error('Sign in with the profile that saved this file or report. The local copy was kept.');
-  return data.session.access_token;
+  return tokenForProfile(profileId, authToken, async jwt => {
+    const response = await fetch(`${url}/rest/v1/rpc/profile`, { method: 'POST', headers: {
+      apikey: key!, Authorization: `Bearer ${jwt}`, 'Content-Type': 'application/json',
+      'Content-Profile': 'api', 'Accept-Profile': 'api',
+    }, body: '{}', signal: AbortSignal.timeout(15000) });
+    if (!response.ok) throw Error('Your profile could not be verified. The local copy was kept.');
+    const profile = await response.json() as Profile | null;
+    if (!profile?.id) throw Error('Your account has no active XELRA profile.');
+    return profile;
+  });
 }
+
 export async function liveProfileRpc(profileId: string, name: string, args: Record<string, unknown>) {
   if (!['begin_file_upload', 'commit_document_upload', 'sync_field_report'].includes(name)) throw Error('Unknown file operation.');
   // Capture this identity's token rather than letting a later session switch
@@ -242,10 +245,9 @@ export async function downloadFile(id: string, kind: 'document' | 'field' = 'doc
   const origin = import.meta.env.VITE_FILES_ORIGIN;
   if (!origin || !supabase)
     throw Error("Document delivery has not been configured.");
-  const { data } = await supabase.auth.getSession();
-  if (!data.session) throw Error('Sign in again to download this file.');
+  const token = await authToken();
   const response = await fetch(`${origin}/files/${kind === 'field' ? 'field/' : ''}${encodeURIComponent(id)}`, {
-    headers: { Authorization: `Bearer ${data.session?.access_token}` },
+    headers: { Authorization: `Bearer ${token}` },
     cache: "no-store",
   });
   if (!response.ok)

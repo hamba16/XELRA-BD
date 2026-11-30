@@ -16,12 +16,12 @@ test("development login selects separate synthetic profiles without live auth", 
 }) => {
   const supabaseRequests: string[] = [];
   page.on("request", (request) => {
-    if (request.url().includes(".supabase.co"))
+    if (/\.(supabase\.co|auth0\.com)/.test(request.url()))
       supabaseRequests.push(request.url());
   });
   await page.goto("/");
   await expect(
-    page.getByRole("button", { name: "Continue with Microsoft" }),
+    page.getByRole("button", { name: "Continue with Auth0" }),
   ).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
   const secretButton = page.getByRole("button", {
@@ -50,7 +50,7 @@ test("development login selects separate synthetic profiles without live auth", 
     ),
   ).toEqual([]);
   await expect(
-    page.getByRole("button", { name: "Continue with Microsoft" }),
+    page.getByRole("button", { name: "Continue with Auth0" }),
   ).toHaveCount(0);
   await expect(page.getByLabel("Email address")).toHaveCount(0);
   await expect(chooser).toHaveValue("test-director");
@@ -67,7 +67,7 @@ test("development login selects separate synthetic profiles without live auth", 
   await expect(page.getByRole("button", { name: "Return to sign in" })).toBeVisible();
   await page.getByRole("button", { name: "Return to sign in" }).click();
   await expect(
-    page.getByRole("button", { name: "Continue with Microsoft" }),
+    page.getByRole("button", { name: "Continue with Auth0" }),
   ).toBeVisible();
   await page
     .getByRole("button", { name: "Authorised access only." })
@@ -88,7 +88,8 @@ for (const activation of ["click", "Enter", "Space", "tap"] as const) {
     try {
       await page.clock.install();
       await page.goto("/");
-      await page.clock.pauseAt(await page.evaluate(() => Date.now()));
+      const pausedAt = await page.evaluate(() => Date.now() + 1000);
+      await page.clock.pauseAt(pausedAt);
       const trigger = page.getByRole("button", { name: "Authorised access only." });
       const chooser = page.getByLabel("Development profile");
       const activate = () => activation === "click"

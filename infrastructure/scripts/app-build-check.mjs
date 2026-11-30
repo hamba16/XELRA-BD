@@ -1,13 +1,14 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import {createHash} from 'node:crypto';
 import { gzipSync } from 'node:zlib';
+import { hasPrivateCredential } from './credential-content.mjs';
 const files = readdirSync('out/assets').filter(f => f.endsWith('.js'));
 const previewBuild = process.env.VERCEL_ENV === 'preview';
 let total = 0;
 for (const file of files) {
   const source = readFileSync(`out/assets/${file}`);
   const text = source.toString();
-  if (/sb_secret_[A-Za-z0-9_-]{20,}|BEGIN PRIVATE KEY/.test(text))
+  if (hasPrivateCredential(text))
     throw Error('Privileged credential content in build');
   if (!previewBuild && /__XELRA_DEV_SWITCHER__|DEV_ROLE_SWITCHER_MARKER|@xelra\.test/.test(text))
     throw Error('Unsafe development content in non-preview build');

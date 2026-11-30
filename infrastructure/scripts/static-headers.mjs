@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, writeFileSync, lstatSync, existsSync } from 'node:fs';
 import { resolve, join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { hasPrivateCredential } from './credential-content.mjs';
 
 export function origin(value) {
   if (!value) throw new Error('Missing public origin');
@@ -13,6 +14,7 @@ export function origin(value) {
 }
 export function generate(directory, env = process.env) {
   const supabase = origin(env.VITE_SUPABASE_URL ?? env.NEXT_PUBLIC_SUPABASE_URL);
+  const auth0 = env.VITE_AUTH0_DOMAIN ? origin(`https://${env.VITE_AUTH0_DOMAIN}`) : null;
   const files = origin(env.VITE_FILES_ORIGIN ?? env.NEXT_PUBLIC_FILES_ORIGIN);
   const walk = d => readdirSync(d).flatMap(n => {
     const p = join(d, n), s = lstatSync(p);
@@ -30,7 +32,7 @@ export function generate(directory, env = process.env) {
       const privilegedJwt = [...text.matchAll(/eyJ[A-Za-z0-9_-]+\.([A-Za-z0-9_-]+)\.[A-Za-z0-9_-]+/g)].some(m => {
         try { return JSON.parse(Buffer.from(m[1], 'base64url')).role === 'service_role'; } catch { return false; }
       });
-      if (privilegedJwt || /__XELRA_DEV_SWITCHER__|DEV_ROLE_SWITCHER_MARKER|sb_secret_[A-Za-z0-9_-]{20,}|BEGIN PRIVATE KEY/.test(text))
+      if (privilegedJwt || hasPrivateCredential(text) || /__XELRA_DEV_SWITCHER__|DEV_ROLE_SWITCHER_MARKER/.test(text))
         throw new Error('Development switcher or privileged credential marker in output');
     }
   }
@@ -59,7 +61,8 @@ export function generate(directory, env = process.env) {
   }
   const csp = ["default-src 'self'", `script-src 'self' ${[...hashes].sort().join(' ')}`,
     "style-src 'self' 'unsafe-inline'", `img-src 'self' data: blob: ${files} ${supabase}`,
-    "font-src 'self'", `connect-src 'self' ${supabase} ${supabase.replace('https:', 'wss:')} ${files}`,
+    "font-src 'self'", `connect-src 'self' ${supabase} ${supabase.replace('https:', 'wss:')} ${files}${auth0 ? ` ${auth0}` : ''}`,
+    `frame-src ${auth0 || "'none'"}`,
     "worker-src 'self'", "manifest-src 'self'", "frame-ancestors 'none'", "base-uri 'none'",
     "form-action 'self'", "object-src 'none'"].join('; ');
   // Cloudflare Pages limits each header line to 2,000 characters. Fail closed.
