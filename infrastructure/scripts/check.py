@@ -20,7 +20,7 @@ json.loads((root / 'package-lock.json').read_text())
 migrations = sorted((root / 'supabase/migrations').glob('*.sql'))
 assert len(migrations) >= 2
 for p in migrations:
-    assert re.fullmatch(r'\d{14}_[a-z_]+\.sql', p.name)
+    assert re.fullmatch(r'\d{14}_[a-z][a-z0-9_]*\.sql', p.name)
     assert p.read_text().strip()
 for p in (root / 'infrastructure/terraform').glob('*.tf'):
     assert 'local-exec' not in p.read_text(), 'Provisioners are prohibited'

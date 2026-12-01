@@ -1,0 +1,25 @@
+# Live file delivery for the two approved app hosts. Operations cron activation
+# remains separate until alert delivery and backup evidence are configured.
+name = "xelra-edge"
+main = "index.mjs"
+account_id = "b4436ba104fd5d403f07fb0b288b877d"
+compatibility_date = "2026-11-26"
+workers_dev = true
+preview_urls = false
+
+[vars]
+MAIL_ENABLED = "false"
+APP_ORIGIN = "https://xelra-eight.vercel.app"
+ADDITIONAL_APP_ORIGINS = '["https://xelra.netlify.app"]'
+SUPABASE_URL = "https://rbtuoavhxyflxzdexhke.supabase.co"
+
+[[r2_buckets]]
+binding = "DOCS"
+bucket_name = "xelra-documents"
+
+[[r2_buckets]]
+binding = "BACKUPS"
+bucket_name = "xelra-backups"
+
+# SUPABASE_PUBLISHABLE_KEY and SUPABASE_SECRET_KEY are supplied through the
+# Worker secrets API; neither belongs in the repository or a browser secret.

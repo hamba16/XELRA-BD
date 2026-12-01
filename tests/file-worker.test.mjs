@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { allowedOrigin } from '../workers/edge/origins.mjs';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { uploadFile, digest } from '../workers/edge/uploads.mjs';
@@ -159,4 +160,19 @@ test('actual migrations plus client transport and Worker complete document and f
     assert.deepEqual(new Uint8Array(await deliveredPhoto.arrayBuffer()), photoBytes);
     assert.equal(await value('select ok from audit.verify()'), true);
   } finally { await db.close(); }
+});
+
+
+test('additional production origins remain exact and reject wildcard or malformed configuration', async () => {
+  const env = { APP_ORIGIN: 'https://primary.test', ADDITIONAL_APP_ORIGINS: '["https://secondary.test"]' };
+  assert.equal(allowedOrigin('https://primary.test',env),true);
+  assert.equal(allowedOrigin('https://secondary.test',env),true);
+  for (const origin of ['https://secondary.test.evil.test','null','http://secondary.test',null])
+    assert.equal(allowedOrigin(origin,env),false);
+  assert.equal(allowedOrigin('https://secondary.test',{...env,ADDITIONAL_APP_ORIGINS:'*'}),false);
+  const response = await serveFile(new Request('https://files.test/files/10000000-0000-4000-8000-000000000001', {
+    method:'OPTIONS', headers:{ Origin:'https://secondary.test' },
+  }),env);
+  assert.equal(response.status,204);
+  assert.equal(response.headers.get('Access-Control-Allow-Origin'),'https://secondary.test');
 });

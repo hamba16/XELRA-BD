@@ -1,4 +1,5 @@
 import { safeObjectKey, userRpc } from './uploads.mjs';
+import { allowedOrigin } from './origins.mjs';
 export async function serveFile(req, env, fetcher = fetch) {
   const headers = {
     "Cache-Control": "no-store",
@@ -6,7 +7,7 @@ export async function serveFile(req, env, fetcher = fetch) {
     Vary: "Origin",
   };
   const origin = req.headers.get("origin");
-  if (origin && origin !== env.APP_ORIGIN)
+  if (origin && !allowedOrigin(origin, env))
     return new Response("Origin not allowed", { status: 403, headers });
   if (origin) headers["Access-Control-Allow-Origin"] = origin;
   if (req.method === "OPTIONS")

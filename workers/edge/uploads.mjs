@@ -1,3 +1,4 @@
+import { allowedOrigin } from './origins.mjs';
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const maximum = 20 * 1024 * 1024;
 const types = {
@@ -61,7 +62,7 @@ function validTarget(t, id) {
 export async function uploadFile(req, env, fetcher = fetch) {
   const headers = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', Vary: 'Origin' };
   const origin = req.headers.get('origin');
-  if (!origin || origin !== env.APP_ORIGIN) return new Response('Origin not allowed', { status: 403, headers });
+  if (!allowedOrigin(origin, env)) return new Response('Origin not allowed', { status: 403, headers });
   headers['Access-Control-Allow-Origin'] = origin;
   const id = new URL(req.url).pathname.slice('/uploads/'.length);
   if (!uuid.test(id)) return new Response('Not found', { status: 404, headers });

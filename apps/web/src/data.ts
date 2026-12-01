@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { authToken, authLogout, tokenForProfile } from "./auth-session";
+import { authToken, authLogout, tokenForProfile, currentAuthSession } from "./auth-session";
 import { createFileDelivery } from './file-delivery';
 export type Division = "ENG" | "AMG" | "COR";
 export interface Profile {
@@ -119,7 +119,7 @@ export const configured = Boolean(url && key && !url.includes("PROJECT_REF"));
 export const supabase = configured
   ? createClient(url, key, {
       db: { schema: "api" },
-      accessToken: authToken,
+      accessToken: async () => currentAuthSession() ? authToken() : null,
       auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
     })
   : null;

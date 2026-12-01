@@ -116,6 +116,8 @@ test('finance: exact lines, receipt gate, spending ladder, balanced journals, im
   await as(id(6),()=>value("select api.post_journal('ENG',current_date,'J-1','Manual','[{\"account_code\":\"TEST-CASH\",\"debit\":100,\"credit\":0},{\"account_code\":\"TEST-COST\",\"debit\":0,\"credit\":100}]')"));
   assert.equal((await as(id(6),()=>value('select api.journal_page()'))).length,1);
   await as(id(4),()=>assert.rejects(()=>value("select api.save_account('BAD','Forbidden')"),/cannot/));
+  // The employee must be assigned during this fixed historical payroll fixture.
+  await db.query("update rbac.assignments set valid_from='2026-01-01' where person_id=$1",[id(2)]);
   const period=await as(id(6),()=>value("select api.create_payroll_period('ENG','Synthetic shadow','2026-11-01','2026-11-30')"));
   await as(id(6),()=>assert.rejects(()=>value("select api.save_payroll_line($1,$2,1000000,10000,'Synthetic deduction',890000)",[period,id(2)]),/No PAYE/));
   await db.exec(`insert into payroll.rate_tables(kind,effective,bands,source_note) values('paye_resident_monthly','[2026-01-01,2027-01-01)','[{"from":0,"rate":0.1}]','Synthetic test formula, not statutory')`);
