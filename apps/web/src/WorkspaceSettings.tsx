@@ -3,6 +3,7 @@ import type { Profile } from "./data";
 import { removeProfileImage, uploadProfileImage } from "./data";
 import type { FinanceChartStyle, WorkspacePreferences } from "./workspace-preferences";
 import { WorkspaceIcon } from "./WorkspaceMotifs";
+import { useGlass, type GlassPref, type MotionPref, type DensityPref } from "./design/GlassProvider";
 
 type Props = {
   profile: Profile;
@@ -39,7 +40,7 @@ async function prepareAvatar(file: File): Promise<Blob> {
     if (!context) throw Error("This browser could not prepare the profile photo.");
     if (image.width > 8000 || image.height > 8000 || image.width * image.height > 25000000)
       throw Error("Choose a profile photo with dimensions no larger than 25 megapixels.");
-    context.fillStyle = "#fff";
+    context.fillStyle = "white";
     context.fillRect(0, 0, canvas.width, canvas.height);
     context.drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, 256, 256);
     const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/jpeg", 0.82));
@@ -65,6 +66,7 @@ export default function WorkspaceSettings({
 }: Props) {
   const [avatarBusy, setAvatarBusy] = useState(false);
   const [avatarError, setAvatarError] = useState("");
+  const { pref, motion, density, setPref, setMotion, setDensity } = useGlass();
 
   async function upload(file: File | undefined) {
     if (!file) return;
@@ -205,6 +207,50 @@ export default function WorkspaceSettings({
                     <span className={`chart-swatch chart-swatch--${option.value}`} aria-hidden="true"><i /><i /><i /><i /></span>
                     <strong>{option.label}</strong>
                     <small>{option.detail}</small>
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+            <fieldset className="settings-choice-group">
+              <legend>Glass</legend>
+              <p className="muted">Navigation glass is quieter with a solid surface fallback for busy or low-contrast conditions.</p>
+              <div className="settings-choice-grid">
+                {([
+                  ["auto", "Auto", "Choose the best supported tier"],
+                  ["frosted", "Frosted", "Blur and specular rim"],
+                  ["solid", "Solid", "Opaque, solid surfaces"],
+                ] as [GlassPref, string, string][]).map(([value, label, detail]) => (
+                  <button key={value} type="button" aria-pressed={pref === value} onClick={() => setPref(value)}>
+                    <strong>{label}</strong>
+                    <small>{detail}</small>
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+            <fieldset className="settings-choice-group">
+              <legend>Density</legend>
+              <div className="settings-choice-grid">
+                {([
+                  ["comfortable", "Comfortable", "48px record rows"],
+                  ["compact", "Compact", "40px record rows"],
+                ] as [DensityPref, string, string][]).map(([value, label, detail]) => (
+                  <button key={value} type="button" aria-pressed={density === value} onClick={() => setDensity(value)}>
+                    <strong>{label}</strong>
+                    <small>{detail}</small>
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+            <fieldset className="settings-choice-group">
+              <legend>Motion</legend>
+              <div className="settings-choice-grid">
+                {([
+                  ["system", "System", "Follow device preferences"],
+                  ["reduce", "Reduced", "Keep simple transitions only"],
+                ] as [MotionPref, string, string][]).map(([value, label, detail]) => (
+                  <button key={value} type="button" aria-pressed={motion === value} onClick={() => setMotion(value)}>
+                    <strong>{label}</strong>
+                    <small>{detail}</small>
                   </button>
                 ))}
               </div>

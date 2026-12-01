@@ -1,9 +1,9 @@
 import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
+import "@fontsource-variable/inter";
 import { useAuth0 } from "@auth0/auth0-react";
 import { AuthenticationProvider, authConfigured, authEnabled, syntheticAuth } from "./auth";
 import {
-  LensSwitcher,
   SplitMark,
   type Lens,
 } from "../../../packages/lab/src/ui/LensSwitcher";
@@ -28,7 +28,15 @@ import {
 import { writeWorkspacePreferences, readWorkspacePreferences, type WorkspacePreferences } from "./workspace-preferences";
 import "../../../packages/lab/src/ui/tokens.css";
 import "./style.css";
-import "./workspace-theme.css";
+import "./design/tokens.css";
+import "./design/glass.css";
+import "./design/matte.css";
+import "./design/workspace-theme.css";
+import { GlassProvider } from "./design/GlassProvider";
+import { SectionScope } from "./design/SectionScope";
+import { bindPointerLight, morphFrom } from "./design/motion";
+import { LiquidSegmented } from "./design/LiquidSegmented";
+import { useRefraction } from "./design/refraction";
 import {
   RevisionOutline,
   SidebarDrafting,
@@ -96,6 +104,8 @@ function App() {
     useState(localDevLoginEnabled);
   const devTrigger = useRef({ count: 0, startedAt: 0 });
   const dialog = useRef<HTMLDialogElement>(null);
+  const topbarRef = useRef<HTMLElement>(null);
+  useRefraction(topbarRef);
   const [update, setUpdate] = useState<ServiceWorker | null>(null);
   useEffect(() => {
     if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;
@@ -302,7 +312,11 @@ function App() {
   }
   const navItems = [
     ["inbox", "Inbox", ""],
-    ["projects", "Projects", "projects.read"],
+    lens === "eng"
+      ? ["engineering", "Engineering", "projects.read"]
+      : lens === "amg"
+        ? ["assets", "Asset Management", "projects.read"]
+        : ["projects", "Projects", "projects.read"],
     ["people", "People", ""],
     ["documents", "Documents", "documents.read"],
     ["finance", "Finance", ""],
@@ -351,8 +365,16 @@ function App() {
     return () => window.removeEventListener("keydown", key);
   }, []);
   useEffect(() => {
-    if (palette) dialog.current?.showModal();
-    else dialog.current?.close();
+    if (palette) {
+      const panel = dialog.current;
+      panel?.showModal();
+      const trigger = document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+      if (panel && trigger) morphFrom(trigger, panel);
+    } else {
+      dialog.current?.close();
+    }
   }, [palette]);
   async function auth() {
     setAuthBusy(true);
@@ -553,6 +575,8 @@ function App() {
     (
       {
         inbox: "Your working day",
+        engineering: "Engineering",
+        assets: "Asset Management",
         projects: "Projects",
         people: "People",
         documents: "Document centre",
@@ -703,12 +727,14 @@ function App() {
       </select>
     </label>
   );
+  const sectionDivision = lens === "eng" ? "ENG" : lens === "amg" ? "AMG" : "COR";
   return (
+    <SectionScope division={sectionDivision}>
     <div className={`app${sidebarCollapsed ? " sidebar-collapsed" : ""}${page === "settings" ? " settings-page" : ""}`}>
       <a className="skip" href="#main">
         Skip to content
       </a>
-      <aside className="rail">
+      <aside className="rail lg">
         <SidebarDrafting />
         <div className="rail-brand-row">
           <button className="brand-link" onClick={() => nav("inbox")}>
@@ -812,8 +838,23 @@ function App() {
         </div>
       </aside>
       <div className="workspace">
-        <header className="topbar">
-          {data.profile.principal === "staff" || data.profile.principal === "it_admin" ? <LensSwitcher value={lens} onChange={setLens} canSee={canSee} /> : <strong>{data.profile.principal === "client" ? "Your projects" : data.profile.principal === "contractor" ? "Your engagements" : "Audit workspace"}</strong>}
+        <header ref={topbarRef} className="topbar lg chrome-top">
+          {data.profile.principal === "staff" || data.profile.principal === "it_admin" ? (
+            (canSee.eng && canSee.amg) ? (
+              <LiquidSegmented
+                label="Division"
+                value={lens}
+                options={[
+                  { value: "combined", label: "Both" },
+                  { value: "eng", label: "Engineering" },
+                  { value: "amg", label: "Asset Management" },
+                ]}
+                onChange={setLens}
+              />
+            ) : (
+              <strong>{canSee.eng ? "Engineering" : "Asset Management"}</strong>
+            )
+          ) : <strong>{data.profile.principal === "client" ? "Your projects" : data.profile.principal === "contractor" ? "Your engagements" : "Audit workspace"}</strong>}
           <div className="top-actions">
             <button className="search-command" onClick={() => setPalette(true)}>
               Find or do something <kbd>Ctrl K</kbd>
@@ -1158,6 +1199,24 @@ function App() {
             </>
           )}
           {page === "projects" && <Suspense fallback={<p>Loading workspace?</p>}><BusinessWorkspace mode="projects" backend={backend} data={data} onChanged={() => void refresh()} /></Suspense>}
+          {page === "engineering" && (
+            <DivisionWorkspace
+              division="ENG"
+              label="Engineering"
+              data={data}
+              onOpenDocuments={() => nav("documents")}
+              onOpenProjects={() => nav("projects")}
+            />
+          )}
+          {page === "assets" && (
+            <DivisionWorkspace
+              division="AMG"
+              label="Asset Management"
+              data={data}
+              onOpenDocuments={() => nav("documents")}
+              onOpenProjects={() => nav("projects")}
+            />
+          )}
           {page === "documents" && <Suspense fallback={<p>Loading documents?</p>}><DocumentWorkspace
             key={`${data.profile.id}-${lens}`} backend={backend} profile={data.profile}
             division={lens === "combined" ? null : lens === "eng" ? "ENG" : "AMG"}
@@ -1224,15 +1283,20 @@ function App() {
             />
             {settingsStatus && <p role="status" className={settingsStatus.includes("could not") || settingsStatus.includes("invalid") ? "notice error" : "muted"}>{settingsStatus}</p>}
           </Suspense>}
+          {page === "__style" && import.meta.env.DEV && <DesignStylePage />}
           {page === "help" && <Suspense fallback={<p>Loading workspace?</p>}><BusinessWorkspace mode="help" backend={backend} data={data} onChanged={() => void refresh()} /></Suspense>}
           {page === "admin" && can("ops.read") && <><Health backend={backend} /><Suspense fallback={<p>Loading audit verification?</p>}><BusinessWorkspace mode="admin" backend={backend} data={data} onChanged={() => void refresh()} /></Suspense></>}
           {![
             "inbox",
+            "__style",
+            "engineering",
+            "assets",
             "projects",
             "people",
             "documents",
             "finance",
             "settings",
+            "__style",
             "capture",
             "help",
             "admin",
@@ -1246,7 +1310,7 @@ function App() {
             XELRA · Dreniak Limited <span>Pre-production workspace</span>
           </footer>
         </main>
-        <nav className="mobile-nav">
+        <nav className="mobile-nav lg">
           {page === "settings" ? <>
             <button onClick={() => nav("inbox")}><WorkspaceIcon name="inbox" /><span>Home</span></button>
             <button onClick={() => nav(data.profile.principal === "staff" ? "finance" : "projects")}><WorkspaceIcon name={data.profile.principal === "staff" ? "finance" : "projects"} /><span>{data.profile.principal === "staff" ? "Finance" : "Projects"}</span></button>
@@ -1298,6 +1362,117 @@ function App() {
           {!rank(commands, query).length && <p>No matching actions.</p>}
         </div>
       </dialog>
+    </div>
+    </SectionScope>
+  );
+}
+function DesignStylePage() {
+  const [section, setSection] = useState<"corporate" | "engineering" | "asset">("corporate");
+  const [glass, setGlass] = useState<"solid" | "frosted" | "refract">("solid");
+  useEffect(() => {
+    document.documentElement.dataset.section = section;
+    document.documentElement.dataset.glass = glass;
+  }, [section, glass]);
+  return (
+    <section className="matte" aria-labelledby="design-system-title">
+      <h1 id="design-system-title">Liquid Corporate style laboratory</h1>
+      <p className="muted">Development-only design reference for palette, typography, matte content and glass chrome.</p>
+      <div className="actions" aria-label="Style laboratory controls">
+        {(["corporate", "engineering", "asset"] as const).map((value) => (
+          <button key={value} className="btn btn-ghost" aria-pressed={section === value} onClick={() => setSection(value)}>
+            {value}
+          </button>
+        ))}
+        {(["solid", "frosted", "refract"] as const).map((value) => (
+          <button key={value} className="btn btn-ghost" aria-pressed={glass === value} onClick={() => setGlass(value)}>
+            {value}
+          </button>
+        ))}
+      </div>
+      <div className="style-lab-grid">
+        <article className="matte"><p className="eyebrow">TYPOGRAPHY</p><h2>Clear operating text</h2><p>Inter is the local UI family. Text remains legible on matte and glass surfaces.</p></article>
+        <article className="lg"><p className="eyebrow">GLASS CHROME</p><h2>Navigation layer</h2><button className="btn btn-primary">Primary action</button></article>
+        <article className="matte"><p className="eyebrow">TABLE ROW</p><table><tbody><tr><td>Document number</td><td>Released</td></tr></tbody></table></article>
+        <article className="matte"><p className="eyebrow">EMPTY STATE</p><h2>No items to show</h2><p className="muted">Create the first item or change the filters.</p><button className="btn btn-primary">Create item</button></article>
+      </div>
+    </section>
+  );
+}
+function DivisionWorkspace({
+  division,
+  label,
+  data,
+  onOpenDocuments,
+  onOpenProjects,
+}: {
+  division: Division;
+  label: string;
+  data: Snapshot;
+  onOpenDocuments: () => void;
+  onOpenProjects: () => void;
+}) {
+  const projects = data.projects.filter((project) => project.division === division);
+  const documents = data.documents.filter((document) => document.division === division);
+  const approvals = data.requests.filter((request) => request.division === division && request.status === "pending");
+  return (
+    <div className="division-home">
+      <section className="summary matte" aria-label={`${label} summary`}>
+        <article className="summary-card">
+          <p>Active projects</p>
+          <strong>{projects.length}</strong>
+          <small>{projects.length ? "Current division register" : "No projects in view"}</small>
+        </article>
+        <article className="summary-card">
+          <p>Documents</p>
+          <strong>{documents.length}</strong>
+          <small>{documents.length ? "Visible lifecycle records" : "No documents in view"}</small>
+        </article>
+        <article className="summary-card">
+          <p>Pending approvals</p>
+          <strong>{approvals.length}</strong>
+          <small>{approvals.length ? "Decisions in the shared inbox" : "No pending decisions"}</small>
+        </article>
+      </section>
+      <div className="division-home-grid">
+        <section className="matte">
+          <p className="eyebrow">{label.toUpperCase()}</p>
+          <h2>{division === "ENG" ? "Delivery work" : "Asset work"}</h2>
+          {projects.length ? (
+            <ul className="division-record-list">
+              {projects.slice(0, 6).map((project) => (
+                <li key={project.code}>
+                  <button type="button" className="request-title" onClick={onOpenProjects}>
+                    <strong>{project.code}</strong>
+                    <span>{project.title}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <Empty title={`No ${label} projects in view.`} text="Project access and creation are controlled by the existing Projects workspace." />
+          )}
+          <button className="btn btn-primary" type="button" onClick={onOpenProjects}>Open Projects</button>
+        </section>
+        <section className="matte">
+          <p className="eyebrow">SHARED DOCUMENTS</p>
+          <h2>Division records</h2>
+          {documents.length ? (
+            <ul className="division-record-list">
+              {documents.slice(0, 6).map((document) => (
+                <li key={document.id}>
+                  <button type="button" className="request-title" onClick={onOpenDocuments}>
+                    <strong>{document.doc_no}</strong>
+                    <span>{document.title}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <Empty title={`No ${label} documents in view.`} text="Open Documents to search or create a draft when your role allows." />
+          )}
+          <button className="btn btn-primary" type="button" onClick={onOpenDocuments}>Open Documents</button>
+        </section>
+      </div>
     </div>
   );
 }
@@ -1420,4 +1595,10 @@ function IdentityWorkspace() {
   const { user } = useAuth0();
   return <App key={user?.sub || 'signed-out'} />;
 }
-createRoot(document.getElementById("root")!).render(<AuthenticationProvider><IdentityWorkspace /></AuthenticationProvider>);
+createRoot(document.getElementById("root")!).render(
+  <AuthenticationProvider>
+    <GlassProvider>
+      <IdentityWorkspace />
+    </GlassProvider>
+  </AuthenticationProvider>,
+);

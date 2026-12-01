@@ -67,11 +67,20 @@ function Projects(props: Props) {
 }
 function ProjectDetail({ backend, data, code, onChanged }: Props & { code: string }) {
   const detail = useRpc<{ project: Row; milestones: Row[]; timeline: Row[] }>(backend, "project_detail", { p_code: code });
+  const [tab, setTab] = useState("overview");
   const p = detail.data?.project, manage = data.profile.permissions.includes("projects.manage");
   const refresh = () => { detail.reload(); onChanged(); };
   return <section className="workflow-stack"><LoadState {...detail} />{p && <>
     <h3>{text(p.title)}</h3><p>{text(p.status)} · Progress {text(p.progress)}%{p.health ? ` · Health: ${text(p.health)} · Budget remaining: UGX ${text(p.variance_ugx)}` : ""}</p>
-    <Records rows={detail.data!.milestones} columns={[["title", "Milestone"], ["due_on", "Due"], ["completed_at", "Completed"]]} />
+    <nav className="project-tabs" aria-label="Project sections">
+      {["overview", "milestones", "activity"].map(value => (
+        <button key={value} type="button" aria-pressed={tab === value} onClick={() => setTab(value)}>
+          {value === "overview" ? "Overview" : value === "milestones" ? "Milestones" : "Activity"}
+        </button>
+      ))}
+    </nav>
+    {tab === "overview" && <p className="muted">Project details, budget and progress are shown above. Milestones and activity are available in their tabs.</p>}
+    {tab === "milestones" && <Records rows={detail.data!.milestones} columns={[["title", "Milestone"], ["due_on", "Due"], ["completed_at", "Completed"]]} />}
     {manage && <>
       {detail.data!.milestones.filter(m => !m.completed_at).map(m => <Action key={String(m.id)} backend={backend} name="save_milestone" args={{ p_project: code, p_id: m.id, p_title: m.title, p_due: m.due_on, p_completed: true, p_published: m.published }} onDone={refresh}>Complete {text(m.title)}</Action>)}
       <RpcForm key={String(p.version)} backend={backend} profile={data.profile} name="save_project" initialKey={`${code}:${p.version}`} title="Project administration" fields={[
@@ -85,7 +94,7 @@ function ProjectDetail({ backend, data, code, onChanged }: Props & { code: strin
       <RpcForm backend={backend} profile={data.profile} name="assign_project_member" initialKey={code} title="Grant time-limited project membership" fields={[
         { name: "p_person", label: "Person", options: personOptions(data), required: true }, { name: "expiry", label: "Access expires on (UTC)", type: "date", required: true },
       ]} build={v => ({ p_project: code, p_person: v.p_person, p_expires: `${v.expiry}T23:59:59Z` })} onSaved={refresh} />
-    </>}{(data.profile.principal === "auditor" || data.profile.permissions.includes("audit.finding.approve")) && <AuditorFindings backend={backend} data={data} code={code} onChanged={onChanged} />}<ProjectThread backend={backend} data={data} code={code} onChanged={onChanged} /><Timeline events={detail.data!.timeline} />
+    </>}{(data.profile.principal === "auditor" || data.profile.permissions.includes("audit.finding.approve")) && <AuditorFindings backend={backend} data={data} code={code} onChanged={onChanged} />}<ProjectThread backend={backend} data={data} code={code} onChanged={onChanged} />{tab === "activity" && <Timeline events={detail.data!.timeline} />}
   </>}</section>;
 }
 function AuditorFindings({ backend, data, code }: Props & { code: string }) {

@@ -15,11 +15,41 @@ export default function DocumentWorkspace({ backend, profile, division, preview,
     catch { return { search: '', status: 'all' }; }
   });
   const [search, setSearch] = useState(filters.search), [offset, setOffset] = useState(0), [selected, setSelected] = useState(''), [error, setError] = useState(''), [message, setMessage] = useState('');
+  const [view, setView] = useState<'list' | 'grid'>(() => {
+    try {
+      return localStorage.getItem(`${preference}:view`) === 'grid' ? 'grid' : 'list';
+    } catch {
+      return 'list';
+    }
+  });
+  const [foldersOpen, setFoldersOpen] = useState(false);
   useEffect(() => { const timer = setTimeout(() => { setFilters(f => ({ ...f, search })); setOffset(0); }, 250); return () => clearTimeout(timer); }, [search]);
   useEffect(() => { try { localStorage.setItem(preference, JSON.stringify(filters)); } catch { setError('View preferences could not be saved on this device.'); } }, [preference, filters]);
   const list = useRpc<Page>(backend, 'document_page', { p_search: filters.search, p_status: filters.status, p_division: division, p_offset: offset });
   const refresh = () => { list.reload(); onChanged(); };
   return <div className="workflow-stack">
+    <section className="matte document-portal-shell" aria-label="Document portal">
+      <nav className="document-breadcrumbs" aria-label="Document library breadcrumbs">
+        <button type="button" onClick={() => setFoldersOpen(false)}>Library</button>
+        <span aria-hidden="true">/</span>
+        <strong>{division === 'ENG' ? 'Engineering' : division === 'AMG' ? 'Asset Management' : 'Shared documents'}</strong>
+      </nav>
+      <div className="document-portal-toolbar">
+        <button type="button" aria-pressed={foldersOpen} onClick={() => setFoldersOpen(v => !v)}>Folders</button>
+        <div className="actions" aria-label="Document view">
+          <button type="button" aria-pressed={view === 'list'} onClick={() => { setView('list'); try { localStorage.setItem(`${preference}:view`, 'list'); } catch {} }}>List</button>
+          <button type="button" aria-pressed={view === 'grid'} onClick={() => { setView('grid'); try { localStorage.setItem(`${preference}:view`, 'grid'); } catch {} }}>Grid</button>
+        </div>
+      </div>
+      {foldersOpen && (
+        <div className="document-library-tree" role="navigation" aria-label="Document library folders">
+          <button type="button" onClick={() => setSearch('')}>All documents</button>
+          <button type="button" onClick={() => setFilters(f => ({ ...f, status: 'draft' }))}>Drafts</button>
+          <button type="button" onClick={() => setFilters(f => ({ ...f, status: 'in_review' }))}>In review</button>
+          <button type="button" onClick={() => setFilters(f => ({ ...f, status: 'released' }))}>Released</button>
+        </div>
+      )}
+    </section>
     {profile.permissions.includes('documents.create') && <RpcForm backend={backend} profile={profile} name="create_document" title="Create document draft" submit="Create draft" fields={[
       { ...DivisionField(profile), value: division || profile.divisions[0] }, { name: 'p_project', label: 'Project' },
       { name: 'p_type', label: 'Document type', options: options(['RPT', 'DWG', 'LTR', 'CTR', 'QTN', 'PO', 'INV', 'MIN', 'POL']), required: true },
@@ -31,6 +61,21 @@ export default function DocumentWorkspace({ backend, profile, division, preview,
     </div>
     <LoadState {...list} />{error && <p role="alert" className="error">{error}</p>}{message && <p role="status">{message}</p>}
     {list.error && <button onClick={list.reload}>Retry document list</button>}
+    {view === 'grid' ? (
+      <section className="document-grid" aria-label="Document grid">
+        {(list.data?.items || []).map(d => (
+          <article className="matte document-card" key={d.id}>
+            <p className="eyebrow">{d.doc_no}</p>
+            <h3>{d.title}</h3>
+            <p><span className={`status ${d.status}`}>● {d.status.replaceAll('_', ' ').replace(/^./, c => c.toUpperCase())}</span></p>
+            <div className="actions">
+              <button type="button" onClick={() => setSelected(d.id)}>View history</button>
+              {!preview && d.has_file && <button type="button" onClick={() => void downloadFile(d.id).catch((e: Error) => setError(e.message))}>Download</button>}
+            </div>
+          </article>
+        ))}
+      </section>
+    ) : (
     <div className="table-wrap" tabIndex={0} role="region" aria-label="Scrollable records" onKeyDown={event => {
       if (!['j', 'k'].includes(event.key) || (event.target instanceof HTMLElement && event.target.matches('input,select,textarea'))) return;
       const buttons = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('[data-document-open]')];
@@ -52,6 +97,7 @@ export default function DocumentWorkspace({ backend, profile, division, preview,
         </div></td>
       </tr>)}
     </tbody></table></div>
+    )}
     {!list.loading && !list.error && !list.data?.items.length && <p className="empty">No documents found. Change the filters or create a draft if your role allows it.</p>}
     <div className="actions"><button disabled={list.loading || !offset} onClick={() => { setOffset(n => Math.max(0, n - 50)); setSelected(''); }}>Previous documents</button>
       <span>Page {offset / 50 + 1}</span><button disabled={list.loading || !list.data?.has_more} onClick={() => { setOffset(n => n + 50); setSelected(''); }}>Next documents</button></div>

@@ -294,7 +294,7 @@ test("dashboard presents the supplied building image subtly and shortcuts open e
     };
   });
   expect(commandMaterial.radius).toBe("999px");
-  expect(commandMaterial.backdropFilter).toContain("blur(10px)");
+  expect(commandMaterial.backdropFilter).toContain("blur(14px)");
   expect(commandMaterial.highlight).toContain("linear-gradient");
   const quickActionMaterial = await page
     .locator(".quick-action")
@@ -303,8 +303,8 @@ test("dashboard presents the supplied building image subtly and shortcuts open e
       const style = getComputedStyle(button);
       return { radius: style.borderRadius, backdropFilter: style.backdropFilter };
     });
-  expect(quickActionMaterial.radius).toBe("4px");
-  expect(quickActionMaterial.backdropFilter).toContain("blur(10px)");
+  expect(quickActionMaterial.radius).toBe("12px");
+  expect(quickActionMaterial.backdropFilter).toBe("none");
   expect(
     await page
       .locator(".rail nav button")
@@ -323,7 +323,7 @@ test("dashboard presents the supplied building image subtly and shortcuts open e
       const style = getComputedStyle(button);
       return { radius: style.borderRadius, background: style.backgroundImage };
     });
-  expect(segmentedMaterial).toEqual({ radius: "3px", background: "none" });
+  expect(segmentedMaterial).toEqual({ radius: "999px", background: "none" });
   const restingStyle = await commandButton.evaluate((button) => {
     const style = getComputedStyle(button);
     return {
@@ -395,8 +395,8 @@ test("dashboard presents the supplied building image subtly and shortcuts open e
       const style = getComputedStyle(button);
       return { radius: style.borderRadius, highlight: style.backgroundImage };
     });
-  expect(primaryMaterial.radius).toBe("999px");
-  expect(primaryMaterial.highlight).toContain("linear-gradient");
+  expect(primaryMaterial.radius).toBe("10px");
+  expect(primaryMaterial.highlight).toBe("none");
 });
 test("branded walkthrough: requests, drafts, division lens and offline persistence", async ({
   page,
@@ -732,4 +732,34 @@ test("settings preferences customize the finance dashboard and stay profile-scop
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   const secondProfileStyles = page.locator(".settings-choice-group").nth(1);
   await expect(secondProfileStyles.getByRole("button", { name: /Columns/ })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("forced colours resolves to solid glass", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await loginAs(page);
+  await expect(page.locator("html")).toHaveAttribute("data-glass", "solid");
+});
+
+test("user can switch glass to solid in Settings", async ({ page }) => {
+  await loginAs(page);
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  const glass = page.locator(".settings-choice-group").filter({ has: page.getByText("Glass", { exact: true }) });
+  await glass.getByRole("button", { name: /Solid/ }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-glass", "solid");
+});
+
+test("glass is never nested or placed on main content", async ({ page }) => {
+  await loginAs(page);
+  const nestedDetails = await page.locator(".lg .lg").evaluateAll((elements) =>
+    elements.map((element) => ({
+      className: element.className,
+      backdropFilter: getComputedStyle(element).backdropFilter,
+      glass: document.documentElement.dataset.glass,
+    })),
+  );
+  const nested = nestedDetails.filter((item) =>
+    item.backdropFilter !== "none" && item.glass !== "solid",
+  ).length;
+  expect(nestedDetails, JSON.stringify(nestedDetails)).toEqual([]);
+  expect(await page.locator("main .lg:not([role='dialog']):not([role='menu'])").count()).toBe(0);
 });
