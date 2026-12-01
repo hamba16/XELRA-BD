@@ -16,3 +16,7 @@
 - WebKit: install Playwright WebKit if Safari and Firefox parity must be accepted locally.
 - Strict palette migration: passed. Legacy theme CSS is now under `apps/web/src/design/`.
 - After screenshots: combined, Engineering and Asset Management captures exist in `docs/design-rebase/after/`.
+
+## Resolved
+
+- Vercel clean-install failure: regenerated `package-lock.json` with `npm install --ignore-scripts`. Verified `npm ci --ignore-scripts` succeeds. Verified `npm run build` passes and remains below the 256000-byte gzip JavaScript budget.
