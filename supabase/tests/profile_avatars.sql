@@ -12,9 +12,15 @@ declare
   fixture_peer uuid := gen_random_uuid();
   changed integer;
   denied boolean;
+  identity_expression text := '%auth.uid%';
 begin
   if to_regclass('storage.buckets') is null or to_regclass('storage.objects') is null then
     return;
+  end if;
+
+  if exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+    where n.nspname='rbac' and p.proname='actor_id') then
+    identity_expression := '%rbac.actor_id%';
   end if;
 
   select * into bucket from storage.buckets where id = 'xelra-profile-images';
@@ -40,7 +46,7 @@ begin
     and coalesce(pg_get_expr(policy.polqual, policy.polrelid), '') ||
       coalesce(pg_get_expr(policy.polwithcheck, policy.polrelid), '') like '%xelra-profile-images%'
     and coalesce(pg_get_expr(policy.polqual, policy.polrelid), '') ||
-      coalesce(pg_get_expr(policy.polwithcheck, policy.polrelid), '') like '%auth.uid%';
+      coalesce(pg_get_expr(policy.polwithcheck, policy.polrelid), '') like identity_expression;
   if policy_count <> 4 then
     raise exception 'Profile image policies do not enforce a signed-in owner scope.';
   end if;

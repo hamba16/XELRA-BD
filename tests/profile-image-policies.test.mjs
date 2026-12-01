@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
+import { database, id } from './helpers/database.mjs';
 
 test('profile image policy checks exercise owner access and reject weakened policies', async () => {
   const db = new PGlite();
@@ -39,4 +40,22 @@ test('profile image policy checks exercise owner access and reject weakened poli
   } finally {
     await db.close();
   }
+});
+
+test('complete migration history keeps native and mapped Auth0 avatar ownership', async () => {
+  const { db, value } = await database({ storage: true });
+  try {
+    await db.exec(readFileSync('supabase/tests/profile_avatars.sql', 'utf8'));
+    await db.query("insert into rbac.external_identities(issuer,audience,subject,person_id) values('https://avatar.uk.auth0.com/','avatar-client','auth0|owner',$1)",[id(2)]);
+    await db.query("insert into storage.objects(bucket_id,name) values('xelra-profile-images',$1)",[id(3)+'/avatar.jpg']);
+    await db.query("select set_config('request.jwt.claims',$1,false)",[JSON.stringify({iss:'https://avatar.uk.auth0.com/',aud:'avatar-client',sub:'auth0|owner'})]);
+    await db.exec('set role authenticated');
+    await db.query("insert into storage.objects(bucket_id,name) values('xelra-profile-images',$1)",[id(2)+'/avatar.jpg']);
+    assert.equal(await value('select count(*)::int from storage.objects'),1);
+    await assert.rejects(() => db.query("update storage.objects set name=$1 where name=$2",[id(1)+'/avatar.jpg',id(2)+'/avatar.jpg']),/row-level security/);
+    await db.query("select set_config('request.jwt.claims',$1,false)",[JSON.stringify({iss:'https://other.uk.auth0.com/',aud:'avatar-client',sub:'auth0|owner'})]);
+    assert.equal(await value('select count(*)::int from storage.objects'),0);
+    await assert.rejects(() => db.query("insert into storage.objects(bucket_id,name) values('xelra-profile-images',$1)",[id(1)+'/avatar.jpg']),/row-level security/);
+    await db.exec('reset role');
+  } finally { await db.close(); }
 });

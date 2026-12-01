@@ -3,10 +3,19 @@ import { PGlite } from '@electric-sql/pglite';
 import { btree_gist } from '@electric-sql/pglite/contrib/btree_gist';
 
 export const id = n => `10000000-0000-0000-0000-${String(n).padStart(12, '0')}`;
-export async function database() {
+export async function database({ storage = false } = {}) {
   const db = new PGlite({ extensions: { btree_gist } });
   try {
     await db.exec(readFileSync('tests/bootstrap-postgres.sql', 'utf8'));
+    if (storage) await db.exec(`
+      create schema storage;
+      create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+      create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text references storage.buckets(id),
+        name text,owner_id text,metadata jsonb,unique(bucket_id,name));
+      alter table storage.objects enable row level security;
+      grant usage on schema storage to anon,authenticated;
+      grant select,insert,update,delete on storage.objects to anon,authenticated;
+    `);
     await db.exec(`create schema auth; create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$; grant usage on schema auth to authenticated; grant execute on function auth.uid() to authenticated;`);
     for (const file of readdirSync('supabase/migrations').filter(f => f.endsWith('.sql')).sort()) {
       try { await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8')); }
