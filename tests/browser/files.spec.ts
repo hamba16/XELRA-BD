@@ -10,6 +10,8 @@ async function login(page: import('@playwright/test').Page, profile = 'test-dire
 test('document filters, keyboard access and create drafts survive navigation', async ({ page }) => {
   await login(page);
   await page.getByRole('button', { name: 'Documents', exact: true }).click();
+  await page.getByRole('button', { name: 'List', exact: true }).click();
+  await page.getByRole('button', { name: 'New document', exact: true }).click();
   await page.getByLabel('Title', { exact: true }).fill('Saved inspection draft');
   await page.getByRole('combobox', { name: 'Document status', exact: true }).selectOption('released');
   await page.getByRole('button', { name: /^Inbox(?: \d+)?$/ }).first().click();

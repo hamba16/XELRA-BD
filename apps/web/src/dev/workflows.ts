@@ -7,6 +7,22 @@ export function createWorkflowPreview(profile: Profile, snapshot: Snapshot) {
   const tables = new Map<string, Row[]>();
   const table = (name: string) => { if (!tables.has(name)) tables.set(name, []); return tables.get(name)!; };
   const can = (permission: string) => profile.permissions.includes(permission);
+  // Synthetic Asset Management portfolio so the module has something to show in the walkthrough.
+  const day = (offset: number) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
+  const asset = (title: string, asset_class: string, location: string, condition: string, value_ugx: number, last: number, next: number, project: string | null, owner_client: string, notes: string[]) => ({
+    id: crypto.randomUUID(), module: "portfolio", division: "AMG", title, status: "active", version: 1, owner_id: profile.id, created_at: new Date().toISOString(),
+    data: { asset_class, location, condition, value_ugx, last_survey: day(last), next_survey: day(next), project, owner_client,
+      surveys: notes.map((note, i) => ({ date: day(last - (notes.length - 1 - i) * 180), condition: i === notes.length - 1 ? condition : "good", note, by: "Sample Surveyor" })) },
+  });
+  table("registers").push(
+    asset("Lakeside residential block A", "Building", "Munyonyo, Kampala", "good", 2850000000, -40, 140, "P022", "Lakeside Holdings", ["Handover survey. No defects.", "Minor façade staining on the east elevation."]),
+    asset("Lakeside residential block B", "Building", "Munyonyo, Kampala", "fair", 2400000000, -200, 12, "P022", "Lakeside Holdings", ["Handover survey.", "Roof membrane blistering over stair core. Monitor."]),
+    asset("Ntinda commercial plot 14", "Land", "Ntinda, Kampala", "good", 1100000000, -90, 90, null, "Dreniak portfolio", ["Boundary beacons verified."]),
+    asset("Gulu feeder road, km 0–12", "Road", "Gulu district", "poor", 4300000000, -380, -15, "P027", "Gulu District Local Government", ["Baseline condition survey.", "Potholing between km 4 and km 7; drainage blocked at two culverts."]),
+    asset("Kiteezi footbridge", "Bridge", "Kiteezi, Wakiso", "critical", 680000000, -60, 5, null, "Wakiso District", ["Deck timber decay at mid-span. Load restriction recommended."]),
+    asset("Entebbe office generator", "Plant and equipment", "Entebbe office", "fair", 95000000, -30, 60, null, "Dreniak portfolio", ["Service due; minor oil leak."]),
+    asset("Mbarara water reservoir", "Water and drainage", "Mbarara", "good", 1750000000, -120, 25, null, "NWSC", ["Structure sound; inlet screen cleaned."]),
+  );
   const require = (permission: string) => { if (!can(permission)) throw Error("This action is not assigned to your profile."); };
   const add = (name: string, row: Row) => { const record = { id: crypto.randomUUID(), created_at: new Date().toISOString(), created_by: profile.id, version: 1, ...row }; table(name).unshift(record); return record; };
   const find = (name: string, id: unknown) => { const row = table(name).find(r => r.id === id); if (!row) throw Error("This record is not available."); return row; };
