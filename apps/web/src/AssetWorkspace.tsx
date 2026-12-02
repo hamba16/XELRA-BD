@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { Backend, Snapshot } from './data';
 import { LoadState, RpcForm, useRpc, type Row } from './workflow-ui';
+import { PageHero } from './design/PageHero';
 
 /* Asset Management module (Master Plan: a standalone module inside the Central Director profile;
    first cut = portfolio list plus field/condition survey). It is built on the existing "portfolio"
@@ -22,7 +23,7 @@ const ugx = (n?: number) => typeof n === 'number' && Number.isFinite(n) ? `UGX $
 const date = (iso?: string) => iso ? new Date(`${iso}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
 const daysUntil = (iso?: string) => iso ? Math.round((new Date(`${iso}T00:00:00`).getTime() - new Date(new Date().toDateString()).getTime()) / 86400000) : null;
 
-export default function AssetWorkspace({ backend, data, onOpenDocuments }: { backend: Backend; data: Snapshot; onOpenDocuments: () => void }) {
+export default function AssetWorkspace({ backend, data, onOpenDocuments, onRefresh }: { backend: Backend; data: Snapshot; onOpenDocuments: () => void; onRefresh?: () => void }) {
   const profile = data.profile;
   const manages = profile.permissions.includes('registers.manage');
   const [search, setSearch] = useState(''), [selected, setSelected] = useState(''), [adding, setAdding] = useState(false), [condition, setCondition] = useState<'all' | Condition>('all');
@@ -39,19 +40,16 @@ export default function AssetWorkspace({ backend, data, onOpenDocuments }: { bac
   const amgDocs = data.documents.filter(d => d.division === 'AMG');
 
   return <div className="amg-module">
-    <section className="amg-hero" aria-label="Portfolio at a glance">
-      <div className="amg-hero-copy">
-        <p className="eyebrow">Asset Management · Portfolio</p>
-        <h2>{assets.length ? `${assets.length} asset${assets.length === 1 ? '' : 's'} under management` : 'Portfolio register'}</h2>
-        <p>Condition, value and survey schedule for every asset Dreniak manages.</p>
-      </div>
-      <dl className="amg-kpis">
-        <div><dt>Portfolio value</dt><dd>{ugx(value)}</dd></div>
-        <div><dt>In good condition</dt><dd>{surveyed ? `${Math.round(counts.good / surveyed * 100)}%` : '—'}</dd></div>
-        <div><dt>Surveys due in 30 days</dt><dd>{due.length}</dd></div>
-        <div><dt>Active assignments</dt><dd>{amgProjects.length}</dd></div>
-      </dl>
-    </section>
+    <PageHero tone="asset" className="amg-hero" eyebrow="Asset Management · Portfolio"
+      title={assets.length ? `${assets.length} asset${assets.length === 1 ? '' : 's'} under management` : 'Portfolio register'}
+      subtitle="Condition, value and survey schedule for every asset Dreniak manages."
+      onRefresh={() => { list.reload(); onRefresh?.(); }} refreshing={list.loading}
+      stats={[
+        { label: 'Portfolio value', value: ugx(value) },
+        { label: 'In good condition', value: surveyed ? `${Math.round(counts.good / surveyed * 100)}%` : '—' },
+        { label: 'Surveys due in 30 days', value: due.length },
+        { label: 'Active assignments', value: amgProjects.length },
+      ]} />
 
     {!manages && <div className="notice">The portfolio register is managed from the Central Director profile. Ask the Central Director or IT Administrator for portfolio access; your Asset Management projects and documents are below.</div>}
 

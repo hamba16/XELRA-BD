@@ -1,4 +1,5 @@
 import type { Snapshot } from './data';
+import { PageHero } from './design/PageHero';
 
 /* Engineering home: a delivery board. Engineering is about projects on site, drawings and reports moving
    through review, and field notes. Asset Management (AssetWorkspace) is about a portfolio of assets and
@@ -7,8 +8,8 @@ import type { Snapshot } from './data';
 
 const ugx = (n: number) => `UGX ${n >= 1e9 ? `${(n / 1e9).toFixed(2)}bn` : n >= 1e6 ? `${(n / 1e6).toFixed(1)}m` : n.toLocaleString('en-GB')}`;
 
-export default function EngineeringWorkspace({ data, onOpenDocuments, onOpenProjects, onNewFieldReport }: {
-  data: Snapshot; onOpenDocuments: () => void; onOpenProjects: () => void; onNewFieldReport: () => void;
+export default function EngineeringWorkspace({ data, onOpenDocuments, onOpenProjects, onNewFieldReport, onRefresh }: {
+  data: Snapshot; onOpenDocuments: () => void; onOpenProjects: () => void; onNewFieldReport: () => void; onRefresh?: () => void;
 }) {
   const projects = data.projects.filter(p => p.division === 'ENG');
   const docs = data.documents.filter(d => d.division === 'ENG');
@@ -24,19 +25,16 @@ export default function EngineeringWorkspace({ data, onOpenDocuments, onOpenProj
   };
 
   return <div className="eng-module">
-    <section className="eng-hero" aria-label="Engineering delivery at a glance">
-      <div className="eng-hero-copy">
-        <p className="eyebrow">Engineering · Delivery</p>
-        <h2>{projects.length} live project{projects.length === 1 ? '' : 's'} on the board</h2>
-        <p>Programme, spend and the drawings and reports moving through review.</p>
-      </div>
-      <dl className="eng-kpis">
-        <div><dt>Budget in delivery</dt><dd>{budget ? ugx(budget) : '—'}</dd></div>
-        <div><dt>Spent to date</dt><dd>{budget ? `${Math.round(actual / budget * 100)}%` : '—'}</dd></div>
-        <div><dt>Drawings issued</dt><dd>{drawings}</dd></div>
-        <div><dt>Approvals pending</dt><dd>{pending}</dd></div>
-      </dl>
-    </section>
+    <PageHero tone="engineering" className="eng-hero" eyebrow="Engineering · Delivery"
+      title={`${projects.length} live project${projects.length === 1 ? '' : 's'} on the board`}
+      subtitle="Programme, spend and the drawings and reports moving through review."
+      onRefresh={onRefresh}
+      stats={[
+        { label: 'Budget in delivery', value: budget ? ugx(budget) : '—' },
+        { label: 'Spent to date', value: budget ? `${Math.round(actual / budget * 100)}%` : '—' },
+        { label: 'Drawings issued', value: drawings },
+        { label: 'Approvals pending', value: pending },
+      ]} />
 
     <div className="eng-grid">
       <section className="x-glass eng-panel" aria-label="Project delivery board">

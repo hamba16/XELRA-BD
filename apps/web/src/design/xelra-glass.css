@@ -97,9 +97,9 @@
   --x-accent-soft: rgb(255 255 255 / 8%);
 }
 [data-theme="dark"] [data-section="engineering"],
-[data-theme="dark"][data-section="engineering"] { --x-accent: #d2404b; --x-accent-2: #e8606a; --x-accent-on: #fff; --x-accent-text: #ff8f97; --x-accent-soft: rgb(210 64 75 / 18%); }
+[data-theme="dark"][data-section="engineering"] { --x-accent: #a82a35; --x-accent-2: #c03a45; --x-accent-on: #fff; --x-accent-text: #ff8f97; --x-accent-soft: rgb(210 64 75 / 18%); }
 [data-theme="dark"] [data-section="asset"],
-[data-theme="dark"][data-section="asset"] { --x-accent: #3d7bb5; --x-accent-2: #5a97cf; --x-accent-on: #fff; --x-accent-text: #9cc7ef; --x-accent-soft: rgb(61 123 181 / 20%); }
+[data-theme="dark"][data-section="asset"] { --x-accent: #24598c; --x-accent-2: #2f6aa3; --x-accent-on: #fff; --x-accent-text: #9cc7ef; --x-accent-soft: rgb(61 123 181 / 20%); }
 
 /* Solid tier: reduced transparency, high contrast, forced colours or no blur support. */
 [data-glass="solid"] {
@@ -713,3 +713,232 @@ html, body { background: var(--x-canvas); }
   .app-canvas .amg-side, .app-canvas .eng-side { position: static; }
 }
 .app-canvas .search-command:hover { background: var(--x-glass-strong); transform: translateY(-1px); }
+
+/* ---------- Button states: dark buttons stay dark and readable on hover, press and focus ----------
+   Applies everywhere, including the sign-in screen (outside .app-canvas). Secondary buttons lift
+   slightly; primary (filled) buttons brighten a touch and press inward, but their label colour
+   never changes, so the text is always visible. */
+button.primary,
+.btn-primary,
+.app-canvas button.primary,
+.app-canvas .btn-primary {
+  color: var(--x-accent-on, #fff) !important;
+}
+button.primary:not(:disabled):hover,
+.btn-primary:not(:disabled):hover,
+.app-canvas button.primary:not(:disabled):hover,
+.app-canvas .btn-primary:not(:disabled):hover,
+.app-canvas button[type="submit"]:not(.link):not(.ghost):not(:disabled):hover {
+  background: linear-gradient(180deg, var(--x-accent-2), var(--x-accent));
+  color: var(--x-accent-on) !important;
+  border-color: transparent;
+  transform: translateY(-1px);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 30%), 0 10px 22px -8px color-mix(in srgb, var(--x-accent) 85%, transparent);
+}
+button.primary:not(:disabled):active,
+.btn-primary:not(:disabled):active,
+.app-canvas button.primary:not(:disabled):active,
+.app-canvas .btn-primary:not(:disabled):active,
+.app-canvas button[type="submit"]:not(.link):not(.ghost):not(:disabled):active {
+  background: var(--x-accent);
+  color: var(--x-accent-on) !important;
+  transform: scale(.98);
+  box-shadow: inset 0 2px 6px rgb(0 0 0 / 28%);
+}
+button.primary:focus-visible, .btn-primary:focus-visible { color: var(--x-accent-on) !important; }
+/* The summary card that turns dark when something is waiting keeps light text too. */
+.app-canvas .summary-card.is-hot, .app-canvas .summary-card.is-hot * { color: var(--x-accent-on); }
+.app-canvas .rail nav button[aria-current="page"]:hover { background: var(--x-accent); color: var(--x-accent-on); }
+.app-canvas .lq-opt[aria-checked="true"]:hover,
+.app-canvas .amg-condition-legend button[aria-pressed="true"]:hover { color: var(--x-accent-on); background: none; }
+.app-canvas .amg-condition-legend button[aria-pressed="true"]:hover { background: var(--x-indigo); color: #fff; }
+
+/* ---------- Header removed on desktop: the greeting is the first thing on screen ----------
+   The division view, search, sync status and theme toggle live in the side menu. The top bar
+   remains only on narrow screens, where there is no side menu. */
+@media (min-width: 901px) {
+  .app-canvas .topbar { display: none; }
+  .app-canvas main { padding-top: 6px; }
+}
+.app-canvas .rail { gap: 0; }
+.app-canvas .rail-brand-row { margin-bottom: 12px; padding-bottom: 14px; }
+.app-canvas .rail-search {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  min-height: 40px; padding: 0 8px 0 12px; margin: 0 0 6px;
+  border-radius: 12px; background: var(--x-glass-sunk); border: 1px solid var(--x-glass-line);
+  box-shadow: inset 0 1px 0 var(--x-glass-edge); color: var(--x-text-2); font-weight: 500; font-size: .875rem;
+}
+.app-canvas .rail-search:hover { background: var(--x-glass-strong); }
+.app-canvas .rail-search-label { flex: 1; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.app-canvas .rail nav button { min-height: 38px; }
+.app-canvas .nav-group-label { margin: 12px 12px 4px; }
+
+/* Divisions: the view switch */
+.app-canvas .division-mark { display: inline-block; width: 18px; height: 18px; border-radius: 6px; position: relative; }
+.app-canvas .division-mark.is-combined { background: linear-gradient(90deg, var(--x-red) 0 50%, var(--x-indigo-2) 50% 100%); }
+.app-canvas .division-mark.is-eng { background: repeating-linear-gradient(90deg, var(--x-red) 0 3px, transparent 3px 5px); border-radius: 3px; }
+.app-canvas .division-mark.is-amg { background: radial-gradient(circle at 100% 0, transparent 5px, var(--x-indigo-2) 5px 8px, transparent 8px 11px, var(--x-indigo-2) 11px 14px, transparent 14px); border-radius: 9px; }
+.app-canvas .rail nav button[aria-current="page"] .division-mark.is-eng { background: repeating-linear-gradient(90deg, #fff 0 3px, transparent 3px 5px); }
+.app-canvas .rail nav button[aria-current="page"] .division-mark.is-amg { background: radial-gradient(circle at 100% 0, transparent 5px, #fff 5px 8px, transparent 8px 11px, #fff 11px 14px, transparent 14px); }
+.app-canvas .viewing-tag {
+  margin-left: auto; padding: 2px 8px; border-radius: 999px; font-size: .68rem; font-weight: 650; letter-spacing: .03em;
+  background: var(--x-accent-soft); color: var(--x-accent-text);
+}
+.app-canvas .rail nav button[aria-current="page"] .viewing-tag { background: rgb(255 255 255 / 22%); color: inherit; }
+.app-canvas .rail nav button.division-nav[aria-pressed="true"]:not([aria-current="page"]) { color: var(--x-text); font-weight: 600; }
+
+/* Bottom of the side menu: sync status and theme next to the profile */
+.app-canvas .rail-tools { grid-column: 1 / -1; display: flex; gap: 6px; margin: 4px 0 6px; }
+.app-canvas .rail-tools button { min-height: 34px; padding: 0 12px; border-radius: 999px; font-size: .8rem; background: var(--x-glass-sunk); box-shadow: none; }
+.app-canvas .rail-tools .sync { flex: 1; justify-content: flex-start; }
+.app-canvas .rail-tools .theme-toggle { width: 34px; padding: 0; justify-content: center; }
+.app-canvas .rail-tools .error { flex: 1; background: var(--x-danger-bg); color: var(--x-danger); border-color: transparent; }
+
+/* Collapsed rail: icons only */
+.app-canvas .app.sidebar-collapsed .rail-search-label,
+.app-canvas .app.sidebar-collapsed .rail-search kbd,
+.app-canvas .app.sidebar-collapsed .viewing-tag,
+.app-canvas .app.sidebar-collapsed .rail-tools .sync { display: none; }
+.app-canvas .app.sidebar-collapsed .rail-search { justify-content: center; padding: 0; }
+.app-canvas .rail nav button .nav-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.app-canvas .rail-tools .theme-toggle { display: inline-grid; place-items: center; }
+.app-canvas .viewing-tag { white-space: nowrap; flex: none; }
+.app-canvas .rail-search:hover { transform: translateY(-1px); }
+
+/* ---------- Page hero: the coloured band that opens every main page ---------- */
+.app-canvas .x-hero {
+  position: relative; overflow: hidden; isolation: isolate;
+  display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 24px; align-items: end;
+  padding: 28px 30px; border-radius: 26px; color: #fff; border: 0;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 25%), 0 20px 44px -18px rgb(10 20 40 / 45%);
+}
+.app-canvas .x-hero.no-stats { grid-template-columns: 1fr; }
+.app-canvas .x-hero::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.app-canvas .x-hero::after { content: ""; position: absolute; z-index: -1; pointer-events: none; width: 340px; height: 340px; right: -90px; top: -150px; border-radius: 50%; background: radial-gradient(circle, rgb(255 255 255 / 22%), transparent 65%); }
+.app-canvas .x-hero.is-company { background: linear-gradient(125deg, #14171d 0%, #0d3251 42%, #5b1f3c 72%, #991923 100%); }
+.app-canvas .x-hero.is-company::before {
+  background:
+    repeating-radial-gradient(circle at 106% -12%, transparent 0 38px, rgb(255 255 255 / 8%) 38px 39px),
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 5%) 0 1px, transparent 1px 36px);
+  -webkit-mask-image: linear-gradient(110deg, transparent 25%, #000 80%); mask-image: linear-gradient(110deg, transparent 25%, #000 80%);
+}
+.app-canvas .x-hero.is-engineering { background: linear-gradient(135deg, #6e0f17 0%, #991923 50%, #c94a3c 100%); border-radius: 10px 10px 26px 10px; }
+.app-canvas .x-hero.is-engineering::before {
+  background: repeating-linear-gradient(90deg, rgb(255 255 255 / 8%) 0 1px, transparent 1px 36px), repeating-linear-gradient(0deg, rgb(255 255 255 / 6%) 0 1px, transparent 1px 36px);
+  -webkit-mask-image: linear-gradient(120deg, transparent 30%, #000); mask-image: linear-gradient(120deg, transparent 30%, #000);
+}
+.app-canvas .x-hero.is-asset { background: linear-gradient(135deg, #0d3251 0%, #1d5a8c 55%, #2f8aa6 100%); }
+.app-canvas .x-hero.is-asset::before { background: repeating-radial-gradient(circle at 105% -10%, transparent 0 38px, rgb(255 255 255 / 9%) 38px 39px); }
+.app-canvas .x-hero .eyebrow { color: rgb(255 255 255 / 80%); }
+.app-canvas .x-hero h1 { color: #fff; font-size: clamp(1.6rem, 2.4vw, 2.25rem); line-height: 1.12; letter-spacing: -.03em; margin: 8px 0 6px; font-weight: 650; }
+.app-canvas .x-hero-sub { color: rgb(255 255 255 / 84%); margin: 0; max-width: 52ch; }
+.app-canvas .x-hero-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; }
+.app-canvas .x-hero-stats:has(> div:nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.app-canvas .x-hero-stats div {
+  padding: 12px 14px; border-radius: 16px; background: rgb(255 255 255 / 14%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%); backdrop-filter: blur(14px) saturate(160%);
+  border: 1px solid rgb(255 255 255 / 22%); box-shadow: inset 0 1px 0 rgb(255 255 255 / 30%);
+  min-width: 0;
+}
+.app-canvas .x-hero.is-engineering .x-hero-stats div { border-radius: 8px; }
+.app-canvas .x-hero-stats dt { font-size: .75rem; color: rgb(255 255 255 / 82%); font-weight: 550; }
+.app-canvas .x-hero-stats dd { margin: 2px 0 0; font-size: 1.4rem; font-weight: 650; letter-spacing: -.02em; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.app-canvas .x-hero-stats small { display: block; font-size: .72rem; color: rgb(255 255 255 / 76%); margin-top: 1px; }
+.app-canvas .x-hero .icon-refresh {
+  position: absolute; top: 16px; right: 16px; width: 38px; height: 38px; min-height: 0; padding: 0;
+  display: grid; place-items: center; border-radius: 999px;
+  background: rgb(255 255 255 / 16%); border: 1px solid rgb(255 255 255 / 28%); color: #fff;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 30%);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+.app-canvas .x-hero .icon-refresh:hover:not(:disabled) { background: rgb(255 255 255 / 26%); transform: rotate(-30deg); box-shadow: inset 0 1px 0 rgb(255 255 255 / 30%); }
+.app-canvas .x-hero .icon-refresh:focus-visible { outline: 3px solid rgb(255 255 255 / 80%); outline-offset: 2px; }
+.app-canvas .icon-refresh.is-busy svg { animation: x-spin 900ms linear infinite; }
+@keyframes x-spin { to { transform: rotate(360deg); } }
+.app-canvas .x-hero.amg-hero h1, .app-canvas .x-hero.eng-hero h1 { font-size: clamp(1.5rem, 2.2vw, 2rem); }
+/* Old per-division hero pieces are superseded by .x-hero */
+.app-canvas .amg-hero .x-hero-copy p:not(.eyebrow), .app-canvas .eng-hero .x-hero-copy p:not(.eyebrow) { color: rgb(255 255 255 / 84%); }
+@media (max-width: 1100px) { .app-canvas .x-hero { grid-template-columns: 1fr; } }
+@media (max-width: 600px) {
+  .app-canvas .x-hero { padding: 22px 18px; }
+  .app-canvas .x-hero-stats, .app-canvas .x-hero-stats:has(> div:nth-child(3):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .app-canvas .x-hero h1 { padding-right: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { .app-canvas .icon-refresh.is-busy svg { animation: none; } }
+
+/* ---------- Project cards ---------- */
+.app-canvas .project-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+.app-canvas button.project-card { display: grid; gap: 10px; width: 100%; text-align: left; padding: 16px 18px; border-radius: 22px; font-weight: 400; position: relative; overflow: hidden; }
+.app-canvas button.project-card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--x-text-3); }
+.app-canvas button.project-card.is-eng::before { background: linear-gradient(#991923, #c94a3c); }
+.app-canvas button.project-card.is-amg::before { background: linear-gradient(#0d3251, #2f8aa6); }
+.app-canvas button.project-card:hover { transform: translateY(-2px); box-shadow: inset 0 1px 0 var(--x-glass-edge), var(--x-shadow-lift); }
+.app-canvas button.project-card.is-selected { outline: 2px solid color-mix(in srgb, var(--x-accent) 60%, transparent); }
+.app-canvas .project-card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.app-canvas .project-division { font-size: .72rem; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--x-text-2); }
+.app-canvas .is-eng .project-division { color: var(--x-red); }
+.app-canvas .is-amg .project-division { color: var(--x-indigo-2); }
+[data-theme="dark"] .app-canvas .is-eng .project-division { color: #ff8f97; }
+[data-theme="dark"] .app-canvas .is-amg .project-division { color: #9cc7ef; }
+.app-canvas .project-card-title { font-size: 1.02rem; color: var(--x-text); line-height: 1.35; }
+.app-canvas .project-bars { display: grid; grid-template-columns: 62px 1fr 40px; gap: 6px 10px; align-items: center; font-size: .8rem; color: var(--x-text-2); }
+.app-canvas .project-bars b { text-align: right; color: var(--x-text); }
+.app-canvas .project-bar { height: 8px; border-radius: 999px; background: var(--x-glass-sunk); overflow: hidden; }
+.app-canvas .project-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--x-accent-2), var(--x-accent)); }
+.app-canvas .is-eng .project-bar i { background: linear-gradient(90deg, #991923, #c94a3c); }
+.app-canvas .is-amg .project-bar i { background: linear-gradient(90deg, #1d5a8c, #2f8aa6); }
+.app-canvas .project-bar.is-spend i { background: repeating-linear-gradient(90deg, #6b717a 0 6px, #8a9099 6px 8px); }
+/* Refresh icon sits above the stat tiles, never on them */
+.app-canvas .x-hero:has(.icon-refresh) .x-hero-stats { margin-top: 30px; }
+.app-canvas .x-hero .icon-refresh { top: 14px; right: 14px; width: 36px; height: 36px; }
+@media (max-width: 1100px) { .app-canvas .x-hero:has(.icon-refresh) .x-hero-stats { margin-top: 0; } }
+.app-canvas .preview-strip { margin-top: 28px; text-align: center; }
+.app-canvas .x-hero-stats dd { white-space: normal; }
+.app-canvas .x-hero-value { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.app-canvas .x-hero-stats dd small { font-size: .72rem; font-weight: 450; letter-spacing: 0; }
+/* Selected division option carries its own fill, so the label never depends on the sliding thumb behind it. */
+.app-canvas .lq-opt[aria-checked="true"] { background: var(--x-accent); border-radius: 999px; }
+.app-canvas .lq-opt[aria-checked="true"]:hover { background: var(--x-accent); }
+/* Band text sits at the top of the band; number tiles stay at the bottom right under the refresh icon. */
+.app-canvas .x-hero-copy { align-self: start; }
+.app-canvas .x-hero-copy .eyebrow { margin-top: 0; }
+.app-canvas .x-hero-stats { align-self: end; }
+.app-canvas .x-hero-copy .eyebrow { padding-right: 46px; }
+
+/* ---------- Light buttons keep dark text on hover and when selected ---------- */
+.app-canvas .rail .brand-link:not(:disabled):hover { color: var(--x-text); background: var(--x-accent-soft); }
+.app-canvas .rail-toggle:not(:disabled):hover { color: var(--x-text); background: var(--x-accent-soft); }
+.app-canvas .rail-bottom button:not(:disabled):hover,
+.app-canvas .rail-tools button:not(:disabled):hover { color: var(--x-text); background: var(--x-glass-strong); text-decoration: none; }
+.app-canvas .rail-account-actions button:not(:disabled):hover { color: var(--x-text); text-decoration: underline; text-underline-offset: 4px; }
+.app-canvas .rail nav button:not(:disabled):not([aria-current="page"]):hover { color: var(--x-text); background: var(--x-accent-soft); }
+.app-canvas .mobile-nav button:not(:disabled):hover { color: var(--x-text); background: var(--x-accent-soft); }
+.app-canvas .quick-action:not(:disabled):hover { color: var(--x-text); background: var(--x-glass-strong); }
+/* Selected tabs (project sections, Helpdesk/Registers/Checklists, Grid/List): readable in both themes. */
+.app-canvas .workflow-stack button[aria-pressed],
+.app-canvas .project-tabs button { background: transparent; color: var(--x-text-2); }
+.app-canvas .workflow-stack button[aria-pressed="true"],
+.app-canvas .project-tabs button[aria-pressed="true"] {
+  background: var(--x-glass-strong); color: var(--x-text); font-weight: 600;
+  box-shadow: inset 0 -2px 0 var(--x-accent);
+}
+.app-canvas .workflow-stack button[aria-pressed]:not(:disabled):hover,
+.app-canvas .project-tabs button:not(:disabled):hover { color: var(--x-text); background: var(--x-accent-soft); }
+[data-theme="dark"] .app-canvas .workflow-stack button[aria-pressed="true"],
+[data-theme="dark"] .app-canvas .project-tabs button[aria-pressed="true"] { box-shadow: inset 0 -2px 0 var(--x-accent-text); }
+
+/* Band text: vertically centred on the left of the band */
+.app-canvas .x-hero { align-items: center; }
+.app-canvas .x-hero-copy { align-self: center; }
+.app-canvas .x-hero-stats { align-self: center; }
+
+/* Field reports: sync status lives with the reports it describes */
+.app-canvas .sync-strip { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-radius: var(--x-r-card); }
+.app-canvas .sync-strip-icon { width: 38px; height: 38px; flex: none; border-radius: 12px; display: grid; place-items: center; font-weight: 700; background: var(--x-ok-bg); color: var(--x-ok); }
+.app-canvas .sync-strip.is-waiting .sync-strip-icon { background: var(--x-warn-bg); color: var(--x-warn); }
+.app-canvas .sync-strip.is-error .sync-strip-icon { background: var(--x-danger-bg); color: var(--x-danger); }
+.app-canvas .sync-strip-copy { flex: 1; display: grid; min-width: 0; }
+.app-canvas .sync-strip-copy small { color: var(--x-text-2); }
+.app-canvas .sync-strip .sync, .app-canvas .sync-strip .error { min-height: 36px; border-radius: 999px; font-size: .82rem; }
+@media (max-width: 700px) { .app-canvas .sync-strip { flex-wrap: wrap; } .app-canvas .sync-strip-copy { flex-basis: calc(100% - 52px); } }
+.app-canvas .count.is-error { background: var(--x-danger); color: #fff; }

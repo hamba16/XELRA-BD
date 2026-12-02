@@ -284,9 +284,9 @@ test("dashboard presents the supplied building image subtly and shortcuts open e
   page,
 }) => {
   await loginAs(page);
-  const commandButton = page.getByRole("button", {
-    name: /Find or do something/,
-  });
+  // The header is gone on desktop: search lives at the top of the side menu.
+  await expect(page.locator(".topbar")).toBeHidden();
+  const commandButton = page.getByRole("button", { name: /^Search/ });
   const commandMaterial = await commandButton.evaluate((button) => {
     const style = getComputedStyle(button);
     return {
@@ -295,11 +295,11 @@ test("dashboard presents the supplied building image subtly and shortcuts open e
       highlight: style.backgroundImage,
     };
   });
-  expect(commandMaterial.radius).toBe("999px");
-  // The search pill sits inside the glass top bar; the bar carries the blur so glass is never stacked.
+  expect(commandMaterial.radius).toBe("12px");
+  // The search field sits inside the glass side menu; the menu carries the blur so glass is never stacked.
   expect(commandMaterial.backdropFilter).toBe("none");
   expect(
-    await page.locator(".topbar").evaluate((element) => getComputedStyle(element).backdropFilter),
+    await page.locator(".rail").evaluate((element) => getComputedStyle(element).backdropFilter),
   ).toContain("blur(");
   const quickActionMaterial = await page
     .locator(".quick-action")
@@ -322,13 +322,10 @@ test("dashboard presents the supplied building image subtly and shortcuts open e
       .first()
       .evaluate((button) => getComputedStyle(button).backdropFilter),
   ).toBe("none");
-  const segmentedMaterial = await page
-    .getByRole("radio", { name: "Engineering" })
-    .evaluate((button) => {
-      const style = getComputedStyle(button);
-      return { radius: style.borderRadius, background: style.backgroundImage };
-    });
-  expect(segmentedMaterial).toEqual({ radius: "999px", background: "none" });
+  // Division views are chosen in the side menu; the Central Director starts in Both.
+  const rail = page.locator(".rail nav");
+  await expect(rail.getByRole("button", { name: /^My view/ })).toHaveAttribute("aria-pressed", "true");
+  await expect(rail.getByRole("button", { name: /^Engineering/ })).toHaveAttribute("aria-pressed", "false");
   const restingStyle = await commandButton.evaluate((button) => {
     const style = getComputedStyle(button);
     return {
@@ -348,7 +345,7 @@ test("dashboard presents the supplied building image subtly and shortcuts open e
   });
   expect(hoverStyle.background).not.toBe(restingStyle.background);
   expect(hoverStyle.transform).not.toBe("none");
-  await page.getByRole("button", { name: "Use dark theme" }).focus();
+  await page.locator(".rail nav").getByRole("button", { name: "Dark mode" }).focus();
   await page.keyboard.press("Tab");
   const keyboardFocusIsVisible = await page.evaluate(() => {
     const active = document.activeElement;
@@ -434,13 +431,16 @@ test("branded walkthrough: requests, drafts, division lens and offline persisten
   );
   await page.getByRole("button", { name: "Submit", exact: true }).click();
   await expect(page.getByText("December leave", { exact: true })).toBeVisible();
-  await page
-    .getByRole("radio", { name: "Asset Management", exact: true })
-    .click();
+  const divisions = page.locator(".rail nav");
+  await divisions.getByRole("button", { name: /^Asset Management/ }).click();
+  await expect(page.locator(".app-canvas")).toHaveAttribute("data-section", "asset");
+  await page.getByRole("button", { name: /^Inbox/ }).first().click();
+  await expect(divisions.getByRole("button", { name: /^Asset Management/ })).toContainText("Viewing");
   await expect(page.getByText("December leave", { exact: true })).toHaveCount(
     0,
   );
-  await page.getByRole("radio", { name: "Both", exact: true }).click();
+  await divisions.getByRole("button", { name: /^My view/ }).click();
+  await expect(page.getByText("December leave", { exact: true })).toBeVisible();
   await page.keyboard.press("Control+k");
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.getByLabel("Find a page or action").fill("Projects");
@@ -513,7 +513,7 @@ test("mobile and dark themes fit narrow viewports", async ({ page }) => {
 test("shared workspace design preserves readable metadata, mobile focus and form reflow", async ({ page }) => {
   await loginAs(page);
   const navigate = async (name: string) => {
-    await page.getByRole("button", { name: /Find or do something|^Find$/ }).click();
+    await page.getByRole("button", { name: /^Search|^Find$/ }).click();
     await page.getByLabel("Find a page or action").fill(name);
     await page.getByRole("dialog").getByRole("button", { name: `${name} Go to`, exact: true }).click();
   };

@@ -50,3 +50,18 @@ test("every staff member reaches the policy library; libraries stay scoped", asy
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   expect(await serious(page)).toEqual([]);
 });
+
+test("theme switch lives in Support and sync status lives in Field reports", async ({ page }) => {
+  await loginAs(page);
+  const menu = page.locator(".rail nav");
+  await expect(page.locator(".rail-bottom").getByRole("button", { name: /Saved/ })).toHaveCount(0);
+  await menu.getByRole("button", { name: "Dark mode" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await menu.getByRole("button", { name: "Light mode" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await menu.getByRole("button", { name: /^Field reports/ }).click();
+  const status = page.getByRole("region", { name: "Sync status" });
+  await expect(status).toContainText("Everything is synced");
+  await expect(status.getByRole("button", { name: "Sync now" })).toBeDisabled();
+  expect(await serious(page)).toEqual([]);
+});

@@ -4,6 +4,7 @@ import { Action, DivisionField, LoadState, RpcForm, options, useRpc } from './wo
 import DocumentHistory from './DocumentHistory';
 import DocumentUpload from './DocumentUpload';
 import LocalDocumentFile from './LocalDocumentFile';
+import { PageHero, type HeroTone } from './design/PageHero';
 
 interface Page { items: DocumentRow[]; has_more: boolean }
 interface Facets { total: number; divisions: Record<string, number>; types: Record<string, number>; projects: { code: string; division: Division; count: number }[]; awaiting_review: number }
@@ -40,8 +41,8 @@ function TypeBadge({ type }: { type: string }) {
   return <span className={`doc-type doc-type-${type.toLowerCase()}`} aria-hidden="true">{type}</span>;
 }
 
-export default function DocumentWorkspace({ backend, profile, division, preview, onChanged }: {
-  backend: Backend; profile: Profile; division: Division | null; preview: boolean; onChanged: () => void;
+export default function DocumentWorkspace({ backend, profile, division, preview, onChanged, tone = 'company' }: {
+  backend: Backend; profile: Profile; division: Division | null; preview: boolean; onChanged: () => void; tone?: HeroTone;
 }) {
   const preference = `xelra-documents:${profile.id}:${division || 'all'}`;
   const [filters, setFilters] = useState(() => {
@@ -88,7 +89,18 @@ export default function DocumentWorkspace({ backend, profile, division, preview,
     {d.can_manage && ['draft', 'in_review'].includes(d.status) && <Action backend={backend} name="withdraw_document" args={{ p_id: d.id }} onDone={refresh}>Withdraw</Action>}
   </>;
 
-  return <div className="doc-portal">
+  const projectFolders = facets.data?.projects.length || 0;
+  return <>
+  <PageHero tone={tone} eyebrow={division === 'ENG' ? 'Engineering' : division === 'AMG' ? 'Asset Management' : 'Dreniak workspace'}
+    title="Document centre" subtitle="Policies, company records and project files in one place."
+    onRefresh={refresh} refreshing={list.loading || facets.loading}
+    stats={facets.data ? [
+      { label: 'Documents you can open', value: facets.data.total },
+      { label: 'Awaiting review', value: facets.data.awaiting_review },
+      { label: 'Policies', value: facets.data.types.POL || 0 },
+      { label: 'Project folders', value: projectFolders },
+    ] : []} />
+  <div className="doc-portal">
     <nav className="doc-libraries x-glass" aria-label="Document libraries">
       <p className="doc-libraries-label">Libraries</p>
       {libs.main.map(l => <LibraryButton key={l.id} library={l} active={library.id === l.id} count={countFor(l)} onClick={() => choose(l.id)} />)}
@@ -180,7 +192,8 @@ export default function DocumentWorkspace({ backend, profile, division, preview,
         <span>Page {offset / 50 + 1}</span><button disabled={list.loading || !list.data?.has_more} onClick={() => { setOffset(n => n + 50); setSelected(''); }}>Next documents</button></div>}
       {selected && <DocumentHistory key={selected} backend={backend} profile={profile} id={selected} onChanged={refresh} onClose={() => setSelected('')} />}
     </div>
-  </div>;
+  </div>
+  </>;
 }
 
 function LibraryButton({ library, active, count, onClick }: { library: Library; active: boolean; count?: number; onClick: () => void }) {
