@@ -162,7 +162,7 @@ test("button labels stay legible in disabled, dark, and enlarged-text states", a
   await login.evaluate((button) => button.removeAttribute("disabled"));
   await login.click();
   await expect(
-    page.getByRole("heading", { name: "Your working day" }),
+    page.getByRole("heading", { name: /^Good (morning|afternoon|evening), Sample$/ }),
   ).toBeVisible();
   await page.setViewportSize({ width: 320, height: 740 });
   await page.evaluate(() => {
@@ -217,14 +217,16 @@ test("blueprint sidebar keeps its revision outline quiet until hover", async ({
   page,
 }) => {
   await loginAs(page);
-  await expect(page.locator(".rail-drafting")).toBeVisible();
-  const projects = page
-    .locator(".rail nav button")
-    .filter({ hasText: "Projects" });
-  const revisionOutline = projects.locator(".revision-outline");
-  await expect(revisionOutline).toHaveCSS("opacity", "0");
-  await projects.hover();
-  await expect(revisionOutline).toHaveCSS("opacity", "0.68");
+  // The 2 December redesign replaced the drafting grid with a floating glass rail.
+  await expect(page.locator(".rail-drafting")).toBeHidden();
+  const railMaterial = await page.locator(".rail").evaluate((element) => {
+    const style = getComputedStyle(element);
+    return { position: style.position, backdropFilter: style.backdropFilter, left: element.getBoundingClientRect().left };
+  });
+  expect(railMaterial.position).toBe("fixed");
+  expect(railMaterial.backdropFilter).toContain("blur(");
+  expect(railMaterial.left).toBeGreaterThan(0);
+  await expect(page.locator(".rail nav .nav-group-label").first()).toHaveText("Work");
   await expect(page.locator(".rail-profile .profile-icon")).toBeVisible();
   await expect(page.locator(".rail-profile small")).toHaveText("Staff");
   const account = page.locator(".rail-account-actions");
@@ -294,8 +296,11 @@ test("dashboard presents the supplied building image subtly and shortcuts open e
     };
   });
   expect(commandMaterial.radius).toBe("999px");
-  expect(commandMaterial.backdropFilter).toContain("blur(14px)");
-  expect(commandMaterial.highlight).toContain("linear-gradient");
+  // The search pill sits inside the glass top bar; the bar carries the blur so glass is never stacked.
+  expect(commandMaterial.backdropFilter).toBe("none");
+  expect(
+    await page.locator(".topbar").evaluate((element) => getComputedStyle(element).backdropFilter),
+  ).toContain("blur(");
   const quickActionMaterial = await page
     .locator(".quick-action")
     .first()
@@ -303,8 +308,8 @@ test("dashboard presents the supplied building image subtly and shortcuts open e
       const style = getComputedStyle(button);
       return { radius: style.borderRadius, backdropFilter: style.backdropFilter };
     });
-  expect(quickActionMaterial.radius).toBe("12px");
-  expect(quickActionMaterial.backdropFilter).toBe("none");
+  expect(quickActionMaterial.radius).toBe("18px");
+  expect(quickActionMaterial.backdropFilter).toContain("blur(");
   expect(
     await page
       .locator(".rail nav button")
@@ -395,8 +400,9 @@ test("dashboard presents the supplied building image subtly and shortcuts open e
       const style = getComputedStyle(button);
       return { radius: style.borderRadius, highlight: style.backgroundImage };
     });
-  expect(primaryMaterial.radius).toBe("10px");
-  expect(primaryMaterial.highlight).toBe("none");
+  // Redesign: primary actions are a glossy division-coloured fill with 12px corners.
+  expect(primaryMaterial.radius).toBe("12px");
+  expect(primaryMaterial.highlight).toContain("linear-gradient");
 });
 test("branded walkthrough: requests, drafts, division lens and offline persistence", async ({
   page,
@@ -406,7 +412,7 @@ test("branded walkthrough: requests, drafts, division lens and offline persisten
   page.on("pageerror", (e) => errors.push(e.message));
   await loginAs(page);
   await expect(
-    page.getByRole("heading", { name: "Your working day" }),
+    page.getByRole("heading", { name: /^Good (morning|afternoon|evening), Sample$/ }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Approve", exact: true }).click();
   await expect(page.getByText("Decision recorded.")).toBeVisible();
@@ -479,7 +485,7 @@ test("mobile and dark themes fit narrow viewports", async ({ page }) => {
   await loginAs(page);
   await page.getByRole("button", { name: "Use dark theme" }).click();
   await expect(
-    page.getByRole("heading", { name: "Your working day" }),
+    page.getByRole("heading", { name: /^Good (morning|afternoon|evening), Sample$/ }),
   ).toBeVisible();
   expect(
     await page.evaluate(
@@ -635,6 +641,8 @@ test("document centre creates, submits, releases and revises a draft", async ({
 }) => {
   await loginAs(page);
   await page.getByRole("button", { name: "Documents", exact: true }).click();
+  await page.getByRole("button", { name: "List", exact: true }).click();
+  await page.getByRole("button", { name: "New document", exact: true }).click();
   await page.getByLabel("Title", { exact: true }).fill("Field inspection report");
   await page.getByLabel("Project", { exact: true }).fill("P014");
   await page.getByRole("button", { name: "Create draft", exact: true }).click();

@@ -1,5 +1,6 @@
 // Never imported in a production build. Synthetic, in-memory walkthrough only.
 import type {
+  DocumentRow,
   Backend,
   Snapshot,
   Division,
@@ -50,6 +51,45 @@ const sampleProjects = [
   },
 ];
 
+const documentSeed: [string, string, string, string, string, number, boolean][] = [
+  // doc_no, title, division, project, status, days ago, has file
+  ["DRN-ENG-P014-RPT-0001-R00", "Kampala survey report", "ENG", "P014", "draft", 2, false],
+  ["DRN-ENG-P014-DWG-0003-R02", "Northern bypass culvert, general arrangement", "ENG", "P014", "released", 6, true],
+  ["DRN-ENG-P014-MIN-0002-R00", "Site meeting minutes, 21 November", "ENG", "P014", "released", 11, true],
+  ["DRN-ENG-P014-VAR-0001-R00", "Variation order, drainage realignment", "ENG", "P014", "in_review", 3, true],
+  ["DRN-ENG-P031-CRT-0001-R00", "Concrete cube test certificate", "ENG", "P031", "released", 18, true],
+  ["DRN-AMG-P022-RPT-0004-R01", "Lakeside condition assessment", "AMG", "P022", "released", 5, true],
+  ["DRN-AMG-P022-PHO-0002-R00", "Lakeside survey photo set", "AMG", "P022", "released", 9, true],
+  ["DRN-AMG-P022-QTN-0001-R00", "Valuation services quotation", "AMG", "P022", "in_review", 1, true],
+  ["DRN-AMG-P027-RPT-0001-R00", "Portfolio valuation, quarter four", "AMG", "P027", "draft", 1, false],
+  ["DRN-COR-CORP-POL-0001-R03", "Leave and attendance policy", "COR", "CORP", "released", 40, true],
+  ["DRN-COR-CORP-POL-0002-R01", "Health, safety and environment policy", "COR", "CORP", "released", 64, true],
+  ["DRN-COR-CORP-POL-0003-R00", "Data protection policy", "COR", "CORP", "released", 21, true],
+  ["DRN-COR-CORP-FRM-0001-R00", "Expense claim form", "COR", "CORP", "released", 30, true],
+  ["DRN-COR-CORP-MIN-0004-R00", "Management meeting minutes, November", "COR", "CORP", "draft", 4, false],
+];
+function sampleDocuments(profile: Profile): DocumentRow[] {
+  const readsAll = profile.permissions.includes("documents.read");
+  const divisionsSeen = profile.permissions.includes("view.combined") ? ["ENG", "AMG", "COR"] : profile.divisions;
+  return documentSeed
+    .filter(([no, , division, , status]) =>
+      (readsAll && divisionsSeen.includes(division)) ||
+      (profile.principal === "staff" && status === "released" && no.split("-")[3] === "POL"))
+    .map(([doc_no, title, division, project, status, days, file], index) => {
+      const policyOnly = !(readsAll && divisionsSeen.includes(division));
+      return {
+        id: `sample-document-${index + 1}`,
+        doc_no, title, division: division as Division, project, status,
+        revision: Number(doc_no.slice(-2)),
+        doc_type: doc_no.split("-")[3],
+        created_at: new Date(Date.now() - days * 86400000).toISOString(),
+        can_manage: !policyOnly && profile.permissions.includes("documents.manage"),
+        can_release: !policyOnly && profile.permissions.includes("documents.release"),
+        has_file: file,
+      };
+    });
+}
+
 export function createPreview(profile: Profile): Backend {
   const canDecide = profile.permissions.some((p) =>
     [
@@ -89,22 +129,7 @@ export function createPreview(profile: Profile): Backend {
             profile.divisions.includes(p.division),
         )
       : [],
-    documents: profile.permissions.includes("documents.read")
-      ? [
-          {
-            id: "sample-document",
-            doc_no: "DRN-ENG-P014-RPT-0001-R00",
-            title: "Kampala survey report",
-            division: "ENG",
-            project: "P014",
-            revision: 0,
-            status: "draft",
-            can_manage: profile.permissions.includes("documents.manage"),
-            can_release: profile.permissions.includes("documents.release"),
-            has_file: false,
-          },
-        ]
-      : [],
+    documents: sampleDocuments(profile),
     people: [
       {
         id: profile.id,
@@ -178,6 +203,24 @@ export function createPreview(profile: Profile): Backend {
         }).reverse();
         const offset = Number(args.p_offset || 0);
         return { items: rows.slice(offset, offset + 50), has_more: rows.length > offset + 50 };
+      }
+      if (name === "document_library" || name === "document_facets") {
+        const typeOf = (d: DocumentRow) => d.doc_no.split("-")[3];
+        const corporate = (d: DocumentRow) => !d.project || d.project === "CORP";
+        if (name === "document_facets") {
+          const count = (key: (d: DocumentRow) => string) => state.documents.reduce<Record<string, number>>((all, d) => ({ ...all, [key(d)]: (all[key(d)] || 0) + 1 }), {});
+          const projects = [...new Set(state.documents.filter(d => !corporate(d)).map(d => d.project))].sort()
+            .map(code => ({ code, division: state.documents.find(d => d.project === code)!.division, count: state.documents.filter(d => d.project === code).length }));
+          return structuredClone({ total: state.documents.length, divisions: count(d => d.division), types: count(typeOf), projects, awaiting_review: state.documents.filter(d => d.status === "in_review").length });
+        }
+        const search = String(args.p_search || "").toLowerCase();
+        const rows = state.documents.filter(d => (!args.p_division || d.division === args.p_division)
+          && (!args.p_status || args.p_status === "all" || d.status === args.p_status)
+          && (!args.p_type || typeOf(d) === args.p_type)
+          && (!args.p_project || (args.p_project === "CORP" ? corporate(d) : args.p_project === "ANY" ? !corporate(d) : d.project === args.p_project))
+          && `${d.doc_no} ${d.title}`.toLowerCase().includes(search));
+        const offset = Number(args.p_offset || 0);
+        return structuredClone({ items: rows.slice(offset, offset + 50).map(d => ({ ...d, doc_type: typeOf(d) })), has_more: rows.length > offset + 50 });
       }
       if (name === "document_page") {
         const search = String(args.p_search || "").toLowerCase();
@@ -429,6 +472,8 @@ export function createPreview(profile: Profile): Backend {
           can_manage: profile.permissions.includes("documents.manage"),
           can_release: profile.permissions.includes("documents.release"),
           has_file: false,
+          doc_type: String(args.p_type),
+          created_at: new Date().toISOString(),
         });
         return id;
       }
