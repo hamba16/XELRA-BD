@@ -50,6 +50,26 @@ test("mobile navigation marks the current projects page", async ({ page }) => {
   await expect(page.locator(".mobile-nav").getByRole("button", { name: "Projects" })).toHaveAttribute("aria-current", "page");
 });
 
+test("dashboard division counts match the authorised project snapshot", async ({ page }) => {
+  await login(page);
+  await expect(page.getByRole("heading", { name: "Projects by division" })).toBeVisible();
+  const projectCount = Number(await page.locator(".summary-card").filter({ hasText: "Projects in view" }).locator("strong").innerText());
+  const divisionCounts = (await page.locator(".dashboard-division-list li strong").allTextContents()).map(Number);
+  expect(divisionCounts.reduce((sum, count) => sum + count, 0)).toBe(projectCount);
+});
+
+test("dashboard division summary reports an empty project snapshot", async ({ page }) => {
+  await page.route("**/src/dev/profiles.ts*", route => route.fulfill({
+    contentType: "application/javascript",
+    body: `export function loadDevProfiles() { return ${JSON.stringify([{ id: "ui-empty", name: "Sample Empty", principal: "staff", divisions: ["ENG", "AMG"], permissions: ["view.combined"] }])}; }`,
+  }));
+  await login(page);
+  await expect(page.getByRole("heading", { name: "Projects by division" })).toBeVisible();
+  await expect(page.getByText("No project records are available in this view.")).toBeVisible();
+  await expect(page.locator(".dashboard-division-list progress")).toHaveCount(0);
+  await expect(page.locator(".summary-card").filter({ hasText: "Projects in view" }).locator("strong")).toHaveText("0");
+});
+
 test("shared states distinguish loading, failure, empty and saved; forms retain failed input", async ({ page }) => {
   await page.goto("/");
   await page.evaluate(async () => {

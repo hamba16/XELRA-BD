@@ -2336,6 +2336,36 @@ button{ min-height:44px; font-family:var(--font-ui); border-radius:var(--radius-
 }
 .dashboard-context{ display:grid; gap:var(--s5); margin-bottom:var(--s6);
 }
+.dashboard-division{ border-radius:var(--corner-d); padding:var(--s4) var(--s5);
+}
+.dashboard-division h2{ margin:0; font-size:var(--t-17);
+}
+.dashboard-division > p{ margin:var(--s1) 0 0; color:var(--text-muted); font-size:var(--t-14);
+}
+.dashboard-division-list{ display:grid; gap:var(--s3); list-style:none; margin:var(--s4) 0 0; padding:0;
+}
+.dashboard-division-list li{ --division-color:var(--lens); display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:var(--s2) var(--s4);
+}
+.dashboard-division-list li[data-division="ENG"]{ --division-color:var(--red-500);
+}
+.dashboard-division-list li[data-division="AMG"]{ --division-color:var(--indigo-500);
+}
+.dashboard-division-list li[data-division="COR"]{ --division-color:var(--brand-ink);
+}
+.dashboard-division-list strong{ font-variant-numeric:tabular-nums;
+}
+.dashboard-division-list progress{ appearance:none; grid-column:1 / -1; width:100%; height:8px; border:0; border-radius:var(--radius-pill); background:var(--hairline); accent-color:var(--division-color);
+}
+.dashboard-division-list progress::-webkit-progress-bar{ border-radius:var(--radius-pill); background:var(--hairline);
+}
+.dashboard-division-list progress::-webkit-progress-value{ border-radius:var(--radius-pill); background:var(--division-color);
+}
+.dashboard-division-list progress::-moz-progress-bar{ border-radius:var(--radius-pill); background:var(--division-color);
+}
+html[data-theme="dark"] .dashboard-division-list li[data-division="ENG"]{ --division-color:var(--red-400);
+}
+html[data-theme="dark"] .dashboard-division-list li[data-division="AMG"]{ --division-color:var(--indigo-400);
+}
 .dashboard-context .workflow-notifications{ background:var(--surface); border:1px solid var(--hairline); border-radius:var(--radius-card); padding:var(--s4) var(--s5); margin:0;
 }
 .dashboard-context summary{ font-weight:600;

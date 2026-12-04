@@ -2,7 +2,7 @@ import { LoadingState } from "./workflow-ui";
 import { lazy, Suspense } from "react";
 import { ApprovalCard, type Approval } from "../../../packages/lab/src/ui/ApprovalCard";
 import type { Lens } from "../../../packages/lab/src/ui/LensSwitcher";
-import type { Backend, Snapshot } from "./data";
+import type { Backend, Division, Snapshot } from "./data";
 import { WorkspaceIcon } from "./WorkspaceMotifs";
 import { RequestWorkspace } from "./RequestWorkspace";
 import { EmptyState } from "./design/EmptyState";
@@ -18,6 +18,13 @@ export function InboxDashboard({ backend, data, lens, queueCount, dashboardActio
   const inLens = (row: { division: string }) => lens === "combined" || row.division === (lens === "eng" ? "ENG" : "AMG");
   const projects = data.projects.filter(inLens), requests = data.requests.filter(inLens);
   const pending = requests.filter(row => row.status === "pending" && row.can_decide);
+  const divisionLabels: Record<Division, string> = { ENG: "Engineering", AMG: "Asset Management", COR: "Corporate" };
+  const projectCounts = new Map<Division, number>();
+  for (const project of projects) projectCounts.set(project.division, (projectCounts.get(project.division) ?? 0) + 1);
+  const projectDivisionRows = (["ENG", "AMG", "COR"] as const).flatMap(division => {
+    const count = projectCounts.get(division);
+    return count ? [{ division, label: divisionLabels[division], count }] : [];
+  });
   return (
 <>
               <section className="summary" aria-label="Workspace summary">
@@ -143,6 +150,19 @@ export function InboxDashboard({ backend, data, lens, queueCount, dashboardActio
               </section>
               </div>
               <div className="dashboard-context">
+              <section className="matte dashboard-division" aria-labelledby="project-division-heading">
+                <h2 id="project-division-heading">Projects by division</h2>
+                <p>Authorised projects currently in your view, grouped by division.</p>
+                {projectDivisionRows.length ? <ul className="dashboard-division-list">
+                  {projectDivisionRows.map(({ division, label, count }) => (
+                    <li key={division} data-division={division}>
+                      <span>{label}</span>
+                      <strong>{count}</strong>
+                      <progress value={count} max={projects.length} aria-label={`${label} share of projects in view`} />
+                    </li>
+                  ))}
+                </ul> : <p className="dashboard-division-empty">No project records are available in this view.</p>}
+              </section>
               <Suspense fallback={<LoadingState label="Loading overview…" />}><OperationalOverview backend={backend} /></Suspense>
               <Suspense fallback={<LoadingState label="Loading notifications…" />}><NotificationHistory backend={backend} /></Suspense>
               </div>
