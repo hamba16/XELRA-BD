@@ -3,7 +3,7 @@
 Initial WP0 baseline on `ui-upscale` at `957de82`. PASS means executed successfully. NOT RUN means no claim has been made.
 
 - [x] G1: `npm run typecheck` and `npm run build` PASS after WP1. Build has a main-chunk warning above 500 kB; gzip is 243066 bytes of the 256000-byte budget.
-- [x] G2: `npm test` PASS after WP1.
+- [x] G2: `npm test` PASS after WP1; focused shared-state browser regression PASS after WP2.
 - [ ] G3: demo-content search FAIL at baseline. Synthetic preview records and sample labels exist under `apps/web/src/dev` and related gated preview copy.
 - [x] G4: one token source PASS. The app imports `packages/lab/src/ui/tokens.css` once into the `tokens` layer; no duplicate app `:root` token layer exists. App token references resolve, except runtime pointer coordinates `--lx` and `--ly`.
 - [x] G5: protected auth/data/file/queue/preference files unchanged at WP0 baseline.

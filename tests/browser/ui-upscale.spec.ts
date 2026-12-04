@@ -49,6 +49,7 @@ test("shared states distinguish loading, failure, empty and saved; forms retain 
     const reactModule = await import(reactPath), domModule = await import(domPath);
     const React = reactModule.default || reactModule, { createRoot } = domModule.default || domModule;
     const { RpcForm, Records, LoadState } = await import('/src/workflow-ui.tsx');
+    const { EmptyState } = await import('/src/design/EmptyState.tsx');
     const host = document.createElement('main'); host.id = 'ui-state-test'; host.className = 'app-canvas'; document.body.append(host);
     document.querySelector<HTMLElement>('#root')!.hidden = true;
     let fail = true;
@@ -64,6 +65,7 @@ test("shared states distinguish loading, failure, empty and saved; forms retain 
         React.createElement('button', { onClick: () => setState({ loading: false, error: 'Records could not be loaded.' }) }, 'Fail record load'),
         React.createElement(LoadState, { ...state, reload: () => setState({ loading: false, error: '' }) }),
         React.createElement(Records, { state, rows: [], columns: [['title', 'Title']] }),
+        React.createElement(EmptyState, { title: 'Filtered results', body: 'No matching records.', action: { label: 'Clear filters', onClick: () => { host.dataset.action = 'cleared'; } } }),
         React.createElement(RpcForm, { backend, profile: { id: 'ui-fixture' }, name: 'save_fixture', title: 'Test form', fields: [{ name: 'title', label: 'Record title', required: true }], onSaved: () => { host.dataset.saved = 'true'; } }),
       );
     }
@@ -77,6 +79,9 @@ test("shared states distinguish loading, failure, empty and saved; forms retain 
   await expect(host.getByText('No records in this view.')).toHaveCount(0);
   await host.getByRole('button', { name: 'Try again' }).click();
   await expect(host.getByText('No records in this view.')).toBeVisible();
+  await expect(host.getByRole('button', { name: 'Open inbox' })).toHaveCount(0);
+  await host.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(host).toHaveAttribute('data-action', 'cleared');
   const save = host.getByRole('button', { name: 'Save changes' });
   await save.click();
   await expect(host.locator('[aria-invalid="true"]')).toHaveCount(1);
