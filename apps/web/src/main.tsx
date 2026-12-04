@@ -26,13 +26,7 @@ import {
   type Profile,
 } from "./data";
 import { writeWorkspacePreferences, readWorkspacePreferences, type WorkspacePreferences } from "./workspace-preferences";
-import "../../../packages/lab/src/ui/tokens.css";
 import "./style.css";
-import "./design/tokens.css";
-import "./design/glass.css";
-import "./design/matte.css";
-import "./design/workspace-theme.css";
-import "./design/xelra-glass.css";
 import { GlassProvider } from "./design/GlassProvider";
 import { SectionScope } from "./design/SectionScope";
 import { bindPointerLight, morphFrom } from "./design/motion";

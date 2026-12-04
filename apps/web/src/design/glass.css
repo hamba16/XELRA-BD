@@ -1,17 +1,3 @@
-:root {
-  --lg-blur: 14px;
-  --lg-sat: 1.06;
-  --lg-fill: color-mix(in srgb, var(--brand-paper) 62%, transparent);
-  --lg-edge: color-mix(in srgb, var(--brand-ink) 10%, transparent);
-  --lg-spec: rgb(255 255 255 / 0.7);
-  --lg-shadow: 0 1px 2px rgb(11 12 13 / 0.06), 0 10px 30px rgb(11 12 13 / 0.08);
-}
-[data-theme="dark"] {
-  --lg-fill: color-mix(in srgb, #15171a 58%, transparent);
-  --lg-edge: rgb(255 255 255 / 0.1);
-  --lg-spec: rgb(255 255 255 / 0.16);
-  --lg-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px rgb(0 0 0 / 0.35);
-}
 .lg {
   --lg-refract: blur(var(--lg-blur));
   position: relative;

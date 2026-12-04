@@ -1,32 +1,30 @@
-# Upscale v2 gates
+# XELRA Upscale V3 gates
 
-Initial WP0 baseline was on `ui-upscale` at `957de82`. PASS means the stated check ran successfully; incomplete gates remain open.
+Baseline is refreshed `XELRA/main` / local `upscale/v3` at `eb61c94` (2026-12-04). PASS means the named check ran successfully on that baseline. PARTIAL and BLOCKED are not passes. These are local checks, not production certification.
 
-- [x] G1: `npm run build` PASS, including TypeScript checking and production build. Production JavaScript is 248103 bytes gzip of the 256000-byte budget. The main chunk remains above Vite's 500 kB warning threshold.
-- [x] G2: `npm test` PASS: 56 Node tests, 6 Python tests, and all lab tests. `npx playwright test --grep-invert "Omega orbit and layout evidence"` PASS (46/46). The full browser run is not green because the Omega gate fails; see below. `python tests/run-database.py` could not run because `TEST_DATABASE_URL` is unset and the runner requires a disposable loopback database. PGlite migration tests passed in `npm test`.
-- [ ] G3: demo-content search FAIL at baseline. Synthetic preview records and sample labels exist under `apps/web/src/dev` and related gated preview copy.
-- [x] G4: one token source PASS at WP0. The app imports `packages/lab/src/ui/tokens.css` once into the `tokens` layer; no duplicate app `:root` token layer exists. App token references resolve, except runtime pointer coordinates `--lx` and `--ly`.
-- [ ] G5: integration changes include frontend data and module files; do not treat WP0's protected-path baseline as evidence that these files are unchanged.
-- [x] G6: the empty-authorised-snapshot route sweep and role-gated Administration check PASS at 360px with no page or console errors.
-- [x] G7: browser reflow tests PASS at 360px, 768px and 1440px across the route list, with no horizontal overflow.
-- [x] G8: targeted keyboard operation and focus checks PASS, including focus after authentication and command-palette navigation. A complete keyboard audit remains outstanding.
-- [ ] G9: full contrast/touch-target gate incomplete. Disabled-label contrast passes in both themes; a complete contrast and 44 px target audit has not been performed.
-- [x] G10: targeted reduced-motion, forced-colors, and solid-glass browser checks PASS. This is not a full reduced-transparency audit.
-- [ ] G11: no em dash in changed UI copy NOT RUN. Existing source includes em dash copy.
-- [ ] G12: merge conflicts are resolved in the working tree, but the merge has not yet been committed or pushed.
+1. **G1 — Branch and production authority: PASS.** Local `main` matches `XELRA/main`; release workflow verifies ancestry from `origin/main` and deploys Cloudflare Pages on `main`. Vercel dashboard branch configuration remains unverified.
+2. **G2 — Reproducible install: PASS.** `npm ci --ignore-scripts` passed in a clean detached main worktree using Node 24.13.0/npm 11.6.2.
+3. **G3 — Type safety: PASS.** `npm run typecheck` passed for the app and lab.
+4. **G4 — Production build and synthetic-code exclusion: PASS.** `npm run build` passed; 135,808 gzip bytes of JavaScript against the 256,000-byte budget; app-build-check reported development code absent.
+5. **G5 — Node, Python, lab and migration tests: PARTIAL/ENVIRONMENT-SENSITIVE.** Initial clean WP0 run passed 56 Node tests, 6 Python tests, and 61/61 lab database tests. A focused repeat run in both untouched WP0 and the edited V3 worktree now reports 5 pass / 4 fail across `approval-lifecycle.test.mjs` and `enhanced-spine.test.mjs`; the failures concern notification claims and orphan counts and reproduce unchanged on the clean worktree, so they are not CSS regressions.
+6. **G6 — Full browser suite: FAIL.** 45 passed, 2 failed. `brand-system.spec.ts` timed out waiting for “Request leave” after selecting lenses; the fixture is not established as a staff principal. Omega is separately tracked in G7.
+7. **G7 — Omega orbit: FAIL.** Required total is 0. WP0 measured 10,018 across 264 renderings; WP1 entry-point and token consolidation measured 10,004, then 8,834 after removing web-token and glass aliases. Counts are repeated DOM-element hits across renderings, not unique defects and not a WCAG score.
+8. **G8 — Palette and token authority: PASS ENTRY / PARTIAL CONSTRAINT.** Normal palette check passes. The app entry is now singular through `style.css`, shared tokens own brand and semantic values, and legacy web token/glass sheets no longer declare competing root themes. Strict palette remains to be rerun after final component cleanup; 47 literals outside the design directory was the WP0 baseline.
+9. **G9 — Responsive coverage: PARTIAL.** Existing automated 320px and 1440px cases ran; no complete 320/375/768/1280/1920, 200%/400% zoom, or physical-device sweep was performed.
+10. **G10 — Accessibility and keyboard: PARTIAL.** Automated axe assertions exist, but the whole-app keyboard, screen-reader, text-resize, and WCAG 2.2 AA checks are incomplete.
+11. **G11 — Interaction states and primary flows: OPEN.** Full browser baseline has the staff-action timeout; all loading, empty, error, success, and recovery flows have not been certified end to end.
+12. **G12 — Data, roles, privacy and offline boundaries: PARTIAL.** Local tests and production build guards pass. Hosted Auth0/Supabase/R2 authorization and physical offline recovery were not tested.
+13. **G13 — Static release headers: BLOCKED.** `npm run infra:headers` requires real HTTPS `VITE_SUPABASE_URL` and `VITE_FILES_ORIGIN`; neither is configured in the clean worktree. No fake origin or secret was supplied.
+14. **G14 — Production parity and release: NOT RUN.** No V3/preview remote branch, deployment, promotion, or hosted acceptance is authorized before all required gates pass.
 
-## Latest browser evidence
+## Omega counter breakdown
 
-- 46/46 browser tests excluding the Omega orbit test PASS.
-- Full Omega orbit fails its zero-score assertion: total 10018 across 264 renderings. This is not certification; detailed report output from the run was discarded rather than committed.
+The 10,018 sum is: glass outside allowlist 2,876; clear glass 1,706; modeled text contrast 2,866; small mobile targets 453; radius geometry 930; off-hue colors 80; hue excess 40; above-fold control density 169; box density 62; font-size diversity 836. Parse failures, nested glass, primary-action contrast, unnamed controls, and primary-button excess were zero. Several rules are heuristics (44px target, glass opacity, above-fold density); their hits still fail this zero-score gate but must not be reported as unique user defects. No counter was suppressed.
 
-## WP0 evidence
+## WP0 architecture findings
 
-- `git status --short`: clean before creating this file.
-- `git diff --stat main..preview/development-profiles`: 176 paths differ, 281 insertions and 4002 deletions from preview to main.
-- Unique commits: main has `81e8529`, `00b66a7`, `f121625` not on preview; preview has no unique commits.
-- Remote `main` and `ui-upscale` tips were fetched and match their local branches.
-- CSS line counts: `apps/web/src/style.css` 2410; `packages/lab/src/ui/tokens.css` 165.
-- CSS imports: only `apps/web/src/main.tsx` imports `./style.css`.
-- Fixture keyword search: matches 11 files including gated preview data, UI placeholder labels, tests, and simulations. Inspect each hit before cleanup.
-- Baseline `npm run typecheck`: PASS. Baseline `npm run build`: PASS. Build output was captured to a temp log; no log is retained in the repository.
+- WP0 entry behavior imported design stylesheets directly and also imported `style.css`.
+- Duplicate root theme values existed across `design/tokens.css`, `workspace-theme.css`, `glass.css`, and `xelra-glass.css`.
+- WP1 now routes app CSS through one layered entry and removes duplicate web-theme and glass root declarations. Legacy `xelra-glass.css` remains presentation/component code and consumes aliases owned by the shared lab tokens.
+- `main.tsx` retains its own `Empty` renderer while some workspaces wrap the shared `design/EmptyState`; prefer one reusable state contract where behavior matches.
+- No product source changes have been made on V3. Update each gate only with new, recorded evidence.
