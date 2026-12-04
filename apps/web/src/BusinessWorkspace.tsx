@@ -16,7 +16,7 @@ function Helpdesk(props: Props) {
     <RpcForm backend={backend} profile={profile} name="create_ticket" title="Ask IT for help" fields={[titleField, descriptionField, { name: "p_category", label: "Category", required: true }]}
       build={v => ({ ...v, p_context: { page: location.pathname, browser: navigator.userAgent.slice(0, 500), version: "0.2.0" } })} onSaved={list.reload} submit="Send ticket" />
     <label>Ticket status<select value={status} onChange={e => { setStatus(e.target.value); setOffset(0); }}>{options(["all", "open", "acknowledged", "in_progress", "resolved", "closed"]).map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>
-    <LoadState {...list} /><Records rows={list.data || []} columns={[["title", "Ticket"], ["status", "Status"], ["priority", "Priority"]]} onSelect={row => setSelected(String(row.id))} />
+    <LoadState {...list} /><Records state={list} rows={list.data || []} columns={[["title", "Ticket"], ["status", "Status"], ["priority", "Priority"]]} onSelect={row => setSelected(String(row.id))} />
     <div className="actions"><button disabled={!offset} onClick={() => setOffset(n => n - 50)}>Previous tickets</button><button disabled={(list.data?.length || 0) < 50} onClick={() => setOffset(n => n + 50)}>Next tickets</button></div>
     {selected && <TicketDetail key={selected} {...props} id={selected} onChanged={list.reload} />}
     {profile.permissions.includes("helpdesk.manage") && <details><summary>Support working calendar</summary><RpcForm backend={backend} profile={profile} name="set_support_calendar" title="Configure support working hours" fields={[
@@ -89,9 +89,17 @@ function ProjectDetail({ backend, data, code, onChanged }: Props & { code: strin
   const detail = useRpc<{ project: Row; milestones: Row[]; timeline: Row[] }>(backend, "project_detail", { p_code: code });
   const [tab, setTab] = useState("overview");
   const p = detail.data?.project, manage = data.profile.permissions.includes("projects.manage");
+  const amount = (value: unknown) => value == null ? "Not available" : `UGX ${new Intl.NumberFormat("en-UG").format(Number(value))}`;
   const refresh = () => { detail.reload(); onChanged(); };
   return <section className="workflow-stack"><LoadState {...detail} />{p && <>
-    <h3>{text(p.title)}</h3><p>{text(p.status)} · Progress {text(p.progress)}%{p.health ? ` · Health: ${text(p.health)} · Budget remaining: UGX ${text(p.variance_ugx)}` : ""}</p>
+    <header className="project-heading"><span className="doc-no">{code}</span><h2>{text(p.title)}</h2><span className="status">{text(p.status).replaceAll("_", " ")}</span></header>
+    <dl className="project-facts">
+      <div><dt>Progress</dt><dd>{text(p.progress)}%</dd></div>
+      <div><dt>Budget</dt><dd>{amount(p.budget_ugx)}</dd></div>
+      <div><dt>Recorded cost</dt><dd>{amount(p.actual_ugx)}</dd></div>
+      <div><dt>Budget remaining</dt><dd>{amount(p.variance_ugx)}</dd></div>
+    </dl>
+    {p.health && <p className="muted">Project health: {({ green: "On track", amber: "Needs attention", red: "At risk" } as Record<string, string>)[String(p.health)] || text(p.health)}</p>}
     <nav className="project-tabs" aria-label="Project sections">
       {["overview", "milestones", "activity"].map(value => (
         <button key={value} type="button" aria-pressed={tab === value} onClick={() => setTab(value)}>
@@ -101,7 +109,7 @@ function ProjectDetail({ backend, data, code, onChanged }: Props & { code: strin
     </nav>
     {tab === "overview" && <p className="muted">Project details, budget and progress are shown above. Milestones and activity are available in their tabs.</p>}
     {tab === "milestones" && <Records rows={detail.data!.milestones} columns={[["title", "Milestone"], ["due_on", "Due"], ["completed_at", "Completed"]]} />}
-    {manage && <>
+    {manage && <details className="workflow-disclosure"><summary>Manage project</summary><div className="workflow-stack">
       {detail.data!.milestones.filter(m => !m.completed_at).map(m => <Action key={String(m.id)} backend={backend} name="save_milestone" args={{ p_project: code, p_id: m.id, p_title: m.title, p_due: m.due_on, p_completed: true, p_published: m.published }} onDone={refresh}>Complete {text(m.title)}</Action>)}
       <RpcForm key={String(p.version)} backend={backend} profile={data.profile} name="save_project" initialKey={`${code}:${p.version}`} title="Project administration" fields={[
         { ...titleField, value: String(p.title) }, { name: "p_budget", label: "Budget (UGX)", type: "number", min: 0, value: String(p.budget_ugx), required: true },
@@ -114,47 +122,47 @@ function ProjectDetail({ backend, data, code, onChanged }: Props & { code: strin
       <RpcForm backend={backend} profile={data.profile} name="assign_project_member" initialKey={code} title="Grant time-limited project membership" fields={[
         { name: "p_person", label: "Person", options: personOptions(data), required: true }, { name: "expiry", label: "Access expires on (UTC)", type: "date", required: true },
       ]} build={v => ({ p_project: code, p_person: v.p_person, p_expires: `${v.expiry}T23:59:59Z` })} onSaved={refresh} />
-    </>}{(data.profile.principal === "auditor" || data.profile.permissions.includes("audit.finding.approve")) && <AuditorFindings backend={backend} data={data} code={code} onChanged={onChanged} />}<ProjectThread backend={backend} data={data} code={code} onChanged={onChanged} />{tab === "activity" && <Timeline events={detail.data!.timeline} />}
+    </div></details>}{(data.profile.principal === "auditor" || data.profile.permissions.includes("audit.finding.approve")) && <AuditorFindings backend={backend} data={data} code={code} onChanged={onChanged} />}<ProjectThread backend={backend} data={data} code={code} onChanged={onChanged} />{tab === "activity" && <Timeline events={detail.data!.timeline} />}
   </>}</section>;
 }
 function AuditorFindings({ backend, data, code }: Props & { code: string }) {
   const list = useRpc<Row[]>(backend, "audit_finding_page", { p_project: code });
   return <section className="workflow-stack"><h3>Auditor findings</h3><LoadState {...list} />
-    <Records rows={list.data || []} columns={[["initials", "Seat badge"], ["seat_holder", "Seat holder"], ["title", "Finding"], ["body", "Detail"], ["approval_status", "Review"]]} />
+    <Records state={list} rows={list.data || []} columns={[["initials", "Seat badge"], ["seat_holder", "Seat holder"], ["title", "Finding"], ["body", "Detail"], ["approval_status", "Review"]]} />
     {data.profile.principal === "auditor" && <RpcForm backend={backend} profile={data.profile} name="submit_audit_finding" initialKey={code} title="Submit an audit finding" fields={[titleField, { name: "p_body", label: "Finding detail", type: "textarea", required: true }]}
       build={v => ({ ...v, p_project: code })} onSaved={list.reload} submit="Submit for review" />}
   </section>;
 }
 function People({ backend, data }: Props) {
   const profile = data.profile, manage = profile.permissions.includes("hr.manage");
-  const [person, setPerson] = useState(profile.id);
+  const [person, setPerson] = useState(() => manage ? new URLSearchParams(location.search).get('person') || profile.id : profile.id);
   const workspace = useRpc<{ person: Row; contracts: Row[]; balances: Row[]; leave_history: Row[]; attendance: Row[]; leave_calendar: Row[] }>(backend, "people_workspace", { p_person: person });
   return <div className="workflow-stack">
     {manage && <label>Employee<select value={person} onChange={e => setPerson(e.target.value)}>{personOptions(data).map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>}
     <LoadState {...workspace} />{workspace.data && <>
       <h3>{text(workspace.data.person?.full_name)}</h3>
-      <h3>Contracts</h3><Records rows={workspace.data.contracts} columns={[["title", "Contract"], ["starts", "Effective from"], ["ends", "Effective to"]]} />
-      <h3>Recorded leave balance</h3><Records rows={workspace.data.balances} columns={[["kind", "Leave type"], ["units", "Recorded units"]]} />
-      <h3>Leave calendar</h3><Records rows={workspace.data.leave_calendar} columns={[["title", "Request"], ["starts", "From"], ["ends", "To"], ["status", "Status"]]} />
-      <h3>Leave history</h3><Records rows={workspace.data.leave_history} columns={[["kind", "Type"], ["units", "Adjustment"], ["reason", "Reason"]]} />
-      <h3>Attendance</h3><Records rows={workspace.data.attendance} columns={[["kind", "Event"], ["at", "Recorded at"]]} />
+      <h3>Contracts</h3><Records state={workspace} rows={workspace.data.contracts} columns={[["title", "Contract"], ["starts", "Effective from"], ["ends", "Effective to"]]} />
+      <h3>Recorded leave balance</h3><Records state={workspace} rows={workspace.data.balances} columns={[["kind", "Leave type"], ["units", "Recorded units"]]} />
+      <h3>Leave calendar</h3><Records state={workspace} rows={workspace.data.leave_calendar} columns={[["title", "Request"], ["starts", "From"], ["ends", "To"], ["status", "Status"]]} />
+      <h3>Leave history</h3><Records state={workspace} rows={workspace.data.leave_history} columns={[["kind", "Type"], ["units", "Adjustment"], ["reason", "Reason"]]} />
+      <h3>Attendance</h3><Records state={workspace} rows={workspace.data.attendance} columns={[["kind", "Event"], ["at", "Recorded at"]]} />
       {person === profile.id && profile.principal === "staff" && <div className="actions">{["login", "logout"].map(kind => <Action key={kind} backend={backend} name="capture_attendance" args={{ p_client: crypto.randomUUID(), p_event: kind }} onDone={workspace.reload}>Record {kind}</Action>)}</div>}
     </>}
     {profile.principal === "staff" && person === profile.id && <Timesheets backend={backend} data={data} onChanged={workspace.reload} />}
-    {manage && <>
+    {manage && <details className="workflow-disclosure"><summary>Manage employment and leave</summary><div className="workflow-stack">
       <RpcForm key={`contract:${person}`} backend={backend} profile={profile} name="add_contract" title="Add effective-dated contract" initialKey={person} fields={[DivisionField(profile), titleField, { name: "p_starts", label: "Start date", type: "date", required: true }, { name: "p_ends", label: "End date", type: "date" }]}
         build={v => ({ ...v, p_person: person, p_ends: v.p_ends || null })} onSaved={workspace.reload} />
       <RpcForm key={`leave:${person}`} backend={backend} profile={profile} name="adjust_leave" title="Record authorised leave adjustment" initialKey={person} fields={[DivisionField(profile), { name: "p_kind", label: "Leave type", required: true }, { name: "p_units", label: "Signed units", type: "number", step: "0.01", required: true }, { name: "p_reason", label: "Authority and reason", type: "textarea", required: true }]}
         build={v => ({ ...v, p_person: person, p_units: Number(v.p_units) })} onSaved={workspace.reload} />
       {person !== profile.id && <RpcForm key={`status:${person}`} backend={backend} profile={profile} name="change_person_status" title="Employee status" initialKey={person} fields={[{ name: "p_status", label: "New status", options: options(["active", "suspended", "offboarded"]), required: true }, { name: "p_reason", label: "Reason", type: "textarea", required: true }]}
         build={v => ({ ...v, p_person: person })} onSaved={workspace.reload} />}
-    </>}
+    </div></details>}
   </div>;
 }
 function Timesheets({ backend, data }: Props) {
   const list = useRpc<Row[]>(backend, "timesheet_page");
   return <section className="workflow-stack"><h3>Timesheets</h3><LoadState {...list} />
-    <Records rows={list.data || []} columns={[["starts", "From"], ["ends", "To"], ["status", "Status"], ["approval_status", "Approval"]]} />
+    <Records state={list} rows={list.data || []} columns={[["starts", "From"], ["ends", "To"], ["status", "Status"], ["approval_status", "Approval"]]} />
     {list.data?.filter(r => r.status === "draft" && r.person_id === data.profile.id).map(r => <Action key={String(r.id)} backend={backend} name="submit_timesheet" args={{ p_id: r.id }} onDone={list.reload}>Submit timesheet {text(r.starts)}</Action>)}
     <RpcForm backend={backend} profile={data.profile} name="save_timesheet" title="Record a timesheet" fields={[DivisionField(data.profile), { name: "p_starts", label: "Period starts", type: "date", required: true }, { name: "p_ends", label: "Period ends", type: "date", required: true }, { name: "lines", label: "Work lines — CSV: date,hours,description,project (without a header)", type: "textarea", required: true }]}
       build={v => ({ p_division: v.p_division, p_starts: v.p_starts, p_ends: v.p_ends, p_lines: parseCsv(v.lines, 100).map(r => { if (r.length !== 4 || !/^\d+(\.\d{1,2})?$/.test(r[1])) throw Error("Use date, numeric hours, description and project code (or an empty final column)."); return { date: r[0], hours: Number(r[1]), description: r[2], project: r[3] || null }; }) })} onSaved={list.reload} />
@@ -164,7 +172,7 @@ function ProjectThread({ backend, data, code }: Props & { code: string }) {
   const [offset, setOffset] = useState(0);
   const list = useRpc<Row[]>(backend, "project_thread", { p_project: code, p_offset: offset });
   return <section className="workflow-stack"><h3>Project discussion</h3><LoadState {...list} />
-    <Records rows={list.data || []} columns={[["author", "From"], ["body", "Message"], ["created_at", "Time"]]} />
+    <Records state={list} rows={list.data || []} columns={[["author", "From"], ["body", "Message"], ["created_at", "Time"]]} />
     <div className="actions"><button disabled={!offset} onClick={() => setOffset(n => n - 50)}>Newer messages</button><button disabled={(list.data?.length || 0) < 50} onClick={() => setOffset(n => n + 50)}>Older messages</button></div>
     {data.profile.principal !== "auditor" && <RpcForm backend={backend} profile={data.profile} name="post_project_message" title="Message the project" initialKey={code} fields={[{ name: "p_body", label: "Project message", type: "textarea", required: true }]}
       build={v => ({ ...v, p_project: code })} onSaved={list.reload} submit="Post message" />}
@@ -182,7 +190,7 @@ function Registers({ backend, data }: Props) {
   if (!modules.length) return <p>No registers are assigned to your profile.</p>;
   return <div className="workflow-stack"><div className="form-grid"><label>Register<select value={module} onChange={e => { setModule(e.target.value); setSelected(null); setOffset(0); }}>{options(modules).map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>
     <label>Search register<input value={search} onChange={e => { setSearch(e.target.value); setOffset(0); }} /></label></div>
-    <LoadState {...list} /><Records rows={list.data || []} columns={[["title", "Record"], ["status", "Status"], ["expires_on", "Expiry"]]} onSelect={setSelected} />
+    <LoadState {...list} /><Records state={list} rows={list.data || []} columns={[["title", "Record"], ["status", "Status"], ["expires_on", "Expiry"]]} onSelect={setSelected} />
     <div className="actions"><button disabled={!offset} onClick={() => setOffset(n => n - 50)}>Previous records</button><button disabled={(list.data?.length || 0) < 50} onClick={() => setOffset(n => n + 50)}>Next records</button></div>
     <RpcForm key={module} backend={backend} profile={profile} name="create_record" title={`Add ${module} record`} initialKey={module} fields={[DivisionField(profile), titleField, descriptionField, { name: "p_expires", label: "Expiry date", type: "date" }]}
       build={v => ({ p_module: module, p_division: v.p_division, p_title: v.p_title, p_data: { description: v.p_description }, p_expires: v.p_expires || null })} onSaved={list.reload} />
@@ -208,7 +216,7 @@ function Checklists({ backend, data }: Props) {
       <ol>{run.items.map((item, i) => <li key={i}>{item.done ? "✓" : "○"} {text(item.title)} {run.status === "open" && <Action backend={backend} name="check_checklist_item" args={{ p_id: run.id, p_version: run.version, p_index: i, p_done: !item.done }} onDone={workspace.reload}>{item.done ? "Reopen task" : "Complete task"}</Action>}</li>)}</ol>
       {run.status === "open" && <Action backend={backend} name="complete_checklist" args={{ p_id: run.id, p_version: run.version }} onDone={workspace.reload}>Complete checklist</Action>}
     </section>)}
-    {!workspace.loading && !workspace.data?.runs.length && <p>No checklist runs are assigned to you.</p>}
+    {!workspace.loading && !workspace.error && !workspace.data?.runs.length && <p>No checklist runs are assigned to you.</p>}
     {manage && <>
       <RpcForm backend={backend} profile={profile} name="create_checklist_template" title="Create checklist template" fields={[DivisionField(profile), titleField, { name: "p_kind", label: "Workflow", options: options(["onboarding", "offboarding", "staff-audit", "site-incident", "quality", "appraisal", "project", "asset"]), required: true }, { name: "tasks", label: "Tasks — one per line", type: "textarea", required: true }]}
         build={v => ({ p_division: v.p_division, p_title: v.p_title, p_kind: v.p_kind, p_items: v.tasks.split(/\r?\n/).map(s => s.trim()).filter(Boolean) })} onSaved={workspace.reload} />
@@ -224,7 +232,7 @@ export function NotificationHistory({ backend }: { backend: Backend }) {
   return <details className="workflow-notifications"><summary>Notification history</summary><LoadState {...list} />
     {list.data?.map(row => <div className="section-heading" key={String(row.id)}><span>{text(row.event).replaceAll(".", " ")} · {row.read_at ? "Read" : "Unread"}{row.failed_at ? " · Delivery failed" : ""}</span>
       <Action backend={backend} name="read_notification" args={{ p_id: row.id }} onDone={list.reload}>Mark read</Action></div>)}
-    {!list.loading && !list.data?.length && <p>No notifications yet.</p>}
+    {!list.loading && !list.error && !list.data?.length && <p>No notifications yet. Updates about your work will appear here.</p>}
   </details>;
 }
 const sentence = (value: unknown) => text(value).replaceAll(/[._]/g, " ").replace(/^./, c => c.toUpperCase());
@@ -264,8 +272,18 @@ export function CompanyOverview({ backend }: { backend: Backend }) {
 }
 export function OperationalOverview({ backend }: { backend: Backend }) {
   const summary = useRpc<{ projects: Row[]; headcount: Row[]; pending_on_me: number; my_open_checklists: number; cash_state: string }>(backend, "dashboard");
-  return <details className="workflow-notifications"><summary>Operational overview</summary><LoadState {...summary} />{summary.data && <>
+  return <details className="workflow-notifications" open><summary>Operational overview</summary><LoadState {...summary} />{summary.data && <>
     <p>Cash position: {summary.data.cash_state}. Pending decisions: {summary.data.pending_on_me}. My open checklists: {summary.data.my_open_checklists}.</p>
+    {summary.data.projects.length > 0 && <ul className="progress-list" aria-label="Project progress">
+      {summary.data.projects.map(project => {
+        const value = Number(project.progress);
+        const progress = project.progress != null && Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : null;
+        return <li key={String(project.code)}>
+          <div className="progress-label"><strong>{text(project.code)}</strong><span>{text(project.health)} · {progress === null ? "Progress unavailable" : `${progress}% complete`}</span></div>
+          {progress !== null && <progress value={progress} max={100} aria-label={`${text(project.code)} completion`} />}
+        </li>;
+      })}
+    </ul>}
     <Records rows={summary.data.projects} columns={[["code", "Project"], ["health", "Health"], ["progress", "Progress %"], ["budget_ugx", "Budget UGX"], ["actual_ugx", "Actual UGX"]]} />
     <Records rows={summary.data.headcount} columns={[["division", "Division"], ["role_code", "Role"], ["people", "Active people"]]} />
   </>}</details>;
@@ -297,7 +315,7 @@ function AuditArchive({ backend }: { backend: Backend }) {
 }
 function AuditEvents({ backend, after, onNext }: { backend: Backend; after: number; onNext: (n: number) => void }) {
   const events = useRpc<Row[]>(backend, "audit_page", { p_after: after });
-  return <><LoadState {...events} /><Records rows={events.data || []} columns={[["seq", "Event"], ["at", "Time"], ["action", "Action"], ["entity", "Record type"]]} />
+  return <><LoadState {...events} /><Records state={events} rows={events.data || []} columns={[["seq", "Event"], ["at", "Time"], ["action", "Action"], ["entity", "Record type"]]} />
     <div className="actions"><button onClick={() => onNext(0)} disabled={!after}>First events</button><button disabled={(events.data?.length || 0) < 50} onClick={() => onNext(Number(events.data?.at(-1)?.seq))}>Next events</button></div></>;
 }
 export default function BusinessWorkspace(props: Props & { mode: string }) {

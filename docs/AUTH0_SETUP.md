@@ -27,6 +27,14 @@ The forward migration rebinds XELRA functions, policies, views and defaults to `
 
 Before provisioning a person, verify their Auth0 subject and assign only the authorised role. IT administration remains separate from business-data access. Profile-scoped uploads and queued reports check the exact captured token against the server profile before submitting bytes.
 
+## Legal Consultant profile design
+
+This is a proposed access boundary, not a provisioned account or active role. The blueprint's current legal-review needs are specific: privacy notices and contract terms, data-location and transfer safeguards, and the breach-response runbook. Access should be read-only and limited to explicitly assigned review items, with comments or sign-off recorded through a dedicated workflow.
+
+Do not grant `documents.read` for the Corporate division as a substitute: that permission is division-wide, not legal-matter scoped. The current schema has no legal-review matter binding or Legal Consultant role, and the application has no legal review workflow. Until those exist and have allow/deny tests, grant no business permissions. In particular, do not use the Auditor, Central Director, Staff, or IT Administrator role as a proxy; do not grant access to payroll, bank details, HR/disciplinary records, unrelated documents, role grants, or operations.
+
+Before provisioning, the business owner must classify the engagement (employee or external adviser) and approve the named review scope. Implement and test a dedicated legal-review permission against explicitly assigned records first. Then an authorised administrator can create the person record, assign the reviewed role/scope, and bind the exact verified Auth0 issuer, audience, and subject. None of those real-person records belong in migrations, fixtures, or the Preview profile roster.
+
 ## Release configuration
 
 Production builds require `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_AUTH0_DOMAIN`, `VITE_AUTH0_CLIENT_ID` and `VITE_FILES_ORIGIN`. Never put a client secret or service key in Vite variables. Supabase must expose only the `api` schema and trust the configured Auth0 issuer through Third-Party Auth.

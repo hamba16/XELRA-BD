@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { DecisionToast, useUndoDecision } from './UndoDecision';
 
 export interface Approval {
   id: string; kind: 'expense' | 'leave' | 'requisition' | 'booking' | 'site-visit';
@@ -25,39 +26,43 @@ export function ApprovalCard({ a, onDecide }: { a: Approval; onDecide: (id: stri
   const [busy, setBusy] = useState<null | 'approve' | 'reject'>(null);
   const [reason, setReason] = useState('');
   const [rejecting, setRejecting] = useState(false);
-  async function go(approve: boolean) {
-    setBusy(approve ? 'approve' : 'reject');
-    try { await onDecide(a.id, approve, approve ? undefined : reason); } finally { setBusy(null); }
+  const decision = useUndoDecision();
+  function go(approve: boolean) {
+    if (decision.pending || busy) return;
+    decision.schedule(approve ? 'Approval' : 'Send back', async () => {
+      setBusy(approve ? 'approve' : 'reject');
+      try { await onDecide(a.id, approve, approve ? undefined : reason); } finally { setBusy(null); }
+    });
   }
   return (
-    <article aria-labelledby={`t-${a.id}`} style={{ background: 'var(--surface)', border: '1px solid var(--hairline)', borderRadius: 'var(--corner-d)', padding: 20, display: 'grid', gap: 12 }}>
-      <header style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+    <><div className="row-collapse" data-open={!decision.pending}><div><article className="approval-card" aria-labelledby={`t-${a.id}`}>
+      <header>
         <StepRing done={a.step - 1} total={a.steps} />
-        <div style={{ flex: 1 }}>
-          <div style={{ fontSize: 'var(--t-12)', color: 'var(--text-muted)' }}>{KIND[a.kind]} from {a.requester}{a.docNo && <> <span className="doc-no">{a.docNo}</span></>}</div>
-          <h3 id={`t-${a.id}`} style={{ fontSize: 'var(--t-17)', margin: 0 }}>{a.title}</h3>
+        <div className="approval-copy">
+          <div className="approval-meta">{KIND[a.kind]} from {a.requester}{a.docNo && <> <span className="doc-no">{a.docNo}</span></>}</div>
+          <h3 id={`t-${a.id}`}>{a.title}</h3>
         </div>
-        {a.amountUgx != null && <strong style={{ fontSize: 'var(--t-20)' }}>{ugx(a.amountUgx)}</strong>}
+        {a.amountUgx != null && <strong className="approval-amount">{ugx(a.amountUgx)}</strong>}
       </header>
       {rejecting ? (
-        <div style={{ display: 'grid', gap: 8 }}>
-          <label style={{ fontSize: 'var(--t-14)' }}>Tell {a.requester} what to change
-            <textarea value={reason} onChange={e => setReason(e.target.value)} rows={2} style={{ width: '100%', border: '1px solid var(--control-border)', padding: 8, font: 'inherit' }} />
+        <div className="approval-reason">
+          <label>Tell {a.requester} what to change
+            <textarea value={reason} onChange={e => setReason(e.target.value)} rows={2} />
           </label>
-          <div style={{ display: 'flex', gap: 8 }}>
+          <div className="actions">
             <button disabled={!reason.trim() || busy !== null} onClick={() => go(false)}>Send back</button>
             <button onClick={() => setRejecting(false)}>Cancel</button>
           </div>
         </div>
       ) : (
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+        <div className="actions">
           <button className="primary" onClick={() => go(true)} disabled={busy !== null}>
             {busy === 'approve' ? 'Approving' : 'Approve'}
           </button>
           <button onClick={() => setRejecting(true)} disabled={busy !== null}>Send back</button>
-          <span style={{ marginLeft: 'auto', fontSize: 'var(--t-12)', color: 'var(--text-muted)' }}>Waiting on {a.waitingOn} · {a.submittedAt}</span>
+          <span className="approval-waiting">Waiting on {a.waitingOn} · {a.submittedAt}</span>
         </div>
       )}
-    </article>
+    </article></div></div><DecisionToast decision={decision} /></>
   );
 }

@@ -61,5 +61,12 @@
     "principal": "auditor",
     "permissions": [],
     "divisions": ["COR"]
+  },
+  {
+    "id": "preview-legal-consultant",
+    "name": "Sample Legal Consultant",
+    "principal": "staff",
+    "permissions": [],
+    "divisions": ["COR"]
   }
 ]
