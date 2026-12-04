@@ -56,13 +56,33 @@ function Projects(props: Props) {
   const [selected, setSelected] = useState(data.projects[0]?.code || ""), [newProject, setNewProject] = useState(false);
   const manage = profile.permissions.includes("projects.manage");
   return <div className="workflow-stack">
-    <Records rows={data.projects as unknown as Row[]} columns={[["code", "Project"], ["title", "Title"], ["progress", "Progress %"]]} onSelect={r => setSelected(String(r.code))} />
+    <ProjectCards data={data} selected={selected} onSelect={setSelected} />
     {manage && <button onClick={() => setNewProject(v => !v)}>{newProject ? "Close project form" : "Create project"}</button>}
     {newProject && <RpcForm backend={backend} profile={profile} name="save_project" title="New project" fields={[
       { name: "p_code", label: "Project code", required: true }, DivisionField(profile), titleField,
       { name: "p_budget", label: "Budget (UGX)", type: "number", min: 0, required: true },
     ]} build={v => ({ ...v, p_budget: Number(v.p_budget), p_actual: 0, p_progress: 0, p_status: "planned", p_version: 0 })} onSaved={props.onChanged} />}
     {selected && <ProjectDetail key={selected} {...props} code={selected} />}
+  </div>;
+}
+const DIVISION_LABEL: Record<string, string> = { ENG: "Engineering", AMG: "Asset Management", COR: "Company" };
+function ProjectCards({ data, selected, onSelect }: { data: Snapshot; selected: string; onSelect: (code: string) => void }) {
+  if (!data.projects.length) return <p className="empty">No projects in this view.</p>;
+  return <div className="project-cards" role="list" aria-label="Projects">
+    {data.projects.map(p => {
+      const spent = p.budget_ugx ? Math.min(100, Math.round(p.actual_ugx / p.budget_ugx * 100)) : 0;
+      const health = !p.budget_ugx ? { key: "closed", text: "No budget" } : spent <= p.progress + 5 ? { key: "good", text: "On track" } : spent <= p.progress + 15 ? { key: "fair", text: "Watch" } : { key: "critical", text: "Over spend" };
+      return <div role="listitem" key={p.code}>
+        <button type="button" className={`project-card x-glass is-${p.division.toLowerCase()}${selected === p.code ? " is-selected" : ""}`} aria-pressed={selected === p.code} onClick={() => onSelect(p.code)}>
+          <span className="project-card-top"><span className="project-division">{DIVISION_LABEL[p.division] || p.division}</span><span className={`status ${health.key}`}>{health.text}</span></span>
+          <strong className="project-card-title"><span className="code">{p.code}</span> {p.title}</strong>
+          <span className="project-bars">
+            <span>Progress</span><span className="project-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, p.progress)} aria-label={`${p.code} progress`}><i style={{ width: `${Math.min(100, p.progress)}%` }} /></span><b>{p.progress}%</b>
+            <span>Spend</span><span className="project-bar is-spend" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={spent} aria-label={`${p.code} budget spent`}><i style={{ width: `${spent}%` }} /></span><b>{spent}%</b>
+          </span>
+        </button>
+      </div>;
+    })}
   </div>;
 }
 function ProjectDetail({ backend, data, code, onChanged }: Props & { code: string }) {

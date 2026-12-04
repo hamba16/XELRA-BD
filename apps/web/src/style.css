@@ -235,6 +235,7 @@ button:disabled {
   color: var(--text-muted);
   opacity: 1;
   cursor: not-allowed;
+  transition: none;
 }
 @media (hover: hover) and (pointer: fine) {
   button.primary:not(:disabled):hover {
@@ -1716,7 +1717,7 @@ textarea { border-radius: var(--r-1); min-width: 0; max-width: 100%; min-height:
 .topbar .lens-option { border-radius: var(--radius-ctl); padding: 8px 10px; font-size: var(--t-12); min-height: 38px; }
 main { max-width: 1536px; padding: 30px 32px 36px; }
 main.dashboard-page { position: relative; isolation: isolate; background: transparent; }
-.dashboard-background { position: absolute; inset: 0 0 auto; overflow: hidden; pointer-events: none; }
+.dashboard-background { position: absolute; inset: 0; z-index: -2; overflow: hidden; pointer-events: none; }
 .dashboard-background-image { position: absolute; inset: -5%; width: 110%; height: 110%; max-width: none; object-fit: cover; }
 .dashboard-page::before { position: absolute; content: ""; pointer-events: none; }
 [data-theme="dark"] .dashboard-background-image { opacity: .09; filter: saturate(.2) brightness(.72); }
@@ -2072,8 +2073,8 @@ th { font-family: var(--font-ui); font-size: var(--t-14); letter-spacing: 0; fon
 .approval-list article > header { flex-wrap: wrap; }
 .approval-list article > header > div { min-width: min(180px, 100%); }
 .approval-list article > div { flex-wrap: wrap; }
-button.primary:disabled { color: var(--text-muted); background: var(--paper); border-color: var(--hairline); filter: none; }
-.app-canvas .btn-primary:disabled { color: var(--text-muted); background: var(--paper); border-color: var(--hairline); filter: none; }
+button.primary:disabled { color: var(--text); background: var(--paper); border-color: var(--hairline); filter: none; }
+.app-canvas .btn-primary:disabled { color: var(--text); background: var(--paper); border-color: var(--hairline); filter: none; }
 [data-motion="reduce"] * { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 [data-motion="reduce"] *::before { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 [data-motion="reduce"] *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
@@ -2431,6 +2432,7 @@ html[data-theme="dark"] .dashboard-division-list li[data-division="AMG"]{ --divi
   }
   @media (prefers-contrast: more) { :root { --hairline: var(--control-border); } button, a, input, select, textarea { border-color: currentColor; } }
   @media (forced-colors: active) {
+    .lg { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
     .rail, .mobile-nav, .brand-panel, .app-canvas, .lg { background: Canvas; color: CanvasText; }
     button, .rail button, .mobile-nav button, a { color: ButtonText; border-color: ButtonText; }
     button[aria-current], button[aria-pressed="true"], button[aria-checked="true"] { outline: 2px solid Highlight; outline-offset: -3px; }

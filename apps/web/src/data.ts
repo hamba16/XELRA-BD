@@ -80,6 +80,8 @@ export interface DocumentRow {
   can_release?: boolean;
   has_file?: boolean;
   upload_id?: string | null;
+  doc_type?: string;
+  created_at?: string;
 }
 export interface RecordRow {
   id: string;

@@ -1,6 +1,6 @@
 # Open items and evidence boundaries
 
-- UNVERIFIED: full Omega orbit and layout invariance until their final runs complete. Initial diagnostic total is 411 across 70 renderings.
+- FAILED: full Omega orbit executed across 264 renderings with a total score of 10018 (expected 0). The complete redesign/layout gate remains open; no certification is claimed.
 - UNVERIFIED: physical iPhone/Android, screen-reader speech and field network Core Web Vitals.
 - UNVERIFIED: WebKit availability and parity. Check installed browsers before certification.
 - UNVERIFIED: hosted Auth0, Supabase private-file authorisation and R2 delivery. No hosted action is authorised by this design pass.

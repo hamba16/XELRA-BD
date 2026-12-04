@@ -1,9 +1,3 @@
-import { LoadingState } from "./workflow-ui";
-import { WorkspaceNavigation } from "./WorkspaceNavigation";
-import { InboxDashboard } from "./InboxDashboard";
-import { DivisionWorkspace } from "./DivisionWorkspace";
-import { DraftForm } from "./DraftForm";
-import { DesignStylePage } from "./DesignStylePage";
 import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/inter";
@@ -13,9 +7,11 @@ import {
   SplitMark,
   type Lens,
 } from "../../../packages/lab/src/ui/LensSwitcher";
-import { CommandPalette, type PaletteCommand } from "./design/CommandPalette";
-import { LensMark } from "./design/LensMark";
-import { EmptyState } from './design/EmptyState';
+import {
+  ApprovalCard,
+  type Approval,
+} from "../../../packages/lab/src/ui/ApprovalCard";
+import { rank, type Command } from "../../../packages/lab/src/ui/commands";
 import { Outbox } from "../../../packages/lab/src/lib/offline-queue";
 import { BrowserStore } from "./queue";
 import {
@@ -30,24 +26,36 @@ import {
   type Profile,
 } from "./data";
 import { writeWorkspacePreferences, readWorkspacePreferences, type WorkspacePreferences } from "./workspace-preferences";
+import "../../../packages/lab/src/ui/tokens.css";
 import "./style.css";
+import "./design/tokens.css";
+import "./design/glass.css";
+import "./design/matte.css";
+import "./design/workspace-theme.css";
+import "./design/xelra-glass.css";
 import { GlassProvider } from "./design/GlassProvider";
 import { SectionScope } from "./design/SectionScope";
-import { morphFrom, navigateWithTransition } from "./design/motion";
+import { bindPointerLight, morphFrom } from "./design/motion";
 import { LiquidSegmented } from "./design/LiquidSegmented";
 import { useRefraction } from "./design/refraction";
 import {
+  RevisionOutline,
+  SidebarDrafting,
   WorkspaceIcon,
 } from "./WorkspaceMotifs";
-import { Home, Collection, Workspace, Flow } from "./archetypes";
-import { OperationsHealth } from "./OperationsHealth";
+import { RequestWorkspace, ApprovalHealth } from "./RequestWorkspace";
+import { PageHero, ugxShort, type HeroStat, type HeroTone } from "./design/PageHero";
 import { sendFieldJob } from "./field-attachments";
 import { LocalFileStore, compressPhoto, fileDigest, type StoredFile } from "./local-files";
+const AssetWorkspace = lazy(() => import("./AssetWorkspace"));
+const EngineeringWorkspace = lazy(() => import("./EngineeringWorkspace"));
 const BusinessWorkspace = lazy(() => import("./BusinessWorkspace"));
 const FinanceWorkspace = lazy(() => import("./FinanceWorkspace"));
 const SettingsWorkspace = lazy(() => import("./WorkspaceSettings"));
 const DocumentWorkspace = lazy(() => import("./DocumentWorkspace"));
 const FieldReportHistory = lazy(() => import("./FieldReportHistory"));
+const NotificationHistory = lazy(() => import("./BusinessWorkspace").then(m => ({ default: m.NotificationHistory })));
+const OperationalOverview = lazy(() => import("./BusinessWorkspace").then(m => ({ default: m.OperationalOverview })));
 
 const money = (n: number) =>
   new Intl.NumberFormat("en-UG", {
@@ -62,6 +70,38 @@ const divisions: Record<Division, string> = {
   AMG: "Asset Management",
   COR: "Corporate",
 };
+function ProjectDivisionSummary({ projects }: { projects: Snapshot["projects"] }) {
+  const counts = new Map<Division, number>();
+  for (const project of projects)
+    counts.set(project.division, (counts.get(project.division) ?? 0) + 1);
+  const rows = (["ENG", "AMG", "COR"] as const).flatMap((division) => {
+    const count = counts.get(division);
+    return count ? [{ division, count }] : [];
+  });
+  return (
+    <section className="matte dashboard-division" aria-labelledby="project-division-heading">
+      <h2 id="project-division-heading">Projects by division</h2>
+      <p>Authorised projects currently in your view, grouped by division.</p>
+      {rows.length ? (
+        <ul className="dashboard-division-list">
+          {rows.map(({ division, count }) => (
+            <li key={division} data-division={division}>
+              <span>{divisions[division]}</span>
+              <strong>{count}</strong>
+              <progress
+                value={count}
+                max={projects.length}
+                aria-label={`${divisions[division]} share of projects in view`}
+              />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="dashboard-division-empty">No project records are available in this view.</p>
+      )}
+    </section>
+  );
+}
 function App() {
   const identity = useAuth0();
   const previewDeployment = __XELRA_VERCEL_ENV__ === "preview";
@@ -78,18 +118,12 @@ function App() {
     [loading, setLoading] = useState(false);
   const [lens, setLens] = useState<Lens>("combined"),
     [page, setPage] = useState(location.pathname.split("/")[1] || "inbox");
-  useEffect(() => {
-    const name = page === "inbox" ? "Inbox" : page === "__style" ? "Design system" : label(page);
-    document.title = `${name} · XELRA`;
-  }, [page]);
   const [form, setForm] = useState(""),
     [palette, setPalette] = useState(false),
     [query, setQuery] = useState(""),
     [message, setMessage] = useState(""),
     [theme, setTheme] = useState<"light" | "dark">("light");
   const [financeChartStyle, setFinanceChartStyle] = useState<WorkspacePreferences["financeChartStyle"]>("columns");
-  const [recentCommands, setRecentCommands] = useState<string[]>([]);
-  useEffect(() => { setRecentCommands([]); }, [data?.profile.id]);
   const [avatarUrl, setAvatarUrl] = useState("");
   const [avatarStatus, setAvatarStatus] = useState("");
   const [settingsStatus, setSettingsStatus] = useState("");
@@ -180,10 +214,11 @@ function App() {
   }, []);
   useEffect(() => {
     if (!data) return;
-    // Native dialog close restores its trigger; route focus belongs after that restoration.
-    const frame = requestAnimationFrame(() => document.getElementById("main")?.focus({ preventScroll: true }));
+    const frame = requestAnimationFrame(() => {
+      document.getElementById("main")?.focus({ preventScroll: true });
+    });
     return () => cancelAnimationFrame(frame);
-  }, [page, Boolean(data)]);
+  }, [page, data?.profile.id]);
   const can = (p: string) => Boolean(data?.profile.permissions.includes(p));
   const canSee = {
     eng: Boolean(
@@ -195,6 +230,7 @@ function App() {
   };
   useEffect(() => {
     if (!data) return;
+    document.getElementById("main")?.focus({ preventScroll: true });
     if (location.pathname === "/") {
       const home = data.profile.principal === "it_admin" ? "admin" : ["client", "contractor", "auditor"].includes(data.profile.principal) ? "projects" : "inbox";
       if (home !== "inbox") { history.replaceState({}, "", `/${home}`); setPage(home); }
@@ -302,12 +338,10 @@ function App() {
     };
   }, [backend]);
   function nav(next: string) {
-    navigateWithTransition(() => {
-      setPage(next.split("?")[0]);
-      setForm("");
-      setPalette(false);
-      history.pushState({}, "", `/${next}`);
-    });
+    setPage(next);
+    setForm("");
+    setPalette(false);
+    history.pushState({}, "", `/${next}`);
   }
   function savePreferences(preferences: WorkspacePreferences) {
     if (!data) return;
@@ -321,34 +355,47 @@ function App() {
     }
   }
   const navItems = [
-    ["inbox", "Inbox", ""],
-    lens === "eng"
-      ? ["engineering", "Engineering", "projects.read"]
-      : lens === "amg"
-        ? ["assets", "Asset Management", "projects.read"]
-        : ["projects", "Projects", "projects.read"],
-    ["people", "People", ""],
-    ["documents", "Documents", "documents.read"],
-    ["finance", "Finance", ""],
-    ["settings", "Settings", ""],
-    ["capture", "Field reports", ""],
-    ["help", "Helpdesk", ""],
-    ["admin", "Administration", "ops.read"],
+    ["inbox", "Inbox", "", "Work"],
+    ["projects", "Projects", "projects.read", "Work"],
+    ["documents", "Documents", "", "Work"],
+    ["capture", "Field reports", "", "Work"],
+    ...(canSee.eng && canSee.amg ? [["view-combined", "My view", "", "Divisions"]] : []),
+    ...(canSee.eng ? [["engineering", "Engineering", "projects.read", "Divisions"]] : []),
+    ...(canSee.amg ? [["assets", "Asset Management", "projects.read", "Divisions"]] : []),
+    ["people", "People", "", "Company"],
+    ["finance", "Finance", "", "Company"],
+    ["help", "Helpdesk", "", "Support"],
+    ["admin", "Administration", "ops.read", "Support"],
+    ["settings", "Settings", "", "Support"],
+    ["theme", theme === "light" ? "Dark mode" : "Light mode", "", "Support"],
   ].filter(
     ([id, , perm]) =>
       (!(id === "finance" || id === "people" || id === "capture") || data?.profile.principal === "staff" || (id === "capture" && data?.profile.principal === "contractor")) && (!perm ||
       can(perm) ||
-      (id === "projects" && Boolean(data?.projects.length)) ||
-      (id === "documents" && Boolean(data?.documents.length))),
+      (id === "projects" && Boolean(data?.projects.length))),
   );
-  const commands: PaletteCommand[] = navItems.map(([id, name]) => ({
+  // Divisions in the side menu set the whole-app view (lens) and open that division's home.
+  const bothDivisions = canSee.eng && canSee.amg;
+  const viewFor: Record<string, Lens> = { "view-combined": "combined", engineering: "eng", assets: "amg" };
+  function go(id: string) {
+    if (id === "theme") {
+      savePreferences({ theme: theme === "light" ? "dark" : "light", financeChartStyle });
+      setPalette(false);
+      return;
+    }
+    if (id in viewFor) {
+      if (bothDivisions) setLens(viewFor[id]);
+      nav(id === "view-combined" ? "inbox" : id);
+      return;
+    }
+    nav(id);
+  }
+  const commands: Command[] = navItems.map(([id, name]) => ({
     id,
     label: name,
     group: "Go to",
-    run: () => nav(id),
+    run: () => go(id),
   }));
-  for (const document of data?.documents || []) commands.push({ id: `document:${document.id}`, label: `${document.doc_no} ${document.title}`, group: "Documents", run: () => nav(`documents?document=${encodeURIComponent(document.id)}`) });
-  if (can("hr.manage")) for (const person of data?.people || []) commands.push({ id: `person:${person.id}`, label: person.full_name, group: "People", run: () => nav(`people?person=${encodeURIComponent(person.id)}`) });
   if (data?.profile.principal === "staff")
     for (const kind of ["leave", "expense", "requisition"])
       commands.push({
@@ -379,10 +426,10 @@ function App() {
   useEffect(() => {
     if (palette) {
       const panel = dialog.current;
+      panel?.showModal();
       const trigger = document.activeElement instanceof HTMLElement
         ? document.activeElement
         : null;
-      panel?.showModal();
       if (panel && trigger) morphFrom(trigger, panel);
     } else {
       dialog.current?.close();
@@ -434,25 +481,27 @@ function App() {
   }
   if (!backend)
     return (
-      <main className="signin">
+      <div className="signin">
         <section className="brand-panel">
           <SplitMark
             lens="combined"
             canSee={{ eng: true, amg: true }}
             size={94}
           />
-          <p className="signin-product">XELRA</p>
           <p className="eyebrow">DRENIAK · LIVE THE FUTURE</p>
           <h1>
-            A clearer
-            <br />working day.
+            One company.
+            <br />A clearer working day.
           </h1>
           <p>
             Engineering and Asset Management.
             <br />
             Connected work. Considered decisions.
           </p>
-          <div className="signin-divisions"><span>Engineering</span><span>Asset Management</span></div>
+          <img
+            src="/brand/lens-states.png"
+            alt="The Dreniak division mark, shown in four access states"
+          />
         </section>
         <section className="signin-form">
           <span className="wordmark">
@@ -562,13 +611,13 @@ function App() {
             </button>
           </footer>
         </section>
-      </main>
+      </div>
     );
   if (!data)
     return (
       <main className="loading">
-        <div className="loading-brand"><SplitMark lens="combined" canSee={{ eng: true, amg: true }} size={48} /><h1>XELRA</h1></div>
-        {loading ? <LoadingState label="Opening your workspace…" /> : <p role="alert">{error}</p>}
+        <h1>XELRA</h1>
+        <p role="status">{loading ? "Opening your workspace…" : error}</p>
         {!loading && <button onClick={() => void refresh()}>Try again</button>}
         <button onClick={() => void signOut()}>Sign out</button>
       </main>
@@ -581,11 +630,12 @@ function App() {
   const pending = requests.filter(
     (r) => r.status === "pending" && r.can_decide,
   );
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
   const title =
     (
       {
-        inbox: "Your working day",
-        __style: "XELRA design system",
+        inbox: `${greeting}, ${data.profile.name.split(" ")[0]}`,
         engineering: "Engineering",
         assets: "Asset Management",
         projects: "Projects",
@@ -598,7 +648,6 @@ function App() {
         admin: "Administration",
       } as Record<string, string>
     )[page] || "Page not found";
-  const PageLayout = ["inbox", "engineering", "assets"].includes(page) ? Home : page === "projects" ? Workspace : ["settings", "capture"].includes(page) ? Flow : Collection;
   const dashboardActions: {
     label: string;
     description: string;
@@ -610,25 +659,25 @@ function App() {
       {
         label: "New field report",
         description: "Capture a note from the field",
-        icon: "capture",
+        icon: "▧",
         run: () => nav("capture"),
       },
       {
         label: "Request leave",
         description: "Record time away from work",
-        icon: "clock",
+        icon: "◷",
         run: () => setForm("leave"),
       },
       {
         label: "Claim expense",
         description: "Submit an expense for review",
-        icon: "documents",
+        icon: "▤",
         run: () => setForm("expense"),
       },
       {
         label: "Raise requisition",
         description: "Request a purchase",
-        icon: "add",
+        icon: "＋",
         run: () => setForm("requisition"),
       },
     );
@@ -637,20 +686,20 @@ function App() {
       dashboardActions.push({
         label: "View projects",
         description: "Open your project register",
-        icon: "projects",
+        icon: "▦",
         run: () => nav("projects"),
       });
     if (documents.length)
       dashboardActions.push({
         label: "Open documents",
         description: "Browse released documents",
-        icon: "documents",
+        icon: "▤",
         run: () => nav("documents"),
       });
     dashboardActions.push({
       label: "Ask IT for help",
       description: "Open the helpdesk",
-      icon: "help",
+      icon: "?",
       run: () => nav("help"),
     });
   }
@@ -739,28 +788,215 @@ function App() {
       </select>
     </label>
   );
-  const sectionDivision = lens === "eng" ? "ENG" : lens === "amg" ? "AMG" : "COR";
+  const heroTone: HeroTone = page === "engineering" || lens === "eng" ? "engineering" : page === "assets" || lens === "amg" ? "asset" : "company";
+  const knownPages = ["inbox", "projects", "people", "finance", "settings", "capture", "help", "admin"];
+  const myOpen = requests.filter((r) => r.requester === data.profile.id && r.status === "pending").length;
+  const budget = projects.reduce((n, p) => n + (p.budget_ugx || 0), 0);
+  const spent = projects.reduce((n, p) => n + (p.actual_ugx || 0), 0);
+  const pendingMoney = requests.filter((r) => r.status === "pending" && ["expense", "requisition"].includes(r.kind));
+  const heroCopy: Record<string, string> = {
+    inbox: "Decisions, people and progress. Start with what needs you.",
+    projects: "Every project in view, its programme and its spend.",
+    people: "Staff records, leave, contracts and appraisals.",
+    finance: "Claims, requisitions, budgets and reconciliation.",
+    capture: "Record the work where it happens. Send it when you have signal.",
+    help: "Raise an issue with IT and follow it to resolution.",
+    admin: "System health, audit integrity and registers.",
+    settings: "Make your workspace feel right for the way you work.",
+  };
+  const heroStats: Record<string, HeroStat[]> = {
+    inbox: [
+      { label: "Waiting on you", value: pending.length, hint: pending.length ? "Decisions to make" : "All caught up" },
+      { label: "Projects in view", value: projects.length },
+      { label: "Your open requests", value: myOpen },
+      { label: "Field queue", value: queueCount, hint: queueCount ? "Saved on this device" : "Nothing to sync" },
+    ],
+    projects: [
+      { label: "Projects", value: projects.length },
+      { label: "Budget in view", value: budget ? ugxShort(budget) : "—" },
+      { label: "Spent to date", value: budget ? `${Math.round(spent / budget * 100)}%` : "—" },
+      { label: "Average progress", value: projects.length ? `${Math.round(projects.reduce((n, p) => n + p.progress, 0) / projects.length)}%` : "—" },
+    ],
+    people: [
+      { label: "Active people", value: data.people.filter((p) => p.status === "active").length },
+      { label: "Leave awaiting decision", value: requests.filter((r) => r.kind === "leave" && r.status === "pending").length },
+      { label: "Divisions", value: data.profile.permissions.includes("view.combined") ? 3 : data.profile.divisions.length },
+    ],
+    finance: [
+      { label: "Claims awaiting approval", value: pendingMoney.length },
+      { label: "Value awaiting", value: pendingMoney.length ? ugxShort(pendingMoney.reduce((n, r) => n + (r.amount_ugx || 0), 0)) : "—" },
+      { label: "Budget in view", value: budget ? ugxShort(budget) : "—" },
+      { label: "Spent to date", value: budget ? ugxShort(spent) : "—" },
+    ],
+    capture: [
+      { label: "Saved on this device", value: queueCount },
+      { label: "Projects you can report on", value: projects.length },
+      { label: "Connection", value: navigator.onLine ? "Online" : "Offline" },
+    ],
+    help: [
+      { label: "System down", value: "2 h", hint: "P1 acknowledgement" },
+      { label: "Module unusable", value: "4 h", hint: "P2 acknowledgement" },
+      { label: "Normal fault", value: "1 day", hint: "P3 acknowledgement" },
+    ],
+  };
+  const syncButton = (
+    <button
+      className={syncError ? "error" : "sync"}
+      onClick={() => setQueueOpen((v) => !v)}
+    >
+      {syncing
+        ? "↻ Syncing"
+        : syncError
+          ? "! Needs attention"
+          : queueCount
+            ? `◷ ${queueCount} on this phone`
+            : "✓ Saved"}
+    </button>
+  );
+  const themeButton = (
+    <button
+      className="theme-toggle"
+      aria-label={`Use ${theme === "light" ? "dark" : "light"} theme`}
+      onClick={() => savePreferences({ theme: theme === "light" ? "dark" : "light", financeChartStyle })}
+    >
+      {theme === "light"
+        ? <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true" focusable="false"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z" /></svg>
+        : <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>}
+    </button>
+  );
+  const sectionDivision = page === "engineering" ? "ENG" : page === "assets" ? "AMG" : lens === "eng" ? "ENG" : lens === "amg" ? "AMG" : "COR";
   return (
     <SectionScope division={sectionDivision}>
     <div className={`app${sidebarCollapsed ? " sidebar-collapsed" : ""}${page === "settings" ? " settings-page" : ""}`}>
       <a className="skip" href="#main">
         Skip to content
       </a>
-      <WorkspaceNavigation lens={lens} canSee={canSee} sidebarCollapsed={sidebarCollapsed}
-        onToggle={() => setSidebarCollapsed(value => !value)} nav={nav} navItems={navItems}
-        page={page} pendingCount={pending.length} profile={data.profile} avatarUrl={avatarUrl} signOut={signOut} />
+      <aside className="rail lg">
+        <SidebarDrafting />
+        <div className="rail-brand-row">
+          <button className="brand-link" onClick={() => nav("inbox")}>
+            <span className="brand-mark">
+              <SplitMark lens={lens} canSee={canSee} size={44} />
+            </span>
+            <span className="brand-name">
+              XELRA<small>DRENIAK</small>
+            </span>
+          </button>
+          <button
+            className="rail-toggle"
+            type="button"
+            aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-expanded={!sidebarCollapsed}
+            aria-controls="primary-navigation"
+            onClick={() => setSidebarCollapsed((collapsed) => !collapsed)}
+          >
+            <svg
+              className="rail-toggle-icon"
+              viewBox="0 0 24 24"
+              width="18"
+              height="18"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="m15 5-7 7 7 7" />
+            </svg>
+          </button>
+        </div>
+        <button className="rail-search" onClick={() => setPalette(true)}>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true" focusable="false"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 5 5" /></svg>
+          <span className="rail-search-label">Search</span>
+          <kbd>Ctrl K</kbd>
+        </button>
+        <nav id="primary-navigation">
+          {navItems.map(([id, name, , group], index) => (
+            <React.Fragment key={id}>
+            {(index === 0 || navItems[index - 1][3] !== group) && <p className="nav-group-label" aria-hidden="true">{group}</p>}
+            <button
+              aria-current={page === id ? "page" : undefined}
+              aria-pressed={id in viewFor && bothDivisions ? lens === viewFor[id] : undefined}
+              className={id in viewFor ? `division-nav division-nav-${id}` : undefined}
+              title={sidebarCollapsed ? name : undefined}
+              onClick={() => go(id)}
+            >
+              <span className="nav-symbol" aria-hidden="true">
+                {id in viewFor ? <span className={`division-mark is-${viewFor[id]}`} /> : id === "theme" ? (theme === "light"
+                  ? <svg className="workspace-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true" focusable="false"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z" /></svg>
+                  : <svg className="workspace-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>) : <WorkspaceIcon name={id} />}
+              </span>
+              <span className="nav-label">{name}</span>
+              {id in viewFor && bothDivisions && lens === viewFor[id] && page !== id && <span className="viewing-tag">Viewing</span>}
+              {id === "inbox" && pending.length > 0 && (
+                <span className="count">{pending.length}</span>
+              )}
+              {id === "capture" && (queueCount > 0 || syncError) && (
+                <span className={`count${syncError ? " is-error" : ""}`} aria-label={syncError ? "Sync needs attention" : `${queueCount} waiting to sync`}>{syncError ? "!" : queueCount}</span>
+              )}
+              <RevisionOutline />
+            </button>
+            </React.Fragment>
+          ))}
+        </nav>
+        <div className="rail-bottom">
+          <div className="rail-profile">
+            <span className="avatar" aria-hidden="true">
+              {avatarUrl ? <img src={avatarUrl} alt="" /> : <svg
+                className="profile-icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                focusable="false"
+              >
+                <circle cx="12" cy="8" r="3.25" />
+                <path d="M5 20v-1.25a7 7 0 0 1 14 0V20" />
+              </svg>}
+            </span>
+            <strong className="rail-profile-name">{data.profile.name}</strong>
+            <small className="rail-profile-role">{label(data.profile.principal)}</small>
+          </div>
+          <div className="rail-account-actions">
+            <span className="rail-account-divider" aria-hidden="true" />
+            <button
+              onClick={() => void signOut()}
+              title={sidebarCollapsed ? "Sign out" : undefined}
+            >
+              <span className="sign-out-label">Sign out</span>
+              <svg
+                className="sign-out-icon"
+                viewBox="0 0 24 24"
+                width="18"
+                height="18"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path d="M10 17l5-5-5-5M15 12H3" />
+                <path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </aside>
       <div className="workspace">
         <header ref={topbarRef} className="topbar lg chrome-top">
-          <span className="spine" aria-hidden="true" />
-          <span className="mobile-product">XELRA</span>
-          <LensMark lens={lens} canSee={canSee} />
           {data.profile.principal === "staff" || data.profile.principal === "it_admin" ? (
             (canSee.eng && canSee.amg) ? (
               <LiquidSegmented
                 label="Division"
                 value={lens}
                 options={[
-                  { value: "combined", label: "Both" },
+                  { value: "combined", label: "My view" },
                   { value: "eng", label: "Engineering" },
                   { value: "amg", label: "Asset Management" },
                 ]}
@@ -772,57 +1008,13 @@ function App() {
           ) : <strong>{data.profile.principal === "client" ? "Your projects" : data.profile.principal === "contractor" ? "Your engagements" : "Audit workspace"}</strong>}
           <div className="top-actions">
             <button className="search-command" onClick={() => setPalette(true)}>
-              Find or do something <kbd>{navigator.platform.includes("Mac") ? "⌘ K" : "Ctrl K"}</kbd>
+              Find or do something <kbd>Ctrl K</kbd>
             </button>
-            <button
-              className={syncError ? "error" : "sync"}
-              aria-expanded={queueOpen}
-              aria-controls="offline-queue"
-              onClick={() => setQueueOpen((v) => !v)}
-            >
-              {syncing
-                ? "↻ Syncing"
-                : syncError
-                  ? "! Needs attention"
-                  : queueCount
-                    ? `◷ ${queueCount} on this phone`
-                    : "✓ Saved"}
-            </button>
-            <button
-              aria-label={`Use ${theme === "light" ? "dark" : "light"} theme`}
-              onClick={() => savePreferences({ theme: theme === "light" ? "dark" : "light", financeChartStyle })}
-            >
-              {theme === "light" ? "◐" : "◑"}
-            </button>
+            {syncButton}
+            {themeButton}
           </div>
         </header>
-        <PageLayout
-          heading={<div className={`page-heading${page === "inbox" ? " dashboard-hero" : ""}`}>
-            <div className="page-heading-copy">
-              <p className="eyebrow">
-                {lens === "combined"
-                  ? "XELRA / Operations"
-                  : lens === "eng"
-                    ? "Engineering"
-                    : "Asset Management"}
-              </p>
-              <h1>{title}</h1>
-              <p className="muted">
-                {page === "inbox"
-                  ? "Decisions, people and progress. Start with what needs you."
-                  : page === "capture"
-                    ? "Record the work where it happens. Send it when you have signal."
-                    : page === "settings"
-                      ? "Make your workspace feel right for the way you work."
-                      : ({ projects: "Track delivery, milestones and the people responsible.", engineering: "Engineering projects and documents in your division.", assets: "Asset projects and documents in your division.", people: "Contracts, time and leave for the people in your view.", documents: "Find a document, follow its history or prepare a revision.", finance: "Review financial records and the work awaiting approval.", help: "Get support and keep operational records up to date.", admin: "Review service health and audit evidence." } as Record<string, string>)[page] || "Use the navigation to return to your workspace."}
-              </p>
-            </div>
-            <div className="actions">
-              <button onClick={() => void refresh()} disabled={loading}>
-                Refresh
-              </button>
-            </div>
-          </div>}
+        <main
           id="main"
           className={page === "inbox" ? "dashboard-page" : undefined}
           tabIndex={-1}
@@ -836,12 +1028,21 @@ function App() {
               />
             </div>
           )}
-          {preview && (
-            <p className="preview-strip">
-              Sample walkthrough · synthetic records · changes last for this
-              session
-            </p>
-          )}
+          {page !== "__style" && !["assets", "engineering", "documents"].includes(page) && (knownPages.includes(page) ? (
+            <PageHero
+              tone={heroTone}
+              eyebrow={`${page === "inbox" ? `${new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })} · ` : ""}${lens === "combined" ? "Dreniak workspace" : lens === "eng" ? "Engineering" : "Asset Management"}`}
+              title={title}
+              subtitle={heroCopy[page]}
+              stats={heroStats[page] || []}
+              onRefresh={() => void refresh()}
+              refreshing={loading}
+            />
+          ) : (
+            <div className="page-heading">
+              <div className="page-heading-copy"><h1>{title}</h1></div>
+            </div>
+          ))}
           {update && (
             <p className="notice">
               An update is available. Save any open form before reloading.{" "}
@@ -876,7 +1077,7 @@ function App() {
             </p>
           )}
           {queueOpen && (
-            <section className="queue-panel" id="offline-queue">
+            <section className="queue-panel">
               <h2>Saved on this device</h2>
               <p>
                 {queueCount} report{queueCount === 1 ? "" : "s"} waiting to
@@ -974,7 +1175,7 @@ function App() {
                 )}
                 <div className="actions">
                   <button className="primary" disabled={loading}>
-                    {loading ? "Sending…" : form === "register" ? "Add entry" : form === "helpdesk" ? "Send ticket" : "Send request"}
+                    Submit
                   </button>
                   <button type="button" onClick={() => setForm("")}>
                     Close draft
@@ -983,32 +1184,117 @@ function App() {
               </DraftForm>
             </section>
           )}
-          {page === "inbox" && <InboxDashboard backend={backend} data={data} lens={lens} queueCount={queueCount}
-            dashboardActions={dashboardActions} refresh={() => refresh()} setMessage={setMessage} setError={setError} />}
-          {page === "projects" && <Suspense fallback={<LoadingState label="Loading workspace…" />}><BusinessWorkspace mode="projects" backend={backend} data={data} onChanged={() => void refresh()} /></Suspense>}
-          {page === "engineering" && (
-            <DivisionWorkspace
-              division="ENG"
-              label="Engineering"
-              data={data}
-              onOpenDocuments={() => nav("documents")}
-              onOpenProjects={() => nav("projects")}
-            />
+          {page === "inbox" && (
+            <>
+              <div className="dash-grid">
+                <div className="dash-col">
+                  <section aria-label="Decisions">
+              <div className="section-heading">
+                <h2>
+                  Waiting on you <span>{pending.length}</span>
+                </h2>
+              </div>
+              <div className="approval-list">
+                {pending.length ? (
+                  pending.map((r) => (
+                    <ApprovalCard
+                      key={r.id}
+                      a={{
+                        id: r.id,
+                        kind: r.kind as Approval["kind"],
+                        title: r.payload.title,
+                        requester: r.requester_name,
+                        amountUgx: r.amount_ugx,
+                        submittedAt: new Date(r.created_at).toLocaleDateString(
+                          "en-GB",
+                        ),
+                        step: r.current_step,
+                        steps: r.steps,
+                        waitingOn: r.waiting_on,
+                      }}
+                      onDecide={async (id, approve, comment) => {
+                        try {
+                          await backend.rpc("decide_request", {
+                            p_id: id,
+                            p_approve: approve,
+                            p_comment: comment || null,
+                          });
+                          setMessage(
+                            approve
+                              ? "Decision recorded."
+                              : "Sent back with your reason.",
+                          );
+                          await refresh();
+                        } catch (e) {
+                          setError((e as Error).message);
+                        }
+                      }}
+                    />
+                  ))
+                ) : (
+                  <Empty
+                    title="Nothing waiting on you."
+                    text="New decisions will appear here when they need your attention."
+                  />
+                )}
+              </div>
+                  </section>
+              <RequestWorkspace
+                key={`${data.profile.id}-${lens}`}
+                backend={backend}
+                data={data}
+                division={
+                  lens === "combined" ? null : lens === "eng" ? "ENG" : "AMG"
+                }
+                onChanged={() => refresh()}
+              />
+                </div>
+                <aside className="dash-col" aria-label="Shortcuts and updates">
+                  {dashboardActions.length > 0 && (
+                    <section className="dashboard-quick-actions" aria-labelledby="quick-actions-heading">
+                      <h2 id="quick-actions-heading">Quick actions</h2>
+                      <div className="quick-action-grid">
+                        {dashboardActions.map((action) => (
+                          <button className="quick-action" key={action.label} onClick={action.run}>
+                            <span className="quick-action-icon" aria-hidden="true">{action.icon}</span>
+                            <span>
+                              <strong>{action.label}</strong>
+                              <small>{action.description}</small>
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    </section>
+                  )}
+                  <Suspense fallback={<p>Loading notifications…</p>}><NotificationHistory backend={backend} /></Suspense>
+                  <Suspense fallback={<p>Loading overview…</p>}><OperationalOverview backend={backend} /></Suspense>
+                </aside>
+              </div>
+              <ProjectDivisionSummary projects={projects} />
+            </>
           )}
-          {page === "assets" && (
-            <DivisionWorkspace
-              division="AMG"
-              label="Asset Management"
-              data={data}
-              onOpenDocuments={() => nav("documents")}
-              onOpenProjects={() => nav("projects")}
-            />
-          )}
-          {page === "documents" && <Suspense fallback={<LoadingState label="Loading documents…" />}><DocumentWorkspace
-            key={`${data.profile.id}-${lens}:${location.search}`} backend={backend} profile={data.profile}
+          {page === "projects" && <Suspense fallback={<p>Loading workspace?</p>}><BusinessWorkspace mode="projects" backend={backend} data={data} onChanged={() => void refresh()} /></Suspense>}
+          {page === "engineering" && <Suspense fallback={<p>Loading Engineering…</p>}><EngineeringWorkspace
+            data={data} onOpenDocuments={() => nav("documents")} onOpenProjects={() => nav("projects")}
+            onNewFieldReport={() => nav("capture")} onRefresh={() => void refresh()} /></Suspense>}
+          {page === "assets" && <Suspense fallback={<p>Loading Asset Management…</p>}><AssetWorkspace
+            backend={backend} data={data} onOpenDocuments={() => nav("documents")} onRefresh={() => void refresh()} /></Suspense>}
+          {page === "documents" && <Suspense fallback={<p>Loading documents?</p>}><DocumentWorkspace
+            key={`${data.profile.id}-${lens}`} backend={backend} profile={data.profile}
             division={lens === "combined" ? null : lens === "eng" ? "ENG" : "AMG"}
-            preview={preview} onChanged={() => void refresh()} /></Suspense>}
-          {page === "people" && <Suspense fallback={<LoadingState label="Loading workspace…" />}><BusinessWorkspace key={`${data.profile.id}:${location.search}`} mode="people" backend={backend} data={data} onChanged={() => void refresh()} /></Suspense>}
+            preview={preview} onChanged={() => void refresh()} tone={heroTone} /></Suspense>}
+          {page === "people" && <Suspense fallback={<p>Loading workspace?</p>}><BusinessWorkspace mode="people" backend={backend} data={data} onChanged={() => void refresh()} /></Suspense>}
+          {page === "capture" && (
+            <section className={`sync-strip x-glass${syncError ? " is-error" : queueCount ? " is-waiting" : ""}`} aria-label="Sync status">
+              <span className="sync-strip-icon" aria-hidden="true">{syncError ? "!" : queueCount ? "◷" : "✓"}</span>
+              <div className="sync-strip-copy">
+                <strong>{syncError ? "Sync needs attention" : queueCount ? `${queueCount} report${queueCount === 1 ? "" : "s"} saved on this device` : "Everything is synced"}</strong>
+                <small>{syncError || (queueCount ? "They send when you have signal, or tap Sync now." : "Reports saved offline appear here until the server confirms them.")}</small>
+              </div>
+              {syncButton}
+              <button type="button" className="primary" disabled={!queueCount || syncing} onClick={() => void sync()}>Sync now</button>
+            </section>
+          )}
           {page === "capture" && (
             <section className="form-panel">
               <h2>New site note</h2>
@@ -1031,14 +1317,7 @@ function App() {
                   <label>Site photos (optional, up to six)<input name="photos" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" multiple /></label>
                   <small>Photos stay on this device until private storage and report delivery are both confirmed.</small>
                   <div className="actions">
-                    <button className="primary" disabled={capturing}>{capturing ? "Saving photos and report…" : "Save on this device"}</button>
-                    <button
-                      type="button"
-                      disabled={!queueCount || syncing}
-                      onClick={() => void sync()}
-                    >
-                      Sync now
-                    </button>
+                    <button className="primary" disabled={capturing}>{capturing ? "Saving photos and report?" : "Save on this device"}</button>
                   </div>
                   <p className="muted">
                     Keep this app installed and sync regularly. Your browser may
@@ -1053,9 +1332,9 @@ function App() {
               )}
             </section>
           )}
-          {page === "capture" && <Suspense fallback={<LoadingState label="Loading synced reports…" />}><FieldReportHistory key={`${data.profile.id}:${queueCount}`} backend={backend} profile={data.profile} preview={preview} /></Suspense>}
-          {page === "finance" && <Suspense fallback={<LoadingState label="Loading finance workspace…" />}><FinanceWorkspace backend={backend} data={data} chartStyle={financeChartStyle} /></Suspense>}
-          {page === "settings" && <Suspense fallback={<LoadingState label="Loading settings…" />}>
+          {page === "capture" && <Suspense fallback={<p>Loading synced reports?</p>}><FieldReportHistory key={`${data.profile.id}:${queueCount}`} backend={backend} profile={data.profile} preview={preview} /></Suspense>}
+          {page === "finance" && <Suspense fallback={<p>Loading finance workspace…</p>}><FinanceWorkspace backend={backend} data={data} chartStyle={financeChartStyle} /></Suspense>}
+          {page === "settings" && <Suspense fallback={<p>Loading settings…</p>}>
             <SettingsWorkspace
               profile={data.profile}
               preferences={{ theme, financeChartStyle }}
@@ -1069,8 +1348,8 @@ function App() {
             {settingsStatus && <p role="status" className={settingsStatus.includes("could not") || settingsStatus.includes("invalid") ? "notice error" : "muted"}>{settingsStatus}</p>}
           </Suspense>}
           {page === "__style" && import.meta.env.DEV && <DesignStylePage />}
-          {page === "help" && <Suspense fallback={<LoadingState label="Loading workspace…" />}><BusinessWorkspace mode="help" backend={backend} data={data} onChanged={() => void refresh()} /></Suspense>}
-          {page === "admin" && can("ops.read") && <><OperationsHealth backend={backend} /><Suspense fallback={<LoadingState label="Loading audit verification…" />}><BusinessWorkspace mode="admin" backend={backend} data={data} onChanged={() => void refresh()} /></Suspense></>}
+          {page === "help" && <Suspense fallback={<p>Loading workspace?</p>}><BusinessWorkspace mode="help" backend={backend} data={data} onChanged={() => void refresh()} /></Suspense>}
+          {page === "admin" && can("ops.read") && <><Health backend={backend} /><Suspense fallback={<p>Loading audit verification?</p>}><BusinessWorkspace mode="admin" backend={backend} data={data} onChanged={() => void refresh()} /></Suspense></>}
           {page === "admin" && !can("ops.read") && <Empty title="Administration is restricted." text="This workspace role cannot view operational health or audit tools." />}
           {![
             "inbox",
@@ -1092,12 +1371,23 @@ function App() {
               text="Use the navigation to return to your workspace."
             />
           )}
+          {preview && (
+            <p className="preview-strip">
+              Sample walkthrough · synthetic records · changes last for this
+              session
+            </p>
+          )}
           <footer className="app-footer">
             XELRA · Dreniak Limited <span>Pre-production workspace</span>
           </footer>
-        </PageLayout>
-        <nav className="mobile-nav" aria-label="Mobile workspace">
-
+        </main>
+        <nav className="mobile-nav lg">
+          {page === "settings" ? <>
+            <button onClick={() => nav("inbox")}><WorkspaceIcon name="inbox" /><span>Home</span></button>
+            <button onClick={() => nav(data.profile.principal === "staff" ? "finance" : "projects")}><WorkspaceIcon name={data.profile.principal === "staff" ? "finance" : "projects"} /><span>{data.profile.principal === "staff" ? "Finance" : "Projects"}</span></button>
+            <button onClick={() => setPalette(true)}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 5 5" /></svg><span>Find</span></button>
+            <button aria-current="page" onClick={() => nav("settings")}><WorkspaceIcon name="settings" /><span>Profile</span></button>
+          </> : <>
             <button
               aria-current={page === "inbox" ? "page" : undefined}
               onClick={() => nav("inbox")}
@@ -1108,21 +1398,134 @@ function App() {
               aria-current={page === "capture" ? "page" : undefined}
               onClick={() => nav("capture")}
             >
-              Field reports
+              Capture
             </button> : <button aria-current={page === "projects" ? "page" : undefined} onClick={() => nav("projects")}>Projects</button>}
             <button onClick={() => setPalette(true)}>Find</button>
             <button aria-current={page === "settings" ? "page" : undefined} onClick={() => nav("settings")}>Settings</button>
             <button onClick={() => void signOut()}>Sign out</button>
-
+          </>}
         </nav>
       </div>
-      <CommandPalette dialog={dialog} commands={[...recentCommands.flatMap(id => { const command = commands.find(item => item.id === id); return command ? [{ ...command, group: "Recent" }] : []; }), ...commands]} query={query} onQuery={setQuery} onClose={() => setPalette(false)} onRun={command => { setRecentCommands(previous => [command.id, ...previous.filter(id => id !== command.id)].slice(0, 4)); command.run(nav); }} />
+      <dialog
+        ref={dialog}
+        onCancel={() => setPalette(false)}
+        onClick={(e) => {
+          if (e.target === dialog.current) setPalette(false);
+        }}
+      >
+        <div className="palette">
+          <div className="actions">
+            <input
+              autoFocus
+              aria-label="Find a page or action"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Find a page or action…"
+            />
+            <button onClick={() => setPalette(false)}>Close</button>
+          </div>
+          {rank(commands, query).map((c) => (
+            <button key={c.id} onClick={() => c.run(nav)}>
+              <span>{c.label}</span>
+              <small>{c.group}</small>
+            </button>
+          ))}
+          {!rank(commands, query).length && <p>No matching actions.</p>}
+        </div>
+      </dialog>
     </div>
     </SectionScope>
   );
 }
+function DesignStylePage() {
+  const [section, setSection] = useState<"corporate" | "engineering" | "asset">("corporate");
+  const [glass, setGlass] = useState<"solid" | "frosted" | "refract">("solid");
+  useEffect(() => {
+    document.documentElement.dataset.section = section;
+    document.documentElement.dataset.glass = glass;
+  }, [section, glass]);
+  return (
+    <section className="matte" aria-labelledby="design-system-title">
+      <h1 id="design-system-title">Liquid Corporate style laboratory</h1>
+      <p className="muted">Development-only design reference for palette, typography, matte content and glass chrome.</p>
+      <div className="actions" aria-label="Style laboratory controls">
+        {(["corporate", "engineering", "asset"] as const).map((value) => (
+          <button key={value} className="btn btn-ghost" aria-pressed={section === value} onClick={() => setSection(value)}>
+            {value}
+          </button>
+        ))}
+        {(["solid", "frosted", "refract"] as const).map((value) => (
+          <button key={value} className="btn btn-ghost" aria-pressed={glass === value} onClick={() => setGlass(value)}>
+            {value}
+          </button>
+        ))}
+      </div>
+      <div className="style-lab-grid">
+        <article className="matte"><p className="eyebrow">TYPOGRAPHY</p><h2>Clear operating text</h2><p>Inter is the local UI family. Text remains legible on matte and glass surfaces.</p></article>
+        <article className="lg"><p className="eyebrow">GLASS CHROME</p><h2>Navigation layer</h2><button className="btn btn-primary">Primary action</button></article>
+        <article className="matte"><p className="eyebrow">TABLE ROW</p><table><tbody><tr><td>Document number</td><td>Released</td></tr></tbody></table></article>
+        <article className="matte"><p className="eyebrow">EMPTY STATE</p><h2>No items to show</h2><p className="muted">Create the first item or change the filters.</p><button className="btn btn-primary">Create item</button></article>
+      </div>
+    </section>
+  );
+}
+function Health({ backend }: { backend: Backend }) {
+  const [health, setHealth] = useState<{
+      backup_ok: boolean;
+      keepalive_ok: boolean;
+      restore_drill_ok: boolean;
+      meters: {
+        kind: string;
+        ratio: number;
+        stale: boolean;
+        critical: boolean;
+        warning: boolean;
+      }[];
+    } | null>(null),
+    [error, setError] = useState("");
+  useEffect(() => {
+    backend
+      .rpc("health", {})
+      .then((h) => setHealth(h as NonNullable<typeof health>))
+      .catch((e) => setError(e.message));
+  }, [backend]);
+  if (error) return <p role="alert">{error}</p>;
+  if (!health) return <p role="status">Checking operations health?</p>;
+  return (
+    <section className="form-panel">
+      <h2>Operations health</h2>
+      <ApprovalHealth backend={backend} />
+      <p>Backup: {health.backup_ok ? "Recent success" : "Needs attention"}</p>
+      <p>
+        Keepalive: {health.keepalive_ok ? "Recent success" : "Needs attention"}
+      </p>
+      <p>
+        Restore drill:{" "}
+        {health.restore_drill_ok ? "Recent success" : "Needs attention"}
+      </p>
+      {health.meters.map((m) => (
+        <p key={m.kind}>
+          {label(m.kind)} ? {Math.round(m.ratio * 100)}% ?{" "}
+          {m.stale
+            ? "Stale measurement"
+            : m.critical
+              ? "Critical"
+              : m.warning
+                ? "Warning"
+                : "Within capacity"}
+        </p>
+      ))}
+    </section>
+  );
+}
 function Empty({ title, text }: { title: string; text: string }) {
-  return <EmptyState title={title} body={text} />;
+  return (
+    <section className="empty">
+      <span aria-hidden="true">◫</span>
+      <h3>{title}</h3>
+      <p>{text}</p>
+    </section>
+  );
 }
 function Status({ value }: { value: string }) {
   const good = ["approved", "active", "on track", "released"].includes(value);
@@ -1131,6 +1534,54 @@ function Status({ value }: { value: string }) {
       <span aria-hidden="true">{good ? "✓" : "◷"}</span>{" "}
       {label(value === "rejected" ? "sent back" : value)}
     </span>
+  );
+}
+function DraftForm({
+  draftKey,
+  onSubmit,
+  children,
+}: {
+  draftKey: string;
+  onSubmit: (e: React.FormEvent<HTMLFormElement>) => void;
+  children: React.ReactNode;
+}) {
+  const ref = useRef<HTMLFormElement>(null),
+    [saved, setSaved] = useState("");
+  useEffect(() => {
+    try {
+      const draft = JSON.parse(sessionStorage.getItem(draftKey) || "{}");
+      for (const [name, value] of Object.entries(draft)) {
+        const el = ref.current?.elements.namedItem(name);
+        if (
+          el instanceof HTMLInputElement ||
+          el instanceof HTMLTextAreaElement ||
+          el instanceof HTMLSelectElement
+        )
+          el.value = String(value);
+      }
+    } catch {}
+  }, [draftKey]);
+  return (
+    <form
+      ref={ref}
+      onSubmit={onSubmit}
+      onChange={() => {
+        try {
+          sessionStorage.setItem(
+            draftKey,
+            JSON.stringify(Object.fromEntries(new FormData(ref.current!))),
+          );
+          setSaved("Draft saved in this tab.");
+        } catch {
+          setSaved("Draft storage unavailable. Keep this tab open.");
+        }
+      }}
+    >
+      {children}
+      <p role="status" className="muted">
+        {saved}
+      </p>
+    </form>
   );
 }
 function IdentityWorkspace() {

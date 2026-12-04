@@ -19,24 +19,25 @@ async function navigate(page: Page, route: string) {
   await expect(page.locator('main').getByText(/^Loading/)).toHaveCount(0);
   await page.evaluate(() => document.fonts.ready);
   if (page.viewportSize()!.width > 900) {
-    await expect.poll(() => page.evaluate(() => Math.abs(document.querySelector('.workspace')!.getBoundingClientRect().left - document.querySelector('.rail')!.getBoundingClientRect().right))).toBeLessThan(1);
+    await expect.poll(() => page.evaluate(() => Math.round(document.querySelector('.workspace')!.getBoundingClientRect().left - document.querySelector('.rail')!.getBoundingClientRect().right))).toBe(14);
   }
 }
 
-test("shell keeps content beside the rail and the lens highlight inside its control", async ({ page }) => {
+test("shell keeps content beside the rail and division navigation updates the workspace", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 960 });
   await login(page);
   await expect.poll(async () => page.evaluate(() => {
     const rail = document.querySelector('.rail')!.getBoundingClientRect();
     const work = document.querySelector('.workspace')!.getBoundingClientRect();
     return { rail: rail.right, work: work.left, css: getComputedStyle(document.querySelector('.workspace')!).marginLeft };
-  })).toEqual({ rail: 248, work: 248, css: "248px" });
-  const lens = page.getByRole("radiogroup", { name: /Division/ });
-  const thumb = page.locator('.lq-thumb');
-  const box = await lens.boundingBox(), highlight = await thumb.boundingBox();
-  expect(highlight!.x).toBeGreaterThanOrEqual(box!.x);
-  expect(highlight!.y).toBeGreaterThanOrEqual(box!.y);
-  expect(highlight!.y + highlight!.height).toBeLessThanOrEqual(box!.y + box!.height);
+  })).toEqual({ rail: 266, work: 280, css: "280px" });
+  const navigation = page.locator(".rail nav");
+  const myView = navigation.getByRole("button", { name: /My view/ });
+  await expect(myView).toHaveAttribute("aria-pressed", "true");
+  const engineering = navigation.getByRole("button", { name: "Engineering", exact: true });
+  await engineering.click();
+  await expect(engineering).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".app-canvas")).toHaveAttribute("data-section", "engineering");
 });
 
 test("mobile navigation marks the current projects page", async ({ page }) => {
@@ -53,7 +54,7 @@ test("mobile navigation marks the current projects page", async ({ page }) => {
 test("dashboard division counts match the authorised project snapshot", async ({ page }) => {
   await login(page);
   await expect(page.getByRole("heading", { name: "Projects by division" })).toBeVisible();
-  const projectCount = Number(await page.locator(".summary-card").filter({ hasText: "Projects in view" }).locator("strong").innerText());
+  const projectCount = Number(await page.locator(".x-hero-stats div").filter({ hasText: "Projects in view" }).locator("dd").innerText());
   const divisionCounts = (await page.locator(".dashboard-division-list li strong").allTextContents()).map(Number);
   expect(divisionCounts.reduce((sum, count) => sum + count, 0)).toBe(projectCount);
 });
@@ -67,7 +68,7 @@ test("dashboard division summary reports an empty project snapshot", async ({ pa
   await expect(page.getByRole("heading", { name: "Projects by division" })).toBeVisible();
   await expect(page.getByText("No project records are available in this view.")).toBeVisible();
   await expect(page.locator(".dashboard-division-list progress")).toHaveCount(0);
-  await expect(page.locator(".summary-card").filter({ hasText: "Projects in view" }).locator("strong")).toHaveText("0");
+  await expect(page.locator(".x-hero-stats div").filter({ hasText: "Projects in view" }).locator("dd")).toHaveText("0");
 });
 
 test("finance overview separates loading from a genuinely empty record set", async ({ page }) => {
@@ -113,7 +114,7 @@ test("empty authorised snapshot renders each route without browser errors", asyn
   await login(page);
   for (const route of [...routes, "admin"]) {
     await navigate(page, route);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+    await expect(page.getByRole("heading", { level: 1 }), route).toHaveCount(1);
     await expect(page.locator("#main [role=alert]")).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), route).toBe(true);
   }
@@ -228,7 +229,7 @@ for (const principal of ['it_admin', 'client', 'contractor', 'auditor'] as const
     await page.setViewportSize({ width: 360, height: 960 });
     await login(page);
     await expect(page.locator('main').getByText(/^Loading|^Checking/)).toHaveCount(0);
-    await expect(page.locator('.page-heading h1')).toHaveText(principal === 'it_admin' ? 'Administration' : 'Projects');
+    await expect(page.locator('main h1').first()).toHaveText(principal === 'it_admin' ? 'Administration' : 'Projects');
     await expect(page.getByRole('button', { name: 'Create project', exact: true })).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     const result = await new AxeBuilder({ page }).analyze();
