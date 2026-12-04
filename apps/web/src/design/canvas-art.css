@@ -1,0 +1,17 @@
+.canvas-art { position: fixed; inset: 0 0 auto; height: 380px; z-index: 0; pointer-events: none; -webkit-mask-image: linear-gradient(#000 35%, transparent); mask-image: linear-gradient(#000 35%, transparent); }
+.canvas-art > i { position: absolute; inset: 0; opacity: 0; transition: opacity var(--t-sheet) ease; }
+[data-section="engineering"] .canvas-art .art-eng, [data-section="asset"] .canvas-art .art-asset, [data-section="corporate"] .canvas-art .art-corp { opacity: 1; }
+.art-eng { background-image: linear-gradient(to right, color-mix(in srgb, var(--section-text) 16%, transparent) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in srgb, var(--section-text) 16%, transparent) 1px, transparent 1px), linear-gradient(to right, color-mix(in srgb, var(--section-text) 7%, transparent) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in srgb, var(--section-text) 7%, transparent) 1px, transparent 1px); background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px; }
+.art-asset { background-image: repeating-radial-gradient(circle at 78% -40%, transparent 0 34px, color-mix(in srgb, var(--section-text) 15%, transparent) 34px 35px); }
+.art-corp { background-image: repeating-linear-gradient(to bottom, transparent 0 31px, color-mix(in srgb, var(--section-text) 10%, transparent) 31px 32px); }
+.art-corp::after { content: ""; position: absolute; inset: 16px 8% auto auto; width: 320px; height: 280px; background: var(--section-text); opacity: .05; mask: url('/brand/mark.svg') center / contain no-repeat; }
+.app-canvas > .app { position: relative; z-index: 1; }
+.dashboard-background { display: none; }
+.app-canvas { font-optical-sizing: auto; }
+.app-canvas p { text-wrap: pretty; }
+.app-canvas h1, .app-canvas h2, .app-canvas h3 { text-wrap: balance; }
+.app-canvas ::selection { background: color-mix(in srgb, var(--section) 18%, var(--surface)); color: var(--text); }
+.app-canvas :is(input, textarea) { caret-color: var(--section-text); }
+.app-canvas * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--text) 28%, transparent) transparent; }
+@media (prefers-contrast: more), (forced-colors: active), print { .canvas-art { display: none; } }
+@media (prefers-reduced-motion: reduce) { .canvas-art > i { transition: none; } }

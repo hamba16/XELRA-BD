@@ -1,3 +1,10 @@
+import { flushSync } from 'react-dom';
+
+export function navigateWithTransition(update: () => void) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.motion === 'reduce' || !document.startViewTransition) { update(); return; }
+  document.startViewTransition(() => flushSync(update));
+}
+
 export function bindPointerLight(root: HTMLElement): () => void {
   const ok = matchMedia("(hover: hover) and (pointer: fine)").matches &&
     !matchMedia("(prefers-reduced-motion: reduce)").matches &&

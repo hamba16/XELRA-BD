@@ -303,7 +303,7 @@ test("dashboard presents the supplied building image subtly and shortcuts open e
       const style = getComputedStyle(button);
       return { radius: style.borderRadius, backdropFilter: style.backdropFilter };
     });
-  expect(quickActionMaterial.radius).toBe("12px");
+  expect(quickActionMaterial.radius).toBe("4px");
   expect(quickActionMaterial.backdropFilter).toBe("none");
   expect(
     await page
@@ -342,7 +342,7 @@ test("dashboard presents the supplied building image subtly and shortcuts open e
     return { background: style.backgroundColor, transform: style.transform };
   });
   expect(hoverStyle.background).not.toBe(restingStyle.background);
-  expect(hoverStyle.transform).not.toBe("none");
+  expect(hoverStyle.transform).toBe("none");
   await page.getByRole("button", { name: "Use dark theme" }).focus();
   await page.keyboard.press("Tab");
   const keyboardFocusIsVisible = await page.evaluate(() => {
@@ -377,7 +377,8 @@ test("dashboard presents the supplied building image subtly and shortcuts open e
   expect(backgroundBounds).not.toBeNull();
   expect(mainBounds).not.toBeNull();
   expect(Math.abs(backgroundBounds!.width - mainBounds!.width)).toBeLessThan(1);
-  expect(Math.abs(backgroundBounds!.height - mainBounds!.height)).toBeLessThan(1);
+  expect(backgroundBounds!.height).toBeLessThan(mainBounds!.height);
+  expect(backgroundBounds!.height).toBe(220);
   const fade = await page.locator("main.dashboard-page").evaluate((element) =>
     getComputedStyle(element, "::before").backgroundImage,
   );
@@ -390,12 +391,12 @@ test("dashboard presents the supplied building image subtly and shortcuts open e
   await page.getByRole("button", { name: /Request leave/ }).click();
   await expect(page.getByLabel("Title", { exact: true })).toBeVisible();
   const primaryMaterial = await page
-    .getByRole("button", { name: "Submit", exact: true })
+    .getByRole("button", { name: "Send request", exact: true })
     .evaluate((button) => {
       const style = getComputedStyle(button);
       return { radius: style.borderRadius, highlight: style.backgroundImage };
     });
-  expect(primaryMaterial.radius).toBe("10px");
+  expect(primaryMaterial.radius).toBe("4px");
   expect(primaryMaterial.highlight).toBe("none");
 });
 test("branded walkthrough: requests, drafts, division lens and offline persistence", async ({
@@ -426,7 +427,7 @@ test("branded walkthrough: requests, drafts, division lens and offline persisten
   await expect(page.getByLabel("Title", { exact: true })).toHaveValue(
     "December leave",
   );
-  await page.getByRole("button", { name: "Submit", exact: true }).click();
+  await page.getByRole("button", { name: "Send request", exact: true }).click();
   await expect(page.getByText("December leave", { exact: true })).toBeVisible();
   await page
     .getByRole("radio", { name: "Asset Management", exact: true })
@@ -515,14 +516,14 @@ test("shared workspace design preserves readable metadata, mobile focus and form
     await page.locator("body").evaluate((body, value) => body.setAttribute("data-theme", value), theme);
     await page.setViewportSize({ width: 320, height: 740 });
     await navigate("Settings");
-    const shortcuts = page.getByRole("navigation", { name: "Settings shortcuts" });
+    const shortcuts = page.getByRole("navigation", { name: "Settings sections" });
     const first = shortcuts.getByRole("link").first();
     await first.focus();
     await page.keyboard.press("Tab");
     const focused = page.locator(":focus");
     await expect(focused).toHaveCSS("outline-style", "solid");
     await expect(focused).toHaveCSS("outline-width", "2px");
-    const sizes = await shortcuts.locator("small").evaluateAll(elements => elements.map(element => parseFloat(getComputedStyle(element).fontSize)));
+    const sizes = await shortcuts.locator("p").evaluateAll(elements => elements.map(element => parseFloat(getComputedStyle(element).fontSize)));
     expect(sizes.length).toBeGreaterThan(0);
     expect(Math.min(...sizes)).toBeGreaterThanOrEqual(12);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -558,7 +559,7 @@ test("requester can inspect, cancel a withdrawal, withdraw and restore saved his
   await page.getByLabel("First day").fill("2026-12-14");
   await page.getByLabel("Last day").fill("2026-12-16");
   await page.getByLabel("Details", { exact: true }).fill("Cover is arranged.");
-  await page.getByRole("button", { name: "Submit", exact: true }).click();
+  await page.getByRole("button", { name: "Send request", exact: true }).click();
   await page.getByRole("button", { name: "View stuck requests" }).click();
   await expect(page.getByLabel("Show requests")).toHaveValue("stuck");
   await page.getByRole("button", { name: "Open Site cover leave" }).click();
@@ -635,6 +636,7 @@ test("document centre creates, submits, releases and revises a draft", async ({
 }) => {
   await loginAs(page);
   await page.getByRole("button", { name: "Documents", exact: true }).click();
+  await page.locator(".document-create > summary").click();
   await page.getByLabel("Title", { exact: true }).fill("Field inspection report");
   await page.getByLabel("Project", { exact: true }).fill("P014");
   await page.getByRole("button", { name: "Create draft", exact: true }).click();
@@ -698,12 +700,11 @@ test("settings preferences customize the finance dashboard and stay profile-scop
   await expect(page.getByLabel("Upload profile photo")).toBeDisabled();
   await expect(page.getByText(/disabled in the synthetic preview/)).toBeVisible();
   await page.setViewportSize({ width: 375, height: 812 });
-  await expect(page.locator(".settings-mobile-header")).toBeVisible();
-  await expect(page.locator(".settings-mobile-header h2")).toHaveText("Settings");
-  await expect(page.locator(".settings-mobile-profile")).toBeVisible();
-  await expect(page.locator(".mobile-nav").getByRole("button", { name: "Profile" })).toHaveAttribute("aria-current", "page");
-  await expect(page.locator(".topbar")).toBeHidden();
-  await page.getByRole("navigation", { name: "Settings shortcuts" }).getByRole("link", { name: /Finance visuals/ }).click();
+  await expect(page.getByRole("heading", { name: "Settings", exact: true })).toBeVisible();
+  await expect(page.locator(".settings-identity")).toBeVisible();
+  await expect(page.locator(".mobile-nav").getByRole("button", { name: "Settings" })).toHaveAttribute("aria-current", "page");
+  await expect(page.locator(".topbar")).toBeVisible();
+  await page.getByRole("navigation", { name: "Settings sections" }).getByRole("link", { name: /Finance visuals/ }).click();
 
   const styles = page.locator(".settings-choice-group").nth(1);
   const lineChoice = styles.getByRole("button", { name: /Line/ });
@@ -711,12 +712,14 @@ test("settings preferences customize the finance dashboard and stay profile-scop
   await expect(lineChoice).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("status")).toContainText("saved for this profile");
 
-  await page.getByRole("button", { name: "Finance", exact: true }).click();
+  await page.getByRole("button", { name: "Find", exact: true }).click();
+  await page.getByLabel("Find a page or action").fill("Finance");
+  await page.getByRole("dialog").getByRole("button", { name: "Finance Go to", exact: true }).click();
   await expect(page.getByRole("img", { name: /displayed as a line chart/ })).toBeVisible();
   await page.getByRole("button", { name: "Records", exact: true }).click();
   await page.getByLabel("Title", { exact: true }).fill("Dashboard expense");
   await page.getByLabel(/Lines — CSV/).fill("Travel,1,125000");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("button", { name: "Save changes", exact: true }).click();
   await expect(page.getByRole("row").filter({ hasText: "Dashboard expense" })).toBeVisible();
   await page.getByRole("button", { name: "Overview", exact: true }).click();
   await expect(page.getByText("1 records in this view", { exact: true })).toBeVisible();

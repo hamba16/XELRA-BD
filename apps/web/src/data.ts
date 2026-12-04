@@ -241,7 +241,7 @@ export function liveFileDelivery(profileId: string) {
   if (!origin || !supabase) throw Error('Private file delivery is not configured. Your saved files remain on this device.');
   return createFileDelivery({ origin, rpc: (name, args) => liveProfileRpc(profileId, name, args), token: () => profileToken(profileId) });
 }
-export async function downloadFile(id: string, kind: 'document' | 'field' = 'document', filename = 'xelra-document') {
+export async function readPrivateFile(id: string, kind: 'document' | 'field' = 'document', signal?: AbortSignal): Promise<Blob> {
   const origin = import.meta.env.VITE_FILES_ORIGIN;
   if (!origin || !supabase)
     throw Error("Document delivery has not been configured.");
@@ -249,12 +249,16 @@ export async function downloadFile(id: string, kind: 'document' | 'field' = 'doc
   const response = await fetch(`${origin}/files/${kind === 'field' ? 'field/' : ''}${encodeURIComponent(id)}`, {
     headers: { Authorization: `Bearer ${token}` },
     cache: "no-store",
+    signal,
   });
   if (!response.ok)
     throw Error(
       "This file could not be downloaded. Your access may have changed.",
     );
-  const href = URL.createObjectURL(await response.blob());
+  return response.blob();
+}
+export async function downloadFile(id: string, kind: 'document' | 'field' = 'document', filename = 'xelra-document') {
+  const href = URL.createObjectURL(await readPrivateFile(id, kind));
   const a = document.createElement("a");
   a.href = href;
   a.download = filename;

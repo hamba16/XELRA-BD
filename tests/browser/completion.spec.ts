@@ -30,15 +30,15 @@ test("helpdesk discussion and lifecycle preserve drafts and work at a narrow vie
 test("checklist templates produce completable runs and registers keep lifecycle edits", async ({ page }) => {
   await login(page); await page.getByRole("button", { name: "Helpdesk", exact: true }).click(); await page.getByRole("button", { name: "Checklists", exact: true }).click();
   await page.getByLabel("Title", { exact: true }).fill("Induction tasks"); await page.getByLabel("Tasks — one per line").fill("Confirm contact\nRecord equipment");
-  await page.locator("form").filter({ has: page.getByRole("heading", { name: "Create checklist template" }) }).getByRole("button", { name: "Save", exact: true }).click();
+  await page.locator("form").filter({ has: page.getByRole("heading", { name: "Create checklist template" }) }).getByRole("button", { name: "Save changes", exact: true }).click();
   const start = page.locator("form").filter({ has: page.getByRole("heading", { name: "Start checklist run" }) });
-  await start.getByLabel("Person, project or asset reference").fill("Synthetic staff"); await start.getByRole("button", { name: "Save", exact: true }).click();
+  await start.getByLabel("Person, project or asset reference").fill("Synthetic staff"); await start.getByRole("button", { name: "Save changes", exact: true }).click();
   await page.getByRole("button", { name: "Complete task", exact: true }).first().click(); await page.getByRole("button", { name: "Complete task", exact: true }).click();
   await page.getByRole("button", { name: "Complete checklist", exact: true }).click(); await expect(page.getByText(/completed · Due/)).toBeVisible();
   await page.getByRole("button", { name: "Registers", exact: true }).click();
-  await page.getByLabel("Title", { exact: true }).fill("Survey kit"); await page.getByLabel("Description", { exact: true }).fill("Synthetic instrument"); await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByLabel("Title", { exact: true }).fill("Survey kit"); await page.getByLabel("Description", { exact: true }).fill("Synthetic instrument"); await page.getByRole("button", { name: "Save changes", exact: true }).click();
   await page.getByRole("button", { name: "Survey kit", exact: true }).click();
-  const edit = page.locator("form").filter({ has: page.getByRole("heading", { name: "Update record" }) }); await edit.getByLabel("Record status").selectOption("inactive"); await edit.getByRole("button", { name: "Save", exact: true }).click();
+  const edit = page.locator("form").filter({ has: page.getByRole("heading", { name: "Update record" }) }); await edit.getByLabel("Record status").selectOption("inactive"); await edit.getByRole("button", { name: "Save changes", exact: true }).click();
   await expect(page.getByRole("row").filter({ hasText: "Survey kit" })).toContainText("inactive");
 });
 test("reconciliation reviews a many-to-one group and exports its history", async ({ page }) => {

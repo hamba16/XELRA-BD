@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 const capture = process.env.XELRA_UI_CAPTURE;
-const routes = ["inbox", "projects", "engineering", "assets", "people", "documents", "finance", "help", "capture", "settings", "admin", "missing-page", "__style"];
+const routes = ["inbox", "projects", "engineering", "assets", "people", "documents", "finance", "help", "capture", "settings", "missing-page", "__style"];
 
 async function login(page: Page) {
   await page.goto("/");
@@ -17,6 +17,137 @@ async function navigate(page: Page, route: string) {
   }, route);
   await expect(page.locator("main")).toBeVisible();
   await expect(page.locator('main').getByText(/^Loading/)).toHaveCount(0);
+  await page.evaluate(() => document.fonts.ready);
+  if (page.viewportSize()!.width > 900) {
+    await expect.poll(() => page.evaluate(() => Math.abs(document.querySelector('.workspace')!.getBoundingClientRect().left - document.querySelector('.rail')!.getBoundingClientRect().right))).toBeLessThan(1);
+  }
+}
+
+test("shell keeps content beside the rail and the lens highlight inside its control", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await login(page);
+  await expect.poll(async () => page.evaluate(() => {
+    const rail = document.querySelector('.rail')!.getBoundingClientRect();
+    const work = document.querySelector('.workspace')!.getBoundingClientRect();
+    return { rail: rail.right, work: work.left, css: getComputedStyle(document.querySelector('.workspace')!).marginLeft };
+  })).toEqual({ rail: 248, work: 248, css: "248px" });
+  const lens = page.getByRole("radiogroup", { name: /Division/ });
+  const thumb = page.locator('.lq-thumb');
+  const box = await lens.boundingBox(), highlight = await thumb.boundingBox();
+  expect(highlight!.x).toBeGreaterThanOrEqual(box!.x);
+  expect(highlight!.y).toBeGreaterThanOrEqual(box!.y);
+  expect(highlight!.y + highlight!.height).toBeLessThanOrEqual(box!.y + box!.height);
+});
+
+test("shared states distinguish loading, failure, empty and saved; forms retain failed input", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(async () => {
+    const source = await (await fetch('/src/main.tsx')).text();
+    const reactPath = source.match(/from\s+["']([^"']*\/react\.js[^"']*)["']/)?.[1];
+    const domPath = source.match(/from\s+["']([^"']*\/react-dom_client\.js[^"']*)["']/)?.[1];
+    if (!reactPath || !domPath) throw Error('Vite React entry points were not found.');
+    const reactModule = await import(reactPath), domModule = await import(domPath);
+    const React = reactModule.default || reactModule, { createRoot } = domModule.default || domModule;
+    const { RpcForm, Records, LoadState } = await import('/src/workflow-ui.tsx');
+    const host = document.createElement('main'); host.id = 'ui-state-test'; host.className = 'app-canvas'; document.body.append(host);
+    document.querySelector<HTMLElement>('#root')!.hidden = true;
+    let fail = true;
+    const backend = { rpc: async () => {
+      host.dataset.calls = String(Number(host.dataset.calls || 0) + 1);
+      await new Promise(resolve => setTimeout(resolve, 300));
+      if (fail) { fail = false; throw Error('Connection lost. Your draft is kept. Try again.'); }
+    } };
+    function Harness() {
+      const [state, setState] = React.useState({ loading: true, error: '' });
+      return React.createElement('div', { className: 'workflow-stack' },
+        React.createElement('h1', {}, 'Shared states'),
+        React.createElement('button', { onClick: () => setState({ loading: false, error: 'Records could not be loaded.' }) }, 'Fail record load'),
+        React.createElement(LoadState, { ...state, reload: () => setState({ loading: false, error: '' }) }),
+        React.createElement(Records, { state, rows: [], columns: [['title', 'Title']] }),
+        React.createElement(RpcForm, { backend, profile: { id: 'ui-fixture' }, name: 'save_fixture', title: 'Test form', fields: [{ name: 'title', label: 'Record title', required: true }], onSaved: () => { host.dataset.saved = 'true'; } }),
+      );
+    }
+    createRoot(host).render(React.createElement(Harness));
+  });
+  const host = page.locator('#ui-state-test');
+  await expect(host.getByText('Loading records…')).toBeVisible();
+  await expect(host.getByText('No records in this view.')).toHaveCount(0);
+  await host.getByRole('button', { name: 'Fail record load' }).click();
+  await expect(host.getByRole('alert')).toHaveText('Records could not be loaded.');
+  await expect(host.getByText('No records in this view.')).toHaveCount(0);
+  await host.getByRole('button', { name: 'Try again' }).click();
+  await expect(host.getByText('No records in this view.')).toBeVisible();
+  const save = host.getByRole('button', { name: 'Save changes' });
+  await save.click();
+  await expect(host.locator('[aria-invalid="true"]')).toHaveCount(1);
+  await expect(host.locator('.field-error')).toBeVisible();
+  const field = host.getByLabel('Record title', { exact: true });
+  await field.fill('A retained draft');
+  await save.click();
+  await expect(host.getByRole('button', { name: 'Saving…' })).toBeDisabled();
+  await expect(host.getByRole('alert')).toContainText('Your draft is kept');
+  await expect(field).toHaveValue('A retained draft');
+  await save.click();
+  await expect(host.getByText('Changes saved.', { exact: true })).toBeVisible();
+  await expect(host).toHaveAttribute('data-calls', '2');
+  await expect(field).toHaveValue('');
+  expect(await page.evaluate(() => sessionStorage.getItem('xelra-form:ui-fixture:save_fixture:'))).toBeNull();
+  await field.fill('Next draft');
+  await expect(host.getByText('Draft saved in this tab')).toBeVisible();
+});
+
+test("dark workspace pages and nested workflows retain contrast and mobile reflow", async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 360, height: 960 });
+  await login(page);
+  await page.getByRole('button', { name: 'Use dark theme' }).click();
+  for (const route of routes.filter(route => route !== '__style')) {
+    await navigate(page, route);
+    const result = await new AxeBuilder({ page }).analyze();
+    expect(result.violations.filter(v => ['serious', 'critical'].includes(v.impact || '')), route).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), route).toBe(true);
+    if (capture) await page.screenshot({ path: `docs/ui-upscale/${capture}/${route}-dark-360.png`, fullPage: true, animations: 'disabled' });
+  }
+  await navigate(page, 'projects');
+  await page.locator('.workflow-disclosure > summary').click();
+  await expect(page.getByRole('form', { name: 'Project administration' })).toBeVisible();
+  await page.getByLabel('Title', { exact: true }).first().fill('Kept project edit');
+  await page.locator('.workflow-disclosure > summary').click();
+  await page.locator('.workflow-disclosure > summary').click();
+  await expect(page.getByLabel('Title', { exact: true }).first()).toHaveValue('Kept project edit');
+  await page.getByRole('button', { name: 'Milestones', exact: true }).click();
+  await page.getByRole('button', { name: 'Activity', exact: true }).click();
+  await navigate(page, 'people');
+  await page.locator('.workflow-disclosure > summary').click();
+  await expect(page.getByRole('form', { name: 'Add effective-dated contract' })).toBeVisible();
+  await navigate(page, 'help');
+  await page.getByRole('button', { name: 'Registers', exact: true }).click();
+  const register = page.getByLabel('Register', { exact: true });
+  const values = await register.locator('option').evaluateAll(options => options.map(option => (option as HTMLOptionElement).value));
+  for (const value of values) {
+    await register.selectOption(value);
+    await expect(page.getByRole('form', { name: `Add ${value} record` })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), value).toBe(true);
+  }
+});
+
+for (const principal of ['it_admin', 'client', 'contractor', 'auditor'] as const) {
+  test(`${principal} home uses the shared system with its existing role boundaries`, async ({ page }) => {
+    // Replace only the development profile module in this browser. No provider or auth request.
+    await page.route('**/src/dev/profiles.ts*', route => route.fulfill({
+      contentType: 'application/javascript',
+      body: `export function loadDevProfiles() { return ${JSON.stringify([{ id: `ui-${principal}`, name: `Sample ${principal}`, principal, divisions: ['ENG'], permissions: principal === 'it_admin' ? ['ops.read'] : ['projects.read', 'documents.read'] }])}; }`,
+    }));
+    await page.setViewportSize({ width: 360, height: 960 });
+    await login(page);
+    await expect(page.locator('main').getByText(/^Loading|^Checking/)).toHaveCount(0);
+    await expect(page.locator('.page-heading h1')).toHaveText(principal === 'it_admin' ? 'Administration' : 'Projects');
+    await expect(page.getByRole('button', { name: 'Create project', exact: true })).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    const result = await new AxeBuilder({ page }).analyze();
+    expect(result.violations.filter(v => ['serious', 'critical'].includes(v.impact || ''))).toEqual([]);
+    if (capture) await page.screenshot({ path: `docs/ui-upscale/${capture}/${principal}-360.png`, fullPage: true, animations: 'disabled' });
+  });
 }
 
 for (const width of [360, 768, 1440]) {
@@ -24,14 +155,14 @@ for (const width of [360, 768, 1440]) {
     test.setTimeout(180_000);
     await page.setViewportSize({ width, height: 960 });
     await page.goto("/");
-    if (capture) await page.screenshot({ path: `docs/ui-upscale/${capture}/signin-${width}.png` });
+    if (capture) await page.screenshot({ path: `docs/ui-upscale/${capture}/signin-${width}.png`, animations: 'disabled' });
     await login(page);
     for (const route of routes) {
       await navigate(page, route);
-      if (capture) await page.screenshot({ path: `docs/ui-upscale/${capture}/${route}-${width}.png`, fullPage: true });
+      if (capture) await page.screenshot({ path: `docs/ui-upscale/${capture}/${route}-${width}.png`, fullPage: true, animations: 'disabled' });
       if (capture !== "before") {
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), route).toBe(true);
-        const result = await new AxeBuilder({ page }).disableRules(["color-contrast"]).analyze();
+        const result = await new AxeBuilder({ page }).analyze();
         expect(result.violations.filter(v => ["serious", "critical"].includes(v.impact || "")), route).toEqual([]);
       }
     }
@@ -43,7 +174,7 @@ for (const width of [360, 768, 1440]) {
       for (const tab of tabs) {
         await page.getByRole("group", { name: group }).getByRole("button", { name: tab, exact: true }).click();
         await expect(page.locator('main').getByText(/^Loading/)).toHaveCount(0);
-        if (capture) await page.screenshot({ path: `docs/ui-upscale/${capture}/${route}-${tab.toLowerCase()}-${width}.png`, fullPage: true });
+        if (capture) await page.screenshot({ path: `docs/ui-upscale/${capture}/${route}-${tab.toLowerCase()}-${width}.png`, fullPage: true, animations: 'disabled' });
         if (capture !== "before") expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${route}/${tab}`).toBe(true);
       }
     }

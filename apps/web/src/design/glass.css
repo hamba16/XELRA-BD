@@ -36,7 +36,7 @@
   border-color: var(--hair);
   box-shadow: 0 1px 0 var(--hair);
 }
-.lg .lg { background: var(--surface-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
+[data-glass] .lg .lg, [data-glass] .lg .lg[data-refract] { background: var(--surface-solid); -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 
 [data-glass="frosted"] .lg::before,
 [data-glass="refract"] .lg::before {
@@ -81,24 +81,26 @@
   background: linear-gradient(var(--canvas), transparent);
   pointer-events: none;
 }
-.chrome-top::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: var(--section); border-radius: var(--radius-chrome) var(--radius-chrome) 0 0; }
+.chrome-top .spine { position: absolute; inset: 0 22px auto; height: 3px; background: var(--section); border-radius: 0 0 3px 3px; pointer-events: none; }
+.chrome-top { --lg-pad: 12px; padding: var(--lg-pad); }
 .matte { background: var(--surface); border: 1px solid var(--hair); border-radius: var(--radius-card); }
 .btn { border-radius: var(--radius-ctl); min-height: 44px; padding: 0 16px; font: 500 15px/1 var(--font-ui); transition: scale var(--t-fast) var(--ease-snap), background-color var(--t-fast) ease; }
 .btn:active { scale: 0.98; }
-.btn-primary { background: var(--section); color: var(--section-on); border: 0; }
+.btn-primary { background: var(--section); color: var(--section-on); border: 1px solid transparent; }
+html[data-theme="dark"] .btn-primary { border-color: var(--section-text); }
 .btn-ghost { background: transparent; color: var(--text); border: 1px solid var(--hair); }
 :focus-visible { outline: 2px solid var(--section-text); outline-offset: 2px; }
 
-.lq-seg { display: inline-flex; max-width: 100%; padding: 4px; border-radius: 999px; }
+.lq-seg { position: relative; isolation: isolate; display: inline-flex; max-width: 100%; padding: 4px; border-radius: 999px; }
 .lq-opt {
   position: relative;
   z-index: 1;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 16px;
   border: 0;
   background: none;
   color: var(--text-2);
-  font: 500 14px/1 var(--font-ui);
+  font: 500 var(--t-14)/1.4 var(--font-ui);
   border-radius: 999px;
   transition: color var(--t-fast) ease;
   cursor: pointer;

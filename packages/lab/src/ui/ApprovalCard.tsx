@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { DecisionToast, useUndoDecision } from './UndoDecision';
 
 export interface Approval {
   id: string; kind: 'expense' | 'leave' | 'requisition' | 'booking' | 'site-visit';
@@ -25,12 +26,16 @@ export function ApprovalCard({ a, onDecide }: { a: Approval; onDecide: (id: stri
   const [busy, setBusy] = useState<null | 'approve' | 'reject'>(null);
   const [reason, setReason] = useState('');
   const [rejecting, setRejecting] = useState(false);
-  async function go(approve: boolean) {
-    setBusy(approve ? 'approve' : 'reject');
-    try { await onDecide(a.id, approve, approve ? undefined : reason); } finally { setBusy(null); }
+  const decision = useUndoDecision();
+  function go(approve: boolean) {
+    if (decision.pending || busy) return;
+    decision.schedule(approve ? 'Approval' : 'Send back', async () => {
+      setBusy(approve ? 'approve' : 'reject');
+      try { await onDecide(a.id, approve, approve ? undefined : reason); } finally { setBusy(null); }
+    });
   }
   return (
-    <article aria-labelledby={`t-${a.id}`} style={{ background: 'var(--surface)', border: '1px solid var(--hairline)', borderRadius: 'var(--corner-d)', padding: 20, display: 'grid', gap: 12 }}>
+    <><div className="row-collapse" data-open={!decision.pending}><div><article aria-labelledby={`t-${a.id}`} style={{ background: 'var(--surface)', border: '1px solid var(--hairline)', borderRadius: 'var(--corner-d)', padding: 20, display: 'grid', gap: 12 }}>
       <header style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
         <StepRing done={a.step - 1} total={a.steps} />
         <div style={{ flex: 1 }}>
@@ -58,6 +63,6 @@ export function ApprovalCard({ a, onDecide }: { a: Approval; onDecide: (id: stri
           <span style={{ marginLeft: 'auto', fontSize: 'var(--t-12)', color: 'var(--text-muted)' }}>Waiting on {a.waitingOn} · {a.submittedAt}</span>
         </div>
       )}
-    </article>
+    </article></div></div><DecisionToast decision={decision} /></>
   );
 }

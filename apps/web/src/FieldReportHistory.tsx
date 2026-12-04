@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { downloadFile, type Backend, type Profile } from './data';
 import { LoadState, useRpc } from './workflow-ui';
 import { LocalFileStore, downloadLocal } from './local-files';
+import { EmptyState } from './design/EmptyState';
 interface Report {
   id: string; project: string; captured_at: string; note: string;
   photos: { id: string; name: string; size: number; sha256: string }[];
@@ -13,7 +14,7 @@ export default function FieldReportHistory({ backend, profile, preview }: { back
     <h2>Synced field reports</h2><LoadState {...list} />
     {error && <p role="alert" className="error">{error}</p>}
     <button onClick={list.reload}>Refresh synced reports</button>
-    {!list.loading && !list.error && !list.data?.items.length && <p>No synced reports in this view. Saved reports appear here after Sync now confirms delivery.</p>}
+    {!list.loading && !list.error && !list.data?.items.length && <EmptyState title="No synced field reports" body="Reports appear here after Sync now confirms their delivery." action={{ label: 'Review site note', onClick: () => { const field = document.querySelector<HTMLTextAreaElement>('textarea[name="note"]'); field?.scrollIntoView({ block: 'center' }); field?.focus(); } }} />}
     {list.data?.items.map(report => <article key={report.id} className="form-panel">
       <h3>{report.project} · {new Date(report.captured_at).toLocaleString('en-GB')}</h3>
       <p>{report.note}</p><div className="actions">{report.photos.map(photo => <button key={photo.id} onClick={async () => {

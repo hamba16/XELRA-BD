@@ -1,0 +1,23 @@
+.reader-dialog { width: min(1280px, calc(100vw - 24px)); max-width: none; height: calc(100dvh - 24px); max-height: none; padding: 0; border: 1px solid var(--hairline); border-radius: 12px; background: var(--paper); color: var(--text); }
+.reader-dialog::backdrop { background: rgb(11 12 13 / .28); }
+.archetype-reader { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.viewer-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin: 12px; padding: 12px; border-radius: 22px; }
+.viewer-toolbar > div { flex: 1 1 240px; min-width: 0; display: grid; gap: 4px; }
+.viewer-toolbar strong { overflow-wrap: anywhere; font-size: 17px; }
+.viewer-toolbar small { color: var(--text-3); font-size: 12px; }
+.viewer-toolbar button, .reader-download, .floating-bar button { min-width: 44px; min-height: 44px; border-radius: 10px; }
+.reader-download { display: inline-flex; align-items: center; justify-content: center; padding: 8px 16px; border: 1px solid var(--control-border); color: var(--text); background: var(--surface); }
+.reader-layout { min-height: 0; display: flex; gap: 16px; padding: 0 16px 80px; }
+.reader-thumbnails { flex: 0 0 100px; overflow: auto; }
+.reader-thumbnails button { width: 100%; display: grid; gap: 8px; padding: 8px; background: var(--surface); border-radius: 0; }
+.reader-thumbnails img { width: 100%; height: auto; }
+.reader-thumbnails span { min-height: 80px; display: grid; place-items: center; }
+.reader-table { min-width: 0; flex: 1; padding: 24px; overflow: auto; background: color-mix(in srgb, var(--text) 5%, var(--paper)); }
+.reader-paper { display: block; width: 100%; min-height: 160px; margin: 0 auto; background: var(--surface); border: 0; box-shadow: 0 6px 24px color-mix(in srgb, var(--brand-ink) 14%, transparent); }
+.reader-pdf { height: 100%; min-height: 400px; }
+.reader-fallback { padding: 32px; max-width: 680px; }
+.floating-bar { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 22px; }
+.floating-bar label { display: flex; align-items: center; gap: 8px; }
+.floating-bar input { width: 64px; }
+.reader-notice { position: absolute; bottom: 4px; left: 16px; font-size: 14px; }
+@media(max-width:600px) { .viewer-toolbar { margin: 8px; padding: 8px; gap: 8px; border-radius: 18px; } .reader-layout { padding: 0 8px 90px; gap: 8px; } .reader-thumbnails { flex-basis: 56px; } .reader-table { padding: 8px; } .viewer-toolbar > div { flex-basis: 100%; } .viewer-toolbar button, .reader-download { font-size: 14px; padding-inline: 10px; } .floating-bar { gap: 8px; padding: 8px; border-radius: 18px; } }

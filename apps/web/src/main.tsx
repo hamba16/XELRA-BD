@@ -11,7 +11,10 @@ import {
   ApprovalCard,
   type Approval,
 } from "../../../packages/lab/src/ui/ApprovalCard";
-import { rank, type Command } from "../../../packages/lab/src/ui/commands";
+import { CommandPalette, type PaletteCommand } from "./design/CommandPalette";
+import { LensMark } from "./design/LensMark";
+import { EmptyState } from './design/EmptyState';
+import "./design/shell-motion.css";
 import { Outbox } from "../../../packages/lab/src/lib/offline-queue";
 import { BrowserStore } from "./queue";
 import {
@@ -32,9 +35,10 @@ import "./design/tokens.css";
 import "./design/glass.css";
 import "./design/matte.css";
 import "./design/workspace-theme.css";
+import "./design/data-craft.css";
 import { GlassProvider } from "./design/GlassProvider";
 import { SectionScope } from "./design/SectionScope";
-import { bindPointerLight, morphFrom } from "./design/motion";
+import { morphFrom, navigateWithTransition } from "./design/motion";
 import { LiquidSegmented } from "./design/LiquidSegmented";
 import { useRefraction } from "./design/refraction";
 import {
@@ -42,6 +46,7 @@ import {
   SidebarDrafting,
   WorkspaceIcon,
 } from "./WorkspaceMotifs";
+import { Home, Collection, Workspace, Flow } from "./archetypes";
 import { RequestWorkspace, ApprovalHealth } from "./RequestWorkspace";
 import { sendFieldJob } from "./field-attachments";
 import { LocalFileStore, compressPhoto, fileDigest, type StoredFile } from "./local-files";
@@ -88,6 +93,8 @@ function App() {
     [message, setMessage] = useState(""),
     [theme, setTheme] = useState<"light" | "dark">("light");
   const [financeChartStyle, setFinanceChartStyle] = useState<WorkspacePreferences["financeChartStyle"]>("columns");
+  const [recentCommands, setRecentCommands] = useState<string[]>([]);
+  useEffect(() => { setRecentCommands([]); }, [data?.profile.id]);
   const [avatarUrl, setAvatarUrl] = useState("");
   const [avatarStatus, setAvatarStatus] = useState("");
   const [settingsStatus, setSettingsStatus] = useState("");
@@ -294,10 +301,12 @@ function App() {
     };
   }, [backend]);
   function nav(next: string) {
-    setPage(next);
-    setForm("");
-    setPalette(false);
-    history.pushState({}, "", `/${next}`);
+    navigateWithTransition(() => {
+      setPage(next.split("?")[0]);
+      setForm("");
+      setPalette(false);
+      history.pushState({}, "", `/${next}`);
+    });
   }
   function savePreferences(preferences: WorkspacePreferences) {
     if (!data) return;
@@ -331,12 +340,14 @@ function App() {
       (id === "projects" && Boolean(data?.projects.length)) ||
       (id === "documents" && Boolean(data?.documents.length))),
   );
-  const commands: Command[] = navItems.map(([id, name]) => ({
+  const commands: PaletteCommand[] = navItems.map(([id, name]) => ({
     id,
     label: name,
     group: "Go to",
     run: () => nav(id),
   }));
+  for (const document of data?.documents || []) commands.push({ id: `document:${document.id}`, label: `${document.doc_no} ${document.title}`, group: "Documents", run: () => nav(`documents?document=${encodeURIComponent(document.id)}`) });
+  if (can("hr.manage")) for (const person of data?.people || []) commands.push({ id: `person:${person.id}`, label: person.full_name, group: "People", run: () => nav(`people?person=${encodeURIComponent(person.id)}`) });
   if (data?.profile.principal === "staff")
     for (const kind of ["leave", "expense", "requisition"])
       commands.push({
@@ -367,10 +378,10 @@ function App() {
   useEffect(() => {
     if (palette) {
       const panel = dialog.current;
-      panel?.showModal();
       const trigger = document.activeElement instanceof HTMLElement
         ? document.activeElement
         : null;
+      panel?.showModal();
       if (panel && trigger) morphFrom(trigger, panel);
     } else {
       dialog.current?.close();
@@ -587,6 +598,7 @@ function App() {
         admin: "Administration",
       } as Record<string, string>
     )[page] || "Page not found";
+  const PageLayout = ["inbox", "engineering", "assets"].includes(page) ? Home : page === "projects" ? Workspace : ["settings", "capture"].includes(page) ? Flow : Collection;
   const dashboardActions: {
     label: string;
     description: string;
@@ -598,25 +610,25 @@ function App() {
       {
         label: "New field report",
         description: "Capture a note from the field",
-        icon: "▧",
+        icon: "capture",
         run: () => nav("capture"),
       },
       {
         label: "Request leave",
         description: "Record time away from work",
-        icon: "◷",
+        icon: "clock",
         run: () => setForm("leave"),
       },
       {
         label: "Claim expense",
         description: "Submit an expense for review",
-        icon: "▤",
+        icon: "documents",
         run: () => setForm("expense"),
       },
       {
         label: "Raise requisition",
         description: "Request a purchase",
-        icon: "＋",
+        icon: "add",
         run: () => setForm("requisition"),
       },
     );
@@ -625,20 +637,20 @@ function App() {
       dashboardActions.push({
         label: "View projects",
         description: "Open your project register",
-        icon: "▦",
+        icon: "projects",
         run: () => nav("projects"),
       });
     if (documents.length)
       dashboardActions.push({
         label: "Open documents",
         description: "Browse released documents",
-        icon: "▤",
+        icon: "documents",
         run: () => nav("documents"),
       });
     dashboardActions.push({
       label: "Ask IT for help",
       description: "Open the helpdesk",
-      icon: "?",
+      icon: "help",
       run: () => nav("help"),
     });
   }
@@ -734,7 +746,7 @@ function App() {
       <a className="skip" href="#main">
         Skip to content
       </a>
-      <aside className="rail lg">
+      <aside className="rail">
         <SidebarDrafting />
         <div className="rail-brand-row">
           <button className="brand-link" onClick={() => nav("inbox")}>
@@ -839,6 +851,8 @@ function App() {
       </aside>
       <div className="workspace">
         <header ref={topbarRef} className="topbar lg chrome-top">
+          <span className="spine" aria-hidden="true" />
+          <LensMark lens={lens} canSee={canSee} />
           {data.profile.principal === "staff" || data.profile.principal === "it_admin" ? (
             (canSee.eng && canSee.amg) ? (
               <LiquidSegmented
@@ -879,7 +893,33 @@ function App() {
             </button>
           </div>
         </header>
-        <main
+        <PageLayout
+          heading={<div className={`page-heading${page === "inbox" ? " dashboard-hero" : ""}`}>
+            <div className="page-heading-copy">
+              <p className="eyebrow">
+                {lens === "combined"
+                  ? "Dreniak workspace"
+                  : lens === "eng"
+                    ? "Engineering"
+                    : "Asset Management"}
+              </p>
+              <h1>{title}</h1>
+              <p className="muted">
+                {page === "inbox"
+                  ? "Decisions, people and progress. Start with what needs you."
+                  : page === "capture"
+                    ? "Record the work where it happens. Send it when you have signal."
+                    : page === "settings"
+                      ? "Make your workspace feel right for the way you work."
+                      : ({ projects: "Track delivery, milestones and the people responsible.", engineering: "Engineering projects and documents in your division.", assets: "Asset projects and documents in your division.", people: "Contracts, time and leave for the people in your view.", documents: "Find a document, follow its history or prepare a revision.", finance: "Review financial records and the work awaiting approval.", help: "Get support and keep operational records up to date.", admin: "Review service health and audit evidence." } as Record<string, string>)[page] || "Use the navigation to return to your workspace."}
+              </p>
+            </div>
+            <div className="actions">
+              <button onClick={() => void refresh()} disabled={loading}>
+                Refresh
+              </button>
+            </div>
+          </div>}
           id="main"
           className={page === "inbox" ? "dashboard-page" : undefined}
           tabIndex={-1}
@@ -893,32 +933,6 @@ function App() {
               />
             </div>
           )}
-          <div className={`page-heading${page === "inbox" ? " dashboard-hero" : ""}`}>
-            <div className="page-heading-copy">
-              <p className="eyebrow">
-                {lens === "combined"
-                  ? "DRENIAK WORKSPACE"
-                  : lens === "eng"
-                    ? "ENGINEERING"
-                    : "ASSET MANAGEMENT"}
-              </p>
-              <h1>{title}</h1>
-              <p className="muted">
-                {page === "inbox"
-                  ? "Decisions, people and progress. Start with what needs you."
-                  : page === "capture"
-                    ? "Record the work where it happens. Send it when you have signal."
-                    : page === "settings"
-                      ? "Make your workspace feel right for the way you work."
-                      : "A shared view of the work you can access."}
-              </p>
-            </div>
-            <div className="actions">
-              <button onClick={() => void refresh()} disabled={loading}>
-                Refresh
-              </button>
-            </div>
-          </div>
           {preview && (
             <p className="preview-strip">
               Sample walkthrough · synthetic records · changes last for this
@@ -1057,7 +1071,7 @@ function App() {
                 )}
                 <div className="actions">
                   <button className="primary" disabled={loading}>
-                    Submit
+                    {loading ? "Sending…" : form === "register" ? "Add entry" : form === "helpdesk" ? "Send ticket" : "Send request"}
                   </button>
                   <button type="button" onClick={() => setForm("")}>
                     Close draft
@@ -1068,11 +1082,11 @@ function App() {
           )}
           {page === "inbox" && (
             <>
-              <Suspense fallback={<p>Loading notifications…</p>}><NotificationHistory backend={backend} /></Suspense>
-              <Suspense fallback={<p>Loading overview…</p>}><OperationalOverview backend={backend} /></Suspense>
+              <Suspense fallback={<p role="status" className="loading-state">Loading notifications…</p>}><NotificationHistory backend={backend} /></Suspense>
+              <Suspense fallback={<p role="status" className="loading-state">Loading overview…</p>}><OperationalOverview backend={backend} /></Suspense>
               <section className="summary">
                 <div className="summary-card">
-                  <span className="summary-icon" aria-hidden="true">▦</span>
+                  <span className="summary-icon" aria-hidden="true"><WorkspaceIcon name="projects" /></span>
                   <div>
                     <p>Projects in view</p>
                     <strong>{projects.length}</strong>
@@ -1080,7 +1094,7 @@ function App() {
                   </div>
                 </div>
                 <div className="summary-card">
-                  <span className="summary-icon" aria-hidden="true">◷</span>
+                  <span className="summary-icon" aria-hidden="true"><WorkspaceIcon name="clock" /></span>
                   <div>
                     <p>Waiting on you</p>
                     <strong>{pending.length}</strong>
@@ -1088,7 +1102,7 @@ function App() {
                   </div>
                 </div>
                 <div className="summary-card">
-                  <span className="summary-icon" aria-hidden="true">□</span>
+                  <span className="summary-icon" aria-hidden="true"><WorkspaceIcon name="documents" /></span>
                   <div>
                     <p>Your open requests</p>
                     <strong>
@@ -1104,7 +1118,7 @@ function App() {
                   </div>
                 </div>
                 <div className="summary-card">
-                  <span className="summary-icon" aria-hidden="true">↥</span>
+                  <span className="summary-icon" aria-hidden="true"><WorkspaceIcon name="sync" /></span>
                   <div>
                     <p>Field queue</p>
                     <strong>{queueCount}</strong>
@@ -1127,7 +1141,7 @@ function App() {
                         onClick={action.run}
                       >
                         <span className="quick-action-icon" aria-hidden="true">
-                          {action.icon}
+                          <WorkspaceIcon name={action.icon} />
                         </span>
                         <span>
                           <strong>{action.label}</strong>
@@ -1176,6 +1190,7 @@ function App() {
                           await refresh();
                         } catch (e) {
                           setError((e as Error).message);
+                          throw e;
                         }
                       }}
                     />
@@ -1198,7 +1213,7 @@ function App() {
               />
             </>
           )}
-          {page === "projects" && <Suspense fallback={<p>Loading workspace?</p>}><BusinessWorkspace mode="projects" backend={backend} data={data} onChanged={() => void refresh()} /></Suspense>}
+          {page === "projects" && <Suspense fallback={<p role="status" className="loading-state">Loading workspace…</p>}><BusinessWorkspace mode="projects" backend={backend} data={data} onChanged={() => void refresh()} /></Suspense>}
           {page === "engineering" && (
             <DivisionWorkspace
               division="ENG"
@@ -1217,11 +1232,11 @@ function App() {
               onOpenProjects={() => nav("projects")}
             />
           )}
-          {page === "documents" && <Suspense fallback={<p>Loading documents?</p>}><DocumentWorkspace
-            key={`${data.profile.id}-${lens}`} backend={backend} profile={data.profile}
+          {page === "documents" && <Suspense fallback={<p role="status" className="loading-state">Loading documents…</p>}><DocumentWorkspace
+            key={`${data.profile.id}-${lens}:${location.search}`} backend={backend} profile={data.profile}
             division={lens === "combined" ? null : lens === "eng" ? "ENG" : "AMG"}
             preview={preview} onChanged={() => void refresh()} /></Suspense>}
-          {page === "people" && <Suspense fallback={<p>Loading workspace?</p>}><BusinessWorkspace mode="people" backend={backend} data={data} onChanged={() => void refresh()} /></Suspense>}
+          {page === "people" && <Suspense fallback={<p role="status" className="loading-state">Loading workspace…</p>}><BusinessWorkspace key={`${data.profile.id}:${location.search}`} mode="people" backend={backend} data={data} onChanged={() => void refresh()} /></Suspense>}
           {page === "capture" && (
             <section className="form-panel">
               <h2>New site note</h2>
@@ -1244,7 +1259,7 @@ function App() {
                   <label>Site photos (optional, up to six)<input name="photos" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" multiple /></label>
                   <small>Photos stay on this device until private storage and report delivery are both confirmed.</small>
                   <div className="actions">
-                    <button className="primary" disabled={capturing}>{capturing ? "Saving photos and report?" : "Save on this device"}</button>
+                    <button className="primary" disabled={capturing}>{capturing ? "Saving photos and report…" : "Save on this device"}</button>
                     <button
                       type="button"
                       disabled={!queueCount || syncing}
@@ -1266,9 +1281,9 @@ function App() {
               )}
             </section>
           )}
-          {page === "capture" && <Suspense fallback={<p>Loading synced reports?</p>}><FieldReportHistory key={`${data.profile.id}:${queueCount}`} backend={backend} profile={data.profile} preview={preview} /></Suspense>}
-          {page === "finance" && <Suspense fallback={<p>Loading finance workspace…</p>}><FinanceWorkspace backend={backend} data={data} chartStyle={financeChartStyle} /></Suspense>}
-          {page === "settings" && <Suspense fallback={<p>Loading settings…</p>}>
+          {page === "capture" && <Suspense fallback={<p role="status" className="loading-state">Loading synced reports…</p>}><FieldReportHistory key={`${data.profile.id}:${queueCount}`} backend={backend} profile={data.profile} preview={preview} /></Suspense>}
+          {page === "finance" && <Suspense fallback={<p role="status" className="loading-state">Loading finance workspace…</p>}><FinanceWorkspace backend={backend} data={data} chartStyle={financeChartStyle} /></Suspense>}
+          {page === "settings" && <Suspense fallback={<p role="status" className="loading-state">Loading settings…</p>}>
             <SettingsWorkspace
               profile={data.profile}
               preferences={{ theme, financeChartStyle }}
@@ -1278,14 +1293,12 @@ function App() {
               onPreferencesChange={savePreferences}
               onAvatarChange={setAvatarUrl}
               onAvatarStatus={setAvatarStatus}
-              onBack={() => nav("inbox")}
-              onSignOut={() => void signOut()}
             />
             {settingsStatus && <p role="status" className={settingsStatus.includes("could not") || settingsStatus.includes("invalid") ? "notice error" : "muted"}>{settingsStatus}</p>}
           </Suspense>}
           {page === "__style" && import.meta.env.DEV && <DesignStylePage />}
-          {page === "help" && <Suspense fallback={<p>Loading workspace?</p>}><BusinessWorkspace mode="help" backend={backend} data={data} onChanged={() => void refresh()} /></Suspense>}
-          {page === "admin" && can("ops.read") && <><Health backend={backend} /><Suspense fallback={<p>Loading audit verification?</p>}><BusinessWorkspace mode="admin" backend={backend} data={data} onChanged={() => void refresh()} /></Suspense></>}
+          {page === "help" && <Suspense fallback={<p role="status" className="loading-state">Loading workspace…</p>}><BusinessWorkspace mode="help" backend={backend} data={data} onChanged={() => void refresh()} /></Suspense>}
+          {page === "admin" && can("ops.read") && <><Health backend={backend} /><Suspense fallback={<p role="status" className="loading-state">Loading audit verification…</p>}><BusinessWorkspace mode="admin" backend={backend} data={data} onChanged={() => void refresh()} /></Suspense></>}
           {![
             "inbox",
             "__style",
@@ -1309,14 +1322,9 @@ function App() {
           <footer className="app-footer">
             XELRA · Dreniak Limited <span>Pre-production workspace</span>
           </footer>
-        </main>
-        <nav className="mobile-nav lg">
-          {page === "settings" ? <>
-            <button onClick={() => nav("inbox")}><WorkspaceIcon name="inbox" /><span>Home</span></button>
-            <button onClick={() => nav(data.profile.principal === "staff" ? "finance" : "projects")}><WorkspaceIcon name={data.profile.principal === "staff" ? "finance" : "projects"} /><span>{data.profile.principal === "staff" ? "Finance" : "Projects"}</span></button>
-            <button onClick={() => setPalette(true)}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 5 5" /></svg><span>Find</span></button>
-            <button aria-current="page" onClick={() => nav("settings")}><WorkspaceIcon name="settings" /><span>Profile</span></button>
-          </> : <>
+        </PageLayout>
+        <nav className="mobile-nav" aria-label="Mobile workspace">
+
             <button
               aria-current={page === "inbox" ? "page" : undefined}
               onClick={() => nav("inbox")}
@@ -1327,41 +1335,15 @@ function App() {
               aria-current={page === "capture" ? "page" : undefined}
               onClick={() => nav("capture")}
             >
-              Capture
+              Field reports
             </button> : <button onClick={() => nav("projects")}>Projects</button>}
             <button onClick={() => setPalette(true)}>Find</button>
             <button aria-current={page === "settings" ? "page" : undefined} onClick={() => nav("settings")}>Settings</button>
             <button onClick={() => void signOut()}>Sign out</button>
-          </>}
+
         </nav>
       </div>
-      <dialog
-        ref={dialog}
-        onCancel={() => setPalette(false)}
-        onClick={(e) => {
-          if (e.target === dialog.current) setPalette(false);
-        }}
-      >
-        <div className="palette">
-          <div className="actions">
-            <input
-              autoFocus
-              aria-label="Find a page or action"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Find a page or action…"
-            />
-            <button onClick={() => setPalette(false)}>Close</button>
-          </div>
-          {rank(commands, query).map((c) => (
-            <button key={c.id} onClick={() => c.run(nav)}>
-              <span>{c.label}</span>
-              <small>{c.group}</small>
-            </button>
-          ))}
-          {!rank(commands, query).length && <p>No matching actions.</p>}
-        </div>
-      </dialog>
+      <CommandPalette dialog={dialog} commands={[...recentCommands.flatMap(id => { const command = commands.find(item => item.id === id); return command ? [{ ...command, group: "Recent" }] : []; }), ...commands]} query={query} onQuery={setQuery} onClose={() => setPalette(false)} onRun={command => { setRecentCommands(previous => [command.id, ...previous.filter(id => id !== command.id)].slice(0, 4)); command.run(nav); }} />
     </div>
     </SectionScope>
   );
@@ -1375,7 +1357,7 @@ function DesignStylePage() {
   }, [section, glass]);
   return (
     <section className="matte" aria-labelledby="design-system-title">
-      <h1 id="design-system-title">Liquid Corporate style laboratory</h1>
+      <h2 id="design-system-title">Working ledger style reference</h2>
       <p className="muted">Development-only design reference for palette, typography, matte content and glass chrome.</p>
       <div className="actions" aria-label="Style laboratory controls">
         {(["corporate", "engineering", "asset"] as const).map((value) => (
@@ -1470,7 +1452,7 @@ function DivisionWorkspace({
           ) : (
             <Empty title={`No ${label} documents in view.`} text="Open Documents to search or create a draft when your role allows." />
           )}
-          <button className="btn btn-primary" type="button" onClick={onOpenDocuments}>Open Documents</button>
+          <button className="btn" type="button" onClick={onOpenDocuments}>Open Documents</button>
         </section>
       </div>
     </div>
@@ -1497,7 +1479,7 @@ function Health({ backend }: { backend: Backend }) {
       .catch((e) => setError(e.message));
   }, [backend]);
   if (error) return <p role="alert">{error}</p>;
-  if (!health) return <p role="status">Checking operations health?</p>;
+  if (!health) return <p role="status">Checking operations health…</p>;
   return (
     <section className="form-panel">
       <h2>Operations health</h2>
@@ -1526,13 +1508,7 @@ function Health({ backend }: { backend: Backend }) {
   );
 }
 function Empty({ title, text }: { title: string; text: string }) {
-  return (
-    <section className="empty">
-      <span aria-hidden="true">◫</span>
-      <h3>{title}</h3>
-      <p>{text}</p>
-    </section>
-  );
+  return <EmptyState title={title} body={text} />;
 }
 function Status({ value }: { value: string }) {
   const good = ["approved", "active", "on track", "released"].includes(value);

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { DecisionToast, useUndoDecision } from '../../../packages/lab/src/ui/UndoDecision';
 import type {
   ApprovalAttention,
   Backend,
@@ -214,7 +215,12 @@ export function RequestWorkspace({
     setSelected(id);
     setNotice("");
   }
-  async function decide(approve: boolean) {
+  const decision = useUndoDecision();
+  function decide(approve: boolean) {
+    if (!detail || busy || decision.pending || (!approve && !reason.trim())) return;
+    decision.schedule(approve ? 'Approval' : 'Send back', () => sendDecision(approve));
+  }
+  async function sendDecision(approve: boolean) {
     if (!detail || busy || (!approve && !reason.trim())) return;
     setBusy(true);
     setDetailError("");
@@ -230,6 +236,7 @@ export function RequestWorkspace({
       await onChanged();
     } catch (e) {
       setDetailError((e as Error).message);
+      throw e;
     } finally {
       setBusy(false);
     }
@@ -307,6 +314,7 @@ export function RequestWorkspace({
       className="requests-workspace"
       aria-label="Request history and details"
     >
+      <DecisionToast decision={decision} />
       {attentionError && (
         <p role="alert">
           Approval routing could not be checked: {attentionError}
@@ -381,7 +389,7 @@ export function RequestWorkspace({
       <div className={`request-split ${selected ? "has-detail" : ""}`}>
         <div>
           <div
-            className="table-wrap"
+            className="table-wrap responsive-records"
             tabIndex={0}
             ref={listRef}
             role="region"
@@ -402,19 +410,20 @@ export function RequestWorkspace({
               </div>
             ) : (
               <>
-                <table>
+                <table role="table">
                   <thead>
-                    <tr>
-                      <th>Request</th>
-                      <th>Division</th>
-                      <th>Status</th>
-                      <th>Next step</th>
+                    <tr role="row">
+                      <th scope="col" role="columnheader">Request</th>
+                      <th scope="col" role="columnheader">Division</th>
+                      <th scope="col" role="columnheader">Status</th>
+                      <th scope="col" role="columnheader">Next step</th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody role="rowgroup">
                     {page?.items.map((r) => (
-                      <tr key={r.id} data-selected={r.id === selected}>
-                        <td>
+                      <tr role="row" key={r.id} data-selected={r.id === selected}>
+                        <td role="cell">
+                          <span className="mobile-cell-label" aria-hidden="true">Request</span>
                           <button
                             data-request-row
                             className="request-title"
@@ -425,8 +434,9 @@ export function RequestWorkspace({
                           </button>
                           <small>{r.requester_name}</small>
                         </td>
-                        <td>{divisionNames[r.division]}</td>
-                        <td>
+                        <td role="cell"><span className="mobile-cell-label" aria-hidden="true">Division</span><span>{divisionNames[r.division]}</span></td>
+                        <td role="cell">
+                          <span className="mobile-cell-label" aria-hidden="true">Status</span>
                           <span
                             className={`status ${r.status === "approved" ? "good" : ""}`}
                           >
@@ -434,7 +444,7 @@ export function RequestWorkspace({
                             {stateLabel(r.status)}
                           </span>
                         </td>
-                        <td>{r.waiting_on}</td>
+                        <td role="cell"><span className="mobile-cell-label" aria-hidden="true">Next step</span><span>{r.waiting_on}</span></td>
                       </tr>
                     ))}
                   </tbody>

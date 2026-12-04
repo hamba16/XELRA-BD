@@ -10,10 +10,12 @@ async function login(page: import('@playwright/test').Page, profile = 'test-dire
 test('document filters, keyboard access and create drafts survive navigation', async ({ page }) => {
   await login(page);
   await page.getByRole('button', { name: 'Documents', exact: true }).click();
+  await page.locator('.document-create > summary').click();
   await page.getByLabel('Title', { exact: true }).fill('Saved inspection draft');
   await page.getByRole('combobox', { name: 'Document status', exact: true }).selectOption('released');
   await page.getByRole('button', { name: /^Inbox(?: \d+)?$/ }).first().click();
   await page.getByRole('button', { name: 'Documents', exact: true }).click();
+  await page.locator('.document-create > summary').click();
   await expect(page.getByLabel('Title', { exact: true })).toHaveValue('Saved inspection draft');
   await expect(page.getByRole('combobox', { name: 'Document status', exact: true })).toHaveValue('released');
   await page.getByRole('combobox', { name: 'Document status', exact: true }).selectOption('all');
