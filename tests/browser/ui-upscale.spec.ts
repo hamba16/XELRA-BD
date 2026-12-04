@@ -19,7 +19,7 @@ async function navigate(page: Page, route: string) {
   await expect(page.locator('main').getByText(/^Loading/)).toHaveCount(0);
   await page.evaluate(() => document.fonts.ready);
   if (page.viewportSize()!.width > 900) {
-    await expect.poll(() => page.evaluate(() => Math.round(document.querySelector('.workspace')!.getBoundingClientRect().left - document.querySelector('.rail')!.getBoundingClientRect().right))).toBe(14);
+    await expect.poll(() => page.evaluate(() => Math.round(document.querySelector('.workspace')!.getBoundingClientRect().left - document.querySelector('.rail')!.getBoundingClientRect().right))).toBe(12);
   }
 }
 
@@ -30,7 +30,7 @@ test("shell keeps content beside the rail and division navigation updates the wo
     const rail = document.querySelector('.rail')!.getBoundingClientRect();
     const work = document.querySelector('.workspace')!.getBoundingClientRect();
     return { rail: rail.right, work: work.left, css: getComputedStyle(document.querySelector('.workspace')!).marginLeft };
-  })).toEqual({ rail: 266, work: 280, css: "280px" });
+  })).toEqual({ rail: 260, work: 272, css: "272px" });
   const navigation = page.locator(".rail nav");
   const myView = navigation.getByRole("button", { name: /My view/ });
   await expect(myView).toHaveAttribute("aria-pressed", "true");

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { Backend, Snapshot } from "./data";
+import { live, type Backend, type Snapshot } from "./data";
 import { Action, DivisionField, LoadState, Records, RpcForm, Timeline, options, text, useRpc, type Field, type Row } from "./workflow-ui";
 import { parseCsv } from "../../../packages/lab/src/lib/finance";
 import { acknowledgementSla, type WorkingCalendar } from "../../../packages/lab/src/lib/working-calendar";
@@ -122,7 +122,7 @@ function ProjectDetail({ backend, data, code, onChanged }: Props & { code: strin
       <RpcForm backend={backend} profile={data.profile} name="assign_project_member" initialKey={code} title="Grant time-limited project membership" fields={[
         { name: "p_person", label: "Person", options: personOptions(data), required: true }, { name: "expiry", label: "Access expires on (UTC)", type: "date", required: true },
       ]} build={v => ({ p_project: code, p_person: v.p_person, p_expires: `${v.expiry}T23:59:59Z` })} onSaved={refresh} />
-    </div></details>}{(data.profile.principal === "auditor" || data.profile.permissions.includes("audit.finding.approve")) && <AuditorFindings backend={backend} data={data} code={code} onChanged={onChanged} />}<ProjectThread backend={backend} data={data} code={code} onChanged={onChanged} />{tab === "activity" && <Timeline events={detail.data!.timeline} />}
+  </div></details>}{(data.profile.principal === "auditor" || data.profile.permissions.includes("audit.finding.approve")) && <AuditorFindings backend={backend} data={data} code={code} onChanged={onChanged} />}{data.profile.principal !== "auditor" && <ProjectThread backend={backend} data={data} code={code} onChanged={onChanged} />}{tab === "activity" && <Timeline events={detail.data!.timeline} />}
   </>}</section>;
 }
 function AuditorFindings({ backend, data, code }: Props & { code: string }) {
@@ -249,15 +249,17 @@ export function OperationalOverview({ backend }: { backend: Backend }) {
         </li>;
       })}
     </ul>}
-    <Records rows={summary.data.projects} columns={[["code", "Project"], ["health", "Health"], ["progress", "Progress %"], ["budget_ugx", "Budget UGX"], ["actual_ugx", "Actual UGX"]]} />
+    <Records rows={summary.data.projects} columns={[["code", "Project"], ["health", "Health"], ["progress", "Progress %"]]} />
     <Records rows={summary.data.headcount} columns={[["division", "Division"], ["role_code", "Role"], ["people", "Active people"]]} />
   </>}</details>;
 }
 function Audit({ backend, data }: Props) {
   const integrity = useRpc<Row>(backend, "verify_audit");
   const [after, setAfter] = useState(0);
-  return <section className="workflow-stack"><h3>Audit integrity</h3><LoadState {...integrity} />{integrity.data && <p role="status">{integrity.data.ok ? "Chain verifies" : "Integrity failure"} · {text(integrity.data.checked)} events checked{integrity.data.first_bad_seq ? ` · First bad event ${text(integrity.data.first_bad_seq)}` : ""}</p>}
-    <button onClick={integrity.reload}>Verify again</button>
+  return <section className="workflow-stack"><h3>Audit integrity</h3><LoadState {...integrity} />
+    {backend === live && integrity.data && <p role="status">{integrity.data.ok ? "Chain verifies" : "Integrity failure"} · {text(integrity.data.checked)} events checked{integrity.data.first_bad_seq ? ` · First bad event ${text(integrity.data.first_bad_seq)}` : ""}</p>}
+    {backend !== live && <p role="status">Sample audit events only. No cryptographic chain check ran in this walkthrough.</p>}
+    <button onClick={integrity.reload}>{backend === live ? "Verify again" : "Refresh sample audit status"}</button>
     {data.profile.permissions.includes("audit.read") && <><AuditEvents backend={backend} after={after} onNext={setAfter} /><AuditArchive backend={backend} /></>}
   </section>;
 }

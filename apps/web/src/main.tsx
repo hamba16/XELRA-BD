@@ -626,10 +626,11 @@ function App() {
   );
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  const greetingName = preview ? data.profile.name.replace(/^Sample /, "") : data.profile.name.split(" ")[0];
   const title =
     (
       {
-        inbox: `${greeting}, ${data.profile.name.split(" ")[0]}`,
+        inbox: `${greeting}, ${greetingName}`,
         engineering: "Engineering",
         assets: "Asset Management",
         projects: "Projects",
@@ -1025,7 +1026,7 @@ function App() {
           {page !== "__style" && !["assets", "engineering", "documents"].includes(page) && (knownPages.includes(page) ? (
             <PageHero
               tone={heroTone}
-              eyebrow={`${page === "inbox" ? `${new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })} · ` : ""}${lens === "combined" ? "Dreniak workspace" : lens === "eng" ? "Engineering" : "Asset Management"}`}
+              eyebrow={`${page === "inbox" ? `${new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })} · ` : ""}${lens === "combined" ? "Dreniak workspace" : lens === "eng" ? "Engineering" : "Asset Management"}${preview ? " · Synthetic samples" : ""}`}
               title={title}
               subtitle={heroCopy[page]}
               stats={heroStats[page] || []}
@@ -1488,6 +1489,7 @@ function Health({ backend }: { backend: Backend }) {
   return (
     <section className="form-panel">
       <h2>Operations health</h2>
+      {backend !== live && <p className="notice">Illustrative sample status only. No backup, scheduler or provider checks ran.</p>}
       <ApprovalHealth backend={backend} />
       <p>Backup: {health.backup_ok ? "Recent success" : "Needs attention"}</p>
       <p>

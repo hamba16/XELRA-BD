@@ -38,6 +38,78 @@ test("Engineering home is a delivery board, distinct from Asset Management", asy
   expect(await serious(page)).toEqual([]);
 });
 
+test("the unified walkthrough carries sample records through the blueprint workspaces", async ({ page }) => {
+  await loginAs(page, "test-showcase");
+  await expect(page.getByRole("heading", { name: /Good (morning|afternoon|evening), Showcase Director/ })).toBeVisible();
+  await expect(page.getByText(/Synthetic samples/)).toBeVisible();
+
+  await page.locator(".rail nav").getByRole("button", { name: "Projects", exact: true }).click();
+  await page.getByRole("button", { name: /P014/ }).click();
+  const projectTabs = page.getByRole("navigation", { name: "Project sections" });
+  await projectTabs.getByRole("button", { name: "Milestones" }).click();
+  await expect(page.getByText("Drainage options review", { exact: true })).toBeVisible();
+  await projectTabs.getByRole("button", { name: "Activity" }).click();
+  await expect(page.getByText("Survey control points checked.")).toBeVisible();
+
+  await page.locator(".rail nav").getByRole("button", { name: "People", exact: true }).click();
+  await expect(page.getByText("16", { exact: true })).toBeVisible();
+  await expect(page.getByText("Contracts", { exact: true })).toBeVisible();
+
+  await page.locator(".rail nav").getByRole("button", { name: "Helpdesk", exact: true }).click();
+  await expect(page.getByText("Cannot open the site survey template")).toBeVisible();
+  const operations = page.getByRole("group", { name: "Operations workspace" });
+  await operations.getByRole("button", { name: "Registers" }).click();
+  await expect(page.getByText("Total station TS-04")).toBeVisible();
+  await operations.getByRole("button", { name: "Checklists" }).click();
+  await expect(page.getByText("Site quality walk").first()).toBeVisible();
+  await operations.getByRole("button", { name: "Audit" }).click();
+  await expect(page.getByText(/Sample audit events only/)).toBeVisible();
+  await expect(page.getByText(/No cryptographic chain check ran/)).toBeVisible();
+
+  await page.locator(".rail nav").getByRole("button", { name: "Finance", exact: true }).click();
+  const finance = page.getByRole("group", { name: "Finance workspace" });
+  await finance.getByRole("button", { name: "Records" }).click();
+  await expect(page.getByRole("button", { name: "Field transport · P014" })).toBeVisible();
+  await finance.getByRole("button", { name: "Payroll" }).click();
+  await expect(page.getByRole("region", { name: "Records" }).getByText("November 2026 · shadow preparation", { exact: true })).toBeVisible();
+  await finance.getByRole("button", { name: "Journals" }).click();
+  await expect(page.getByText("SAMPLE-JRN-001")).toBeVisible();
+
+  await page.locator(".rail nav").getByRole("button", { name: /^Field reports/ }).click();
+  await expect(page.getByText(/Synthetic site note: confirm drainage levels/)).toBeVisible();
+  expect(await serious(page)).toEqual([]);
+});
+
+test("IT walkthrough keeps health samples explicit and business finance hidden", async ({ page }) => {
+  await loginAs(page, "test-it");
+  const menu = page.locator(".rail nav");
+  await expect(menu.getByRole("button", { name: "Administration", exact: true })).toBeVisible();
+  await expect(menu.getByRole("button", { name: "Finance", exact: true })).toHaveCount(0);
+  await menu.getByRole("button", { name: "Administration", exact: true }).click();
+  await expect(page.getByText(/Illustrative sample status only/)).toBeVisible();
+  await expect(page.getByText(/No backup, scheduler or provider checks ran/)).toBeVisible();
+  await expect(page.getByText(/Sample audit events only/)).toBeVisible();
+  expect(await serious(page)).toEqual([]);
+});
+
+test("auditor sample seat opens one assigned project and keeps its findings separate from project discussion", async ({ page }) => {
+  await loginAs(page, "test-auditor");
+  const menu = page.locator(".rail nav");
+  await expect(menu.getByRole("button", { name: "Projects", exact: true })).toBeVisible();
+  await expect(menu.getByRole("button", { name: "Finance", exact: true })).toHaveCount(0);
+  await expect(menu.getByRole("button", { name: "People", exact: true })).toHaveCount(0);
+  await menu.getByRole("button", { name: "Projects", exact: true }).click();
+  await page.getByRole("button", { name: /P014/ }).click();
+  await expect(page.getByRole("heading", { name: "Auditor findings" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Records" }).getByText("Sample Auditor", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Project discussion" })).toHaveCount(0);
+  await page.getByLabel("Title", { exact: true }).fill("Dated field observation required");
+  await page.getByLabel("Finding detail", { exact: true }).fill("Add the capture date to the project sample note before review.");
+  await page.getByRole("button", { name: "Submit for review", exact: true }).click();
+  await expect(page.getByText("Dated field observation required", { exact: true })).toBeVisible();
+  expect(await serious(page)).toEqual([]);
+});
+
 test("every staff member reaches the policy library; libraries stay scoped", async ({ page }) => {
   await loginAs(page, "test-staff");
   await page.getByRole("button", { name: "Documents", exact: true }).click();

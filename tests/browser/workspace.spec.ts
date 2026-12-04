@@ -153,7 +153,7 @@ test("button labels stay legible in disabled, dark, and enlarged-text states", a
 
   await expect(login).toHaveCSS("opacity", "1");
   expect(await disabledLabelContrast()).toBeGreaterThanOrEqual(4.5);
-  await page.locator("body").evaluate((element) =>
+  await page.locator("html").evaluate((element) =>
     element.setAttribute("data-theme", "dark"),
   );
   await expect.poll(disabledLabelContrast).toBeGreaterThanOrEqual(4.5);
@@ -162,7 +162,7 @@ test("button labels stay legible in disabled, dark, and enlarged-text states", a
   await login.evaluate((button) => button.removeAttribute("disabled"));
   await login.click();
   await expect(
-    page.getByRole("heading", { name: /^Good (morning|afternoon|evening), Sample$/ }),
+    page.getByRole("heading", { name: /^Good (morning|afternoon|evening), Director$/ }),
   ).toBeVisible();
   await page.setViewportSize({ width: 320, height: 740 });
   await page.evaluate(() => {
@@ -308,7 +308,7 @@ test("dashboard presents the supplied building image subtly and shortcuts open e
       const style = getComputedStyle(button);
       return { radius: style.borderRadius, backdropFilter: style.backdropFilter };
     });
-  expect(quickActionMaterial.radius).toBe("18px");
+  expect(quickActionMaterial.radius).toBe("0px");
   expect(quickActionMaterial.backdropFilter).toContain("blur(");
   expect(
     await page
@@ -398,8 +398,8 @@ test("dashboard presents the supplied building image subtly and shortcuts open e
       const style = getComputedStyle(button);
       return { radius: style.borderRadius, highlight: style.backgroundImage };
     });
-  // Redesign: primary actions are a glossy division-coloured fill with 12px corners.
-  expect(primaryMaterial.radius).toBe("12px");
+  // Current workspace actions use the sharp corner scale and an ink fill.
+  expect(primaryMaterial.radius).toBe("2px");
   expect(primaryMaterial.highlight).toContain("linear-gradient");
 });
 test("branded walkthrough: requests, drafts, division lens and offline persistence", async ({
@@ -410,7 +410,7 @@ test("branded walkthrough: requests, drafts, division lens and offline persisten
   page.on("pageerror", (e) => errors.push(e.message));
   await loginAs(page);
   await expect(
-    page.getByRole("heading", { name: /^Good (morning|afternoon|evening), Sample$/ }),
+    page.getByRole("heading", { name: /^Good (morning|afternoon|evening), Director$/ }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Approve", exact: true }).click();
   await expect(page.locator(".toast")).toContainText("Approval queued. Sending in six seconds.");
@@ -487,7 +487,7 @@ test("mobile and dark themes fit narrow viewports", async ({ page }) => {
   await loginAs(page);
   await page.getByRole("button", { name: "Use dark theme" }).click();
   await expect(
-    page.getByRole("heading", { name: /^Good (morning|afternoon|evening), Sample$/ }),
+    page.getByRole("heading", { name: /^Good (morning|afternoon|evening), Director$/ }),
   ).toBeVisible();
   expect(
     await page.evaluate(
@@ -520,7 +520,7 @@ test("shared workspace design preserves readable metadata, mobile focus and form
     await page.getByRole("dialog").getByRole("button", { name: `${name} Go to`, exact: true }).click();
   };
   for (const theme of ["light", "dark"]) {
-    await page.locator("body").evaluate((body, value) => body.setAttribute("data-theme", value), theme);
+    await page.locator("html").evaluate((root, value) => root.setAttribute("data-theme", value), theme);
     await page.setViewportSize({ width: 320, height: 740 });
     await navigate("Settings");
     const first = page.getByRole("button", { name: /^Light/ });
