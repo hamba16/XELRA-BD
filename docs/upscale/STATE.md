@@ -1,13 +1,13 @@
 # Upscale v2 state
 
-- Package: WP0 complete, WP1 next.
+- Package: WP1 complete, WP2 next.
 - Active branch: `upscale/v2`, cut from `ui-upscale` at `957de82`.
 - Branch tips: `main` `81e8529`, `preview/development-profiles` `14a409d`, `ui-upscale` `957de82`.
 - Branch scan: main has 3 commits not on preview; preview has none not on main. UI branch is 4 commits ahead of main and lacks its latest commit.
-- Worktree was clean before this file. No application or auth source has been edited for v2.
-- Baseline: `npm run typecheck` PASS; `npm run build` PASS. Build warns main chunk exceeds 500 kB.
-- CSS: `apps/web/src/style.css` 2410 lines; `packages/lab/src/ui/tokens.css` 165 lines. Only app CSS import found is `style.css`.
+- WP1 aligned shared palette, type and corner tokens with `docs/DESIGN_SYSTEM.md`; page titles now use Georgia and identifiers use system monospace.
+- WP1 checks: `npm run typecheck`, `npm test`, and `npm run build` PASS. Build gzip is 243066 bytes of the 256000-byte budget; main chunk warning remains.
+- One active token source is imported by `apps/web/src/style.css`; app CSS variable audit found no undefined design tokens.
 - Search found synthetic preview data and sample labels in `apps/web/src/dev/preview.ts`, `main.tsx`, `FieldReportHistory.tsx`; preserve only behind preview/dev gates.
 - Protected paths: `apps/web/src/auth.tsx`, `apps/web/src/auth-session.ts`, `apps/web/src/data.ts`, `apps/web/src/file-delivery.ts`, `apps/web/src/local-files.ts`, `apps/web/src/queue.ts`, `apps/web/src/workspace-preferences.ts`.
-- Next: create `upscale/v2`, commit WP0 docs, audit current UI and define single token layer.
+- Next: implement and test shared empty/loading/error primitives without changing backend contracts.
 - Known conflicts: preview branch is materially behind main; v2 will overlap main UI files. Do not merge until parity procedure.

@@ -13,7 +13,7 @@
   --indigo-300: #a2b0be;
   --indigo-200: #d0d7de;
   --indigo-50: #eaedf0;
-  --ink: #111111;
+  --ink: #202b33;
   --paper: var(--brand-cream);
   --surface: #ffffff;
   --night: #080808;
@@ -23,7 +23,7 @@
   --hairline: #d7d3ca;
   --control-border: #74716a;
   --ok: #1f6f4a;
-  --warn: #805000;
+  --warn: #8a5300;
   --danger: #a3201c;
   --info: #2f6a9e;
   --lens: var(--ink);
@@ -31,7 +31,7 @@
   --lens-soft: #ecece9;
   --lens-on: #ffffff;
   --font-sans: var(--font-ui);
-  --font-mono: var(--font-ui);
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
   --t-12: .75rem;
   --t-14: .875rem;
   --t-17: 1.05rem;
@@ -50,7 +50,7 @@
   --s8: 64px;
   --r-0: 0;
   --r-1: var(--radius-ctl);
-  --corner-d: 12px 12px 28px 12px;
+  --corner-d: 4px 4px 24px 4px;
   --ease: cubic-bezier(.2,.7,.1,1);
   --d1: 120ms;
   --d2: 200ms;
@@ -58,8 +58,8 @@
   color-scheme: light;
   --brand-red: #991923;
   --brand-indigo: #0d3251;
-  --brand-ink: #0b0c0d;
-  --brand-cream: #f5f1e8;
+  --brand-ink: #202b33;
+  --brand-cream: #f4f3ef;
   --brand-paper: #fcfaf6;
   --canvas: var(--paper);
   --surface-solid: var(--surface);
@@ -69,11 +69,11 @@
   --section: var(--brand-ink);
   --section-on: var(--brand-cream);
   --section-text: var(--brand-ink);
-  --radius-ctl: 8px;
-  --radius-card: 12px;
+  --radius-ctl: 4px;
+  --radius-card: 4px;
   --radius-chrome: 16px;
   --font-ui: "Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: var(--font-ui);
+  --font-display: Georgia, "Times New Roman", serif;
   --action: var(--brand-ink);
   --action-on: #ffffff;
   --t-fast: 140ms;
@@ -90,7 +90,7 @@
   --workspace-rule: var(--hairline);
   --workspace-hover: #ede9e0;
   --workspace-blue: var(--text-muted);
-  --rail-bg: var(--brand-ink);
+  --rail-bg: #1c3040;
   --rail-text: var(--brand-cream);
   --rail-muted: #c5c0b5;
   --rail-line: var(--brand-cream);

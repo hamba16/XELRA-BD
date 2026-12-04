@@ -6,7 +6,7 @@
 /* Foundation and workflow components */
 @media (prefers-reduced-motion:reduce) { * { animation-duration:.01ms !important; transition-duration:.01ms !important; } *::before { animation-duration:.01ms !important; transition-duration:.01ms !important; } *::after { animation-duration:.01ms !important; transition-duration:.01ms !important; } }
 body { background:var(--paper); color:var(--text); font-family:var(--font-sans); font-variant-numeric:tabular-nums; }
-h1 { font-weight:500; line-height:1.08; }
+h1 { font-family:var(--font-display); font-weight:500; line-height:1.08; }
 h2 { font-weight:500; line-height:1.08; }
 h3 { font-weight:500; line-height:1.08; }
 .doc-no { font-family:var(--font-mono); font-size:var(--t-12); letter-spacing:.02em; }

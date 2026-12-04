@@ -4,7 +4,7 @@ XELRA is the product identity. Dreniak Limited is its parent enterprise; the spl
 
 ## Ownership and cascade
 
-- `packages/lab/src/ui/tokens.css` owns brand ramps, light/dark semantic surfaces, division lenses, section identity, Inter typography, spacing, radii, elevation and motion.
+- `packages/lab/src/ui/tokens.css` owns brand ramps, light/dark semantic surfaces, division lenses, section identity, Inter and Georgia typography, system monospace, spacing, radii, elevation and motion.
 - `apps/web/src/style.css` is the **only application CSS entry point**. It imports the shared tokens into `tokens`, defines component and responsive rules in `workspace`, and places user accessibility preferences in the final `accessibility` layer.
 - Components, including lazy document readers, do not import global styles. Navigating to a feature must not change the cascade.
 - The former web token, workspace-theme, glass, matte, data-craft, shell-motion, canvas-art and reader sheets have been consolidated. Edit the owning rule; do not append another theme override sheet.
@@ -14,16 +14,17 @@ XELRA is the product identity. Dreniak Limited is its parent enterprise; the spl
 
 | Purpose | Light | Dark |
 | --- | --- | --- |
-| Canvas | Warm cream `#f5f1e8` | Obsidian `#0e0f11` |
+| Canvas | Warm grey `#f4f3ef` | Obsidian `#0e0f11` |
 | Working surface | White `#ffffff` | Slate `#15171a` |
-| Primary text | Ink `#0b0c0d` | Cream `#f5f1e8` |
+| Primary text | Ink `#202b33` | Cream `#f5f1e8` |
 | Primary action | Ink, white label | Pale slate, ink label |
+| Navigation rail | Slate `#1c3040` | Obsidian `#0b0c0d` |
 | Engineering identity | `#991923` | Readable red tints |
 | Asset Management identity | `#0d3251` | Readable indigo tints |
 
 Actions never derive their colour from `--section` or `--lens`. Success, warning, danger and information tokens are separate; visible status text and icons accompany them. Glass is limited to navigation and overlays, with solid fallbacks. Data surfaces remain opaque. Architectural artwork is decorative and excluded from assistive technology; it stays in the sign-in panel, rail and dashboard heading area.
 
-Inter Variable is locally bundled, with system fallbacks and tabular figures. `--t-*` is the shared type scale; `--s1` through `--s8` are the 4–64px spacing scale. Controls use 8px corners, cards 12px, chrome 16px and segmented controls the pill token. The D corner remains available for signature surfaces. `--z-*` names decoration, content, rail, sticky chrome, mobile navigation and notices. Native dialogs use the browser top layer.
+Inter Variable is locally bundled, with system fallbacks and tabular figures. Georgia is used for page titles, and identifiers use system monospace. `--t-*` is the shared type scale; `--s1` through `--s8` are the 4–64px spacing scale. Controls and ordinary surfaces use 4px corners, chrome 16px and segmented controls the pill token. The D corner is 4px 4px 24px 4px for signature surfaces. `--z-*` names decoration, content, rail, sticky chrome, mobile navigation and notices. Native dialogs use the browser top layer.
 
 ## Components and behaviour
 
