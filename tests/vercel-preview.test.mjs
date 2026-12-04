@@ -6,7 +6,7 @@ const config = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url
 
 test('Vercel serves known SPA paths without swallowing unknown paths or assets', () => {
   const rewrite = path => config.rewrites.find(rule => new RegExp(`^${rule.source}$`).test(path))?.destination;
-  for (const path of ['/inbox', '/projects', '/people', '/documents', '/finance', '/settings', '/capture', '/help', '/admin', '/auth/callback', '/auth/callback/']) {
+  for (const path of ['/inbox', '/requests', '/engineering', '/assets', '/projects', '/people', '/documents', '/finance', '/settings', '/capture', '/help', '/admin', '/auth/callback', '/auth/callback/']) {
     assert.equal(rewrite(path), '/index.html', path);
   }
   for (const path of ['/missing-page', '/projects/not-a-route', '/assets/missing.js', '/api/private']) {

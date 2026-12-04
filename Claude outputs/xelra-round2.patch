@@ -1,0 +1,358 @@
+diff --git a/apps/web/src/design/calm.css b/apps/web/src/design/calm.css
+index dcff1df..4fdcdb6 100644
+--- a/apps/web/src/design/calm.css
++++ b/apps/web/src/design/calm.css
+@@ -165,3 +165,152 @@
+   .app-canvas .home-card[aria-labelledby="home-company"] { order: 5; }
+ }
+ @media (max-width: 340px) { .app-canvas .home-card .quick-action-grid { grid-template-columns: 1fr; } }
++
++/* ---------- Typeface: Montserrat (self-hosted, SIL OFL) ---------- */
++:root {
++  --font-ui: "Montserrat Variable", "Montserrat", system-ui, -apple-system, "Segoe UI", sans-serif;
++  --font-sans: var(--font-ui);
++}
++body, button, input, select, textarea { font-family: var(--font-ui); }
++.app-canvas h1, .app-canvas h2, .app-canvas h3 { letter-spacing: -.02em; }
++
++/* ---------- Both divisions: a little life, with meaning ----------
++   When the Central Director sees both divisions, the canvas carries both brand colours
++   and home opens with one panel per division, each a door into that division. */
++.app-canvas[data-section="corporate"]::before {
++  background:
++    radial-gradient(48vw 46vh at 0% 0%, rgb(153 25 35 / 13%), transparent 70%),
++    radial-gradient(48vw 50vh at 100% 100%, rgb(13 50 81 / 14%), transparent 70%),
++    radial-gradient(60vw 50vh at 30% 10%, rgb(255 255 255 / 50%), transparent 70%),
++    var(--x-canvas);
++}
++[data-theme="dark"] .app-canvas[data-section="corporate"]::before {
++  background:
++    radial-gradient(48vw 46vh at 0% 0%, rgb(196 50 61 / 16%), transparent 70%),
++    radial-gradient(48vw 50vh at 100% 100%, rgb(42 93 138 / 20%), transparent 70%),
++    var(--x-canvas);
++}
++.app-canvas .division-panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--x-gap); margin: 0 0 var(--x-gap); }
++.app-canvas button.division-panel {
++  position: relative; overflow: hidden; isolation: isolate;
++  display: grid; gap: 14px; align-content: start;
++  width: 100%; min-height: 0; padding: 20px 22px; text-align: left;
++  border-radius: var(--x-r-panel);
++  border: 1px solid var(--x-glass-line);
++  background: var(--x-glass-strong);
++  box-shadow: inset 0 1px 0 var(--x-glass-edge), var(--x-shadow);
++  -webkit-backdrop-filter: blur(var(--x-glass-blur)) saturate(var(--x-glass-sat));
++  backdrop-filter: blur(var(--x-glass-blur)) saturate(var(--x-glass-sat));
++  color: var(--x-text); font-weight: 400;
++}
++.app-canvas button.division-panel::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
++.app-canvas button.division-panel.is-eng::before {
++  background:
++    repeating-linear-gradient(90deg, rgb(153 25 35 / 10%) 0 1px, transparent 1px 22px),
++    linear-gradient(135deg, rgb(153 25 35 / 16%), transparent 60%);
++  -webkit-mask-image: linear-gradient(110deg, #000, transparent 75%); mask-image: linear-gradient(110deg, #000, transparent 75%);
++}
++.app-canvas button.division-panel.is-amg::before {
++  background:
++    repeating-radial-gradient(circle at 100% 0%, transparent 0 26px, rgb(13 50 81 / 12%) 26px 27px),
++    linear-gradient(225deg, rgb(13 50 81 / 18%), transparent 60%);
++  -webkit-mask-image: linear-gradient(250deg, #000, transparent 75%); mask-image: linear-gradient(250deg, #000, transparent 75%);
++}
++.app-canvas button.division-panel::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; }
++.app-canvas button.division-panel.is-eng::after { background: linear-gradient(#991923, #c94a3c); }
++.app-canvas button.division-panel.is-amg::after { background: linear-gradient(#0d3251, #2f8aa6); }
++.app-canvas button.division-panel:not(:disabled):hover { transform: translateY(-2px); background: var(--x-glass-strong); border-color: var(--x-glass-line); box-shadow: inset 0 1px 0 var(--x-glass-edge), var(--x-shadow-lift); }
++.app-canvas .division-panel-head { display: flex; align-items: center; gap: 10px; }
++.app-canvas .division-panel-name { font-size: 1.125rem; font-weight: 700; letter-spacing: -.01em; }
++.app-canvas .is-eng .division-panel-name { color: var(--x-red); }
++.app-canvas .is-amg .division-panel-name { color: var(--x-indigo); }
++[data-theme="dark"] .app-canvas .is-eng .division-panel-name { color: #ff8f97; }
++[data-theme="dark"] .app-canvas .is-amg .division-panel-name { color: #9cc7ef; }
++.app-canvas .division-panel-open { margin-left: auto; font-size: .8125rem; font-weight: 600; color: var(--x-text-2); }
++.app-canvas .division-panel-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
++.app-canvas .division-panel-stats > span { display: grid; gap: 2px; min-width: 0; }
++.app-canvas .division-panel-stats b { font-size: 1.5rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--x-text); }
++.app-canvas .division-panel-stats small { font-size: .78rem; color: var(--x-text-2); line-height: 1.3; }
++.app-canvas .division-panel-progress { display: block; height: 8px; border-radius: 999px; background: var(--x-glass-sunk); border: 1px solid var(--x-glass-line); overflow: hidden; }
++.app-canvas .division-panel-progress > span { display: block; height: 100%; border-radius: inherit; }
++.app-canvas .is-eng .division-panel-progress > span { background: linear-gradient(90deg, #991923, #c94a3c); }
++.app-canvas .is-amg .division-panel-progress > span { background: linear-gradient(90deg, #0d3251, #2f8aa6); }
++.app-canvas .division-panel-foot { font-size: .8125rem; color: var(--x-text-2); margin-top: -6px; }
++
++@media (max-width: 760px) { .app-canvas .division-panels { grid-template-columns: 1fr; } }
++
++/* ---------- Sign in: the same canvas, glass and type as the app ---------- */
++.signin {
++  position: relative; isolation: isolate;
++  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
++  align-items: center;
++  background:
++    radial-gradient(55vw 60vh at 0% 0%, rgb(153 25 35 / 16%), transparent 70%),
++    radial-gradient(55vw 60vh at 100% 100%, rgb(13 50 81 / 18%), transparent 70%),
++    radial-gradient(50vw 50vh at 40% 30%, rgb(255 255 255 / 55%), transparent 70%),
++    #ece6db;
++  color: #121417;
++  font-family: var(--font-ui);
++}
++.signin .brand-panel { background: transparent; padding: 8vh 4vw 8vh 7vw; gap: 0; }
++.signin .brand-panel .eyebrow { margin: 28px 0 0; font-size: .8125rem; font-weight: 650; letter-spacing: .14em; text-transform: uppercase; color: #4a4f57; }
++.signin .brand-panel h1 { font-size: clamp(2.2rem, 3.6vw, 3.4rem); font-weight: 700; line-height: 1.08; letter-spacing: -.035em; max-width: 14ch; margin: 14px 0 28px; color: #121417; }
++.signin-divisions { list-style: none; display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; }
++.signin-divisions li {
++  display: inline-flex; align-items: center; gap: 10px; padding: 10px 16px 10px 12px; border-radius: 999px;
++  background: rgb(255 255 255 / 62%); border: 1px solid rgb(18 20 23 / 9%);
++  box-shadow: inset 0 1px 0 rgb(255 255 255 / 85%), 0 8px 20px -10px rgb(15 18 24 / 25%);
++  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
++  font-weight: 650; font-size: .9375rem;
++}
++.signin-divisions li.is-eng { color: #991923; }
++.signin-divisions li.is-amg { color: #0d3251; }
++.signin .division-mark { display: inline-block; width: 18px; height: 18px; position: relative; }
++.signin .division-mark.is-eng { background: repeating-linear-gradient(90deg, #991923 0 3px, transparent 3px 5px); border-radius: 3px; }
++.signin .division-mark.is-amg { background: radial-gradient(circle at 100% 0, transparent 5px, #2a5d8a 5px 8px, transparent 8px 11px, #2a5d8a 11px 14px, transparent 14px); border-radius: 9px; }
++.signin .signin-form {
++  width: min(440px, 88%);
++  margin: 6vh auto;
++  padding: 36px 34px 28px;
++  border-radius: 28px;
++  background: rgb(255 255 255 / 68%);
++  border: 1px solid rgb(255 255 255 / 85%);
++  box-shadow: inset 0 1px 0 #fff, 0 1px 1px rgb(15 18 24 / 4%), 0 24px 60px -20px rgb(15 18 24 / 28%);
++  -webkit-backdrop-filter: blur(26px) saturate(170%); backdrop-filter: blur(26px) saturate(170%);
++}
++.signin .wordmark { display: grid; gap: 4px; margin: 0 0 28px; font-size: 1.05rem; font-weight: 700; letter-spacing: .16em; color: #121417; }
++.signin .wordmark span { margin: 0; font-size: .75rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: #565c64; }
++.signin .signin-form h2 { margin: 0 0 6px; font-size: 2rem; font-weight: 700; letter-spacing: -.03em; color: #121417; }
++.signin .signin-form .muted { color: #4a4f57; margin-bottom: 24px; }
++.signin .signin-form .signin-note { margin: 14px 0 0; font-size: .875rem; }
++.signin .signin-form button.primary {
++  min-height: 52px; border-radius: 14px; border: 0; font-weight: 650; font-size: 1rem;
++  background: #0b0c0d; color: #fff; background-image: none;
++  box-shadow: inset 0 1px 0 rgb(255 255 255 / 18%), 0 10px 24px -10px rgb(11 12 13 / 55%);
++}
++.signin .signin-form button.primary:not(:disabled):hover { background: #2a2d31; color: #fff; }
++.signin .signin-form button.primary:disabled { background: #3a3d42; color: #f1eee8; }
++.signin .signin-form select, .signin .signin-form input { border-radius: 12px; }
++.signin .signin-form footer { margin-top: 28px; padding-top: 16px; border-top: 1px solid rgb(18 20 23 / 9%); color: #565c64; font-size: .8125rem; }
++.signin .signin-form .notice { border-radius: 14px; }
++[data-theme="dark"] .signin { background:
++    radial-gradient(55vw 60vh at 0% 0%, rgb(196 50 61 / 18%), transparent 70%),
++    radial-gradient(55vw 60vh at 100% 100%, rgb(42 93 138 / 24%), transparent 70%),
++    #0f1114; color: #f1eee8; }
++[data-theme="dark"] .signin .brand-panel h1, [data-theme="dark"] .signin .wordmark, [data-theme="dark"] .signin .signin-form h2 { color: #f1eee8; }
++[data-theme="dark"] .signin .brand-panel .eyebrow, [data-theme="dark"] .signin .signin-form .muted, [data-theme="dark"] .signin .wordmark span, [data-theme="dark"] .signin .signin-form footer { color: #c2c6cc; }
++[data-theme="dark"] .signin .signin-form { background: rgb(36 40 47 / 72%); border-color: rgb(255 255 255 / 12%); }
++[data-theme="dark"] .signin-divisions li { background: rgb(36 40 47 / 72%); border-color: rgb(255 255 255 / 12%); }
++[data-theme="dark"] .signin-divisions li.is-eng { color: #ff8f97; }
++[data-theme="dark"] .signin-divisions li.is-amg { color: #9cc7ef; }
++@media (max-width: 900px) {
++  .signin { grid-template-columns: 1fr; align-content: start; }
++  .signin .brand-panel { padding: 32px 24px 0; }
++  .signin .brand-panel h1 { font-size: 1.9rem; margin: 10px 0 18px; }
++  .signin .signin-form { width: auto; margin: 24px 16px 32px; padding: 28px 22px 22px; }
++}
++.signin .signin-form footer .preview-profile-trigger {
++  min-height: 0; padding: 0; margin: 0; border: 0; background: none; box-shadow: none;
++  color: inherit; font: inherit; cursor: default;
++}
++.signin .signin-form footer .preview-profile-trigger:hover { background: none; transform: none; box-shadow: none; }
+diff --git a/apps/web/src/main.tsx b/apps/web/src/main.tsx
+index 3625ab4..8074ac1 100644
+--- a/apps/web/src/main.tsx
++++ b/apps/web/src/main.tsx
+@@ -1,6 +1,6 @@
+ import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
+ import { createRoot } from "react-dom/client";
+-import "@fontsource-variable/inter";
++import "@fontsource-variable/montserrat";
+ import { useAuth0 } from "@auth0/auth0-react";
+ import { AuthenticationProvider, authConfigured, authEnabled, syntheticAuth } from "./auth";
+ import {
+@@ -439,30 +439,22 @@ function App() {
+           <SplitMark
+             lens="combined"
+             canSee={{ eng: true, amg: true }}
+-            size={94}
+-          />
+-          <p className="eyebrow">DRENIAK · LIVE THE FUTURE</p>
+-          <h1>
+-            One company.
+-            <br />A clearer working day.
+-          </h1>
+-          <p>
+-            Engineering and Asset Management.
+-            <br />
+-            Connected work. Considered decisions.
+-          </p>
+-          <img
+-            src="/brand/lens-states.png"
+-            alt="The Dreniak division mark, shown in four access states"
++            size={88}
+           />
++          <p className="eyebrow">Dreniak · Live the future</p>
++          <h1>Your work, decisions and documents in one place.</h1>
++          <ul className="signin-divisions" aria-label="Divisions">
++            <li className="is-eng"><span className="division-mark is-eng" aria-hidden="true" />Engineering</li>
++            <li className="is-amg"><span className="division-mark is-amg" aria-hidden="true" />Asset Management</li>
++          </ul>
+         </section>
+         <section className="signin-form">
+           <span className="wordmark">
+-            XELRA<span> / </span>WORKSPACE
++            XELRA<span>Dreniak workspace</span>
+           </span>
+-          <h2>Welcome back.</h2>
++          <h2>Sign in</h2>
+           <p className="muted">
+-            Your work, decisions and documents in one place.
++            Use your Dreniak account to continue.
+           </p>
+           {devSelectorOpen && devLoginEnabled ? (
+             <>
+@@ -514,9 +506,9 @@ function App() {
+                 disabled={syntheticAuth || authBusy || (authEnabled && identity.isLoading)}
+                 onClick={() => void auth()}
+               >
+-                {authEnabled && identity.isLoading ? "Checking sign-in…" : "Continue with Auth0"}
++                {authEnabled && identity.isLoading ? "Checking sign-in…" : "Sign in with your Dreniak account"}
+               </button>
+-              <p className="muted">Sign in securely with your workspace account.</p>
++              <p className="muted signin-note">You will be taken to Dreniak's secure sign-in page and brought back here.</p>
+             </>
+           ) : (
+             <p className="notice">
+@@ -1119,6 +1111,41 @@ function App() {
+               </DraftForm>
+             </section>
+           )}
++          {page === "inbox" && bothDivisions && lens === "combined" && (
++            <section className="division-panels" aria-label="Divisions at a glance">
++              {(["ENG", "AMG"] as const).map((division) => {
++                const own = data.projects.filter((p) => p.division === division);
++                const progress = own.length ? Math.round(own.reduce((n, p) => n + p.progress, 0) / own.length) : 0;
++                const budgetTotal = own.reduce((n, p) => n + (p.budget_ugx || 0), 0);
++                const waiting = pending.filter((r) => r.division === division).length;
++                const inReview = data.documents.filter((d) => d.division === division && d.status === "in_review").length;
++                const eng = division === "ENG";
++                return (
++                  <button
++                    key={division}
++                    type="button"
++                    className={`division-panel ${eng ? "is-eng" : "is-amg"}`}
++                    onClick={() => nav(eng ? "engineering" : "assets")}
++                  >
++                    <span className="division-panel-head">
++                      <span className={`division-mark ${eng ? "is-eng" : "is-amg"}`} aria-hidden="true" />
++                      <span className="division-panel-name">{eng ? "Engineering" : "Asset Management"}</span>
++                      <span className="division-panel-open" aria-hidden="true">Open →</span>
++                    </span>
++                    <span className="division-panel-stats">
++                      <span><b>{own.length}</b><small>{own.length === 1 ? "Live project" : "Live projects"}</small></span>
++                      <span><b>{waiting}</b><small>Waiting on you</small></span>
++                      <span><b>{inReview}</b><small>Documents in review</small></span>
++                    </span>
++                    <span className="division-panel-progress" role="img" aria-label={`Average progress ${progress}%`}>
++                      <span style={{ width: `${progress}%` }} />
++                    </span>
++                    <span className="division-panel-foot">Average progress {progress}%{budgetTotal ? ` · Budget ${ugxShort(budgetTotal)}` : ""}</span>
++                  </button>
++                );
++              })}
++            </section>
++          )}
+           {page === "inbox" && (
+             <div className="home-grid">
+               <div className="home-col">
+diff --git a/package-lock.json b/package-lock.json
+index 7521327..7a391e1 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -12,7 +12,7 @@
+       ],
+       "dependencies": {
+         "@auth0/auth0-react": "2.30.0",
+-        "@fontsource-variable/inter": "^5.3.0",
++        "@fontsource-variable/montserrat": "^5.3.0",
+         "@supabase/supabase-js": "2.119.2",
+         "react": "19.3.1",
+         "react-dom": "19.3.1"
+@@ -590,10 +590,10 @@
+         "node": ">=18"
+       }
+     },
+-    "node_modules/@fontsource-variable/inter": {
++    "node_modules/@fontsource-variable/montserrat": {
+       "version": "5.3.0",
+-      "resolved": "https://registry.npmjs.org/@fontsource-variable/inter/-/inter-5.3.0.tgz",
+-      "integrity": "sha512-OupL48va4JNofb97w6NYeF9S7W/kHNKM0Er8Dem5nqi4jeOLrVJDoE8tZEpnMJmtkvNbB1EIPPwHcdkF6b1oUA==",
++      "resolved": "https://registry.npmjs.org/@fontsource-variable/montserrat/-/montserrat-5.3.0.tgz",
++      "integrity": "sha512-7PaZoxaxrWLAyrhO46v65An9LhUhfkTExWLhfbywYZCnZEgg/W1rEHnlNmZKjNZ3nJTVYyicqxlJt10z/26yTA==",
+       "license": "OFL-1.1",
+       "funding": {
+         "url": "https://github.com/sponsors/ayuhito"
+diff --git a/package.json b/package.json
+index 2202957..d2eb59b 100644
+--- a/package.json
++++ b/package.json
+@@ -33,7 +33,7 @@
+   },
+   "dependencies": {
+     "@auth0/auth0-react": "2.30.0",
+-    "@fontsource-variable/inter": "^5.3.0",
++    "@fontsource-variable/montserrat": "^5.3.0",
+     "@supabase/supabase-js": "2.119.2",
+     "react": "19.3.1",
+     "react-dom": "19.3.1"
+diff --git a/tests/browser/modules.spec.ts b/tests/browser/modules.spec.ts
+index f8ea3bf..b35dba5 100644
+--- a/tests/browser/modules.spec.ts
++++ b/tests/browser/modules.spec.ts
+@@ -79,3 +79,18 @@ test("staff see only the places they can use, named for them", async ({ page })
+   await expect(tabs.getByRole("button", { name: "Records" })).toHaveAttribute("aria-pressed", "true");
+   expect(await serious(page)).toEqual([]);
+ });
++test("the Central Director starts in Both divisions, with one panel per division", async ({ page }) => {
++  await loginAs(page);
++  const showing = page.getByRole("radiogroup", { name: "Showing" });
++  await expect(showing.getByRole("radio", { name: "Both divisions" })).toHaveAttribute("aria-checked", "true");
++  const panels = page.getByRole("region", { name: "Divisions at a glance" });
++  await expect(panels.getByRole("button", { name: /^Engineering/ })).toBeVisible();
++  await expect(panels.getByRole("button", { name: /^Asset Management/ })).toBeVisible();
++  await showing.getByRole("radio", { name: "Engineering" }).click();
++  await expect(panels).toHaveCount(0);
++  await showing.getByRole("radio", { name: "Both divisions" }).click();
++  await panels.getByRole("button", { name: /^Asset Management/ }).click();
++  await expect(page.locator(".app-canvas")).toHaveAttribute("data-section", "asset");
++  await expect(page.locator(".rail nav").getByRole("button", { name: "Asset Management" })).toHaveAttribute("aria-current", "page");
++  expect(await serious(page)).toEqual([]);
++});
+diff --git a/tests/browser/workspace.spec.ts b/tests/browser/workspace.spec.ts
+index e27cecd..200a18b 100644
+--- a/tests/browser/workspace.spec.ts
++++ b/tests/browser/workspace.spec.ts
+@@ -21,7 +21,7 @@ test("development login selects separate synthetic profiles without live auth",
+   });
+   await page.goto("/");
+   await expect(
+-    page.getByRole("button", { name: "Continue with Auth0" }),
++    page.getByRole("button", { name: "Sign in with your Dreniak account" }),
+   ).toBeVisible();
+   await expect(page.getByRole("alert")).toHaveCount(0);
+   const secretButton = page.getByRole("button", {
+@@ -50,7 +50,7 @@ test("development login selects separate synthetic profiles without live auth",
+     ),
+   ).toEqual([]);
+   await expect(
+-    page.getByRole("button", { name: "Continue with Auth0" }),
++    page.getByRole("button", { name: "Sign in with your Dreniak account" }),
+   ).toHaveCount(0);
+   await expect(page.getByLabel("Email address")).toHaveCount(0);
+   await expect(chooser).toHaveValue("test-director");
+@@ -67,7 +67,7 @@ test("development login selects separate synthetic profiles without live auth",
+   await expect(page.getByRole("button", { name: "Return to sign in" })).toBeVisible();
+   await page.getByRole("button", { name: "Return to sign in" }).click();
+   await expect(
+-    page.getByRole("button", { name: "Continue with Auth0" }),
++    page.getByRole("button", { name: "Sign in with your Dreniak account" }),
+   ).toBeVisible();
+   await page
+     .getByRole("button", { name: "Authorised access only." })

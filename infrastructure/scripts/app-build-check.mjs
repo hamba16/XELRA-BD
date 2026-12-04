@@ -16,7 +16,7 @@ for (const file of files) {
 }
 if (total > 250 * 1024) throw Error(`JavaScript budget exceeded: ${total} bytes gzip`);
 // Explicit known routes retain a real 404 for unknown paths on both hosts.
-writeFileSync('out/_redirects', ['/auth/callback/ /index.html 200', '/inbox /index.html 200', '/projects /index.html 200', '/people /index.html 200', '/documents /index.html 200', '/finance /index.html 200', '/settings /index.html 200', '/capture /index.html 200', '/help /index.html 200', '/admin /index.html 200'].join('\n') + '\n');
+writeFileSync('out/_redirects', ['/auth/callback/ /index.html 200', '/inbox /index.html 200', '/requests /index.html 200', '/engineering /index.html 200', '/assets /index.html 200', '/projects /index.html 200', '/people /index.html 200', '/documents /index.html 200', '/finance /index.html 200', '/settings /index.html 200', '/capture /index.html 200', '/help /index.html 200', '/admin /index.html 200'].join('\n') + '\n');
 const version=createHash('sha256').update(readFileSync('out/index.html')).digest('hex').slice(0,16);
 const cacheFiles=['/','/index.html','/manifest.webmanifest',...readdirSync('out/assets').map(f=>'/assets/'+f),...readdirSync('out/brand').map(f=>'/brand/'+f)];
 writeFileSync('out/sw.js', `const CACHE='xelra-shell-${version}';const FILES=${JSON.stringify(cacheFiles)};
