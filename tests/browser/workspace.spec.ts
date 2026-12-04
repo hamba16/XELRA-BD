@@ -508,7 +508,7 @@ test("mobile and dark themes fit narrow viewports", async ({ page }) => {
 test("shared workspace design preserves readable metadata, mobile focus and form reflow", async ({ page }) => {
   await loginAs(page);
   const navigate = async (name: string) => {
-    await page.getByRole("button", { name: /Find or do something|^Find$/ }).click();
+    await page.getByRole("button", { name: /Find or do something/ }).click();
     await page.getByLabel("Find a page or action").fill(name);
     await page.getByRole("dialog").getByRole("button", { name: `${name} Go to`, exact: true }).click();
   };

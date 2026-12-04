@@ -212,13 +212,23 @@ export function NotificationHistory({ backend }: { backend: Backend }) {
   return <details className="workflow-notifications"><summary>Notification history</summary><LoadState {...list} />
     {list.data?.map(row => <div className="section-heading" key={String(row.id)}><span>{text(row.event).replaceAll(".", " ")} · {row.read_at ? "Read" : "Unread"}{row.failed_at ? " · Delivery failed" : ""}</span>
       <Action backend={backend} name="read_notification" args={{ p_id: row.id }} onDone={list.reload}>Mark read</Action></div>)}
-    {!list.loading && !list.data?.length && <p>No notifications yet.</p>}
+    {!list.loading && !list.error && !list.data?.length && <p>No notifications yet. Updates about your work will appear here.</p>}
   </details>;
 }
 export function OperationalOverview({ backend }: { backend: Backend }) {
   const summary = useRpc<{ projects: Row[]; headcount: Row[]; pending_on_me: number; my_open_checklists: number; cash_state: string }>(backend, "dashboard");
-  return <details className="workflow-notifications"><summary>Operational overview</summary><LoadState {...summary} />{summary.data && <>
+  return <details className="workflow-notifications" open><summary>Operational overview</summary><LoadState {...summary} />{summary.data && <>
     <p>Cash position: {summary.data.cash_state}. Pending decisions: {summary.data.pending_on_me}. My open checklists: {summary.data.my_open_checklists}.</p>
+    {summary.data.projects.length > 0 && <ul className="progress-list" aria-label="Project progress">
+      {summary.data.projects.map(project => {
+        const value = Number(project.progress);
+        const progress = project.progress != null && Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : null;
+        return <li key={String(project.code)}>
+          <div className="progress-label"><strong>{text(project.code)}</strong><span>{text(project.health)} · {progress === null ? "Progress unavailable" : `${progress}% complete`}</span></div>
+          {progress !== null && <progress value={progress} max={100} aria-label={`${text(project.code)} completion`} />}
+        </li>;
+      })}
+    </ul>}
     <Records rows={summary.data.projects} columns={[["code", "Project"], ["health", "Health"], ["progress", "Progress %"], ["budget_ugx", "Budget UGX"], ["actual_ugx", "Actual UGX"]]} />
     <Records rows={summary.data.headcount} columns={[["division", "Division"], ["role_code", "Role"], ["people", "Active people"]]} />
   </>}</details>;

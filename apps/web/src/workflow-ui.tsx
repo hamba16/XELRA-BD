@@ -35,8 +35,11 @@ export function useRpc<T>(backend: Backend, name: string, args: Record<string, u
   }, [backend, name, serialized, revision]);
   return { data, error, loading, reload: () => setRevision(n => n + 1) };
 }
+export function LoadingState({ label = "Loading records…" }: { label?: string }) {
+  return <div className="loading-state" role="status"><span>{label}</span><div className="loading-lines" aria-hidden="true"><i /><i /><i /></div></div>;
+}
 export function LoadState({ loading, error, reload }: { loading: boolean; error: string; reload?: () => void }) {
-  return <>{loading && <div className="loading-state" role="status"><span>Loading records…</span><div className="loading-lines" aria-hidden="true"><i /><i /><i /></div></div>}{error && <div className="notice error"><p role="alert">{error}</p>{reload && <button type="button" onClick={reload}>Try again</button>}</div>}</>;
+  return <>{loading && <LoadingState />}{error && <div className="notice error"><p role="alert">{error}</p>{reload && <button type="button" onClick={reload}>Try again</button>}</div>}</>;
 }
 export function RpcForm({ backend, profile, name, title, fields, build, onSaved, submit = "Save changes", initialKey = "", children }: {
   backend: Backend; profile: Profile; name: string; title: string; fields: Field[];

@@ -1,6 +1,5 @@
 import { useEffect, type ReactNode } from "react";
 import type { Division } from "../data";
-import './canvas-art.css';
 
 export type Section = "corporate" | "engineering" | "asset";
 export const sectionForDivision = (division: Division): Section =>

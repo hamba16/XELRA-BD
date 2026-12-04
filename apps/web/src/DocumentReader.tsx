@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { readPrivateFile, type DocumentRow, type Profile } from './data';
 import { LocalFileStore } from './local-files';
 import { Reader } from './archetypes';
-import './design/reader.css';
 
 export default function DocumentReader({ document: record, profile, preview, onClose }: { document: DocumentRow; profile: Profile; preview: boolean; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);

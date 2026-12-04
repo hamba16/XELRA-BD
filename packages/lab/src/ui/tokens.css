@@ -1,44 +1,165 @@
-/* XELRA design tokens. Brand values come from Dreniak's guideline and the DreniakSite repo;
-   tints are generated in OKLab from the two brand colours; contrast ratios were computed, see blueprint section 9.3. */
+/* XELRA token authority: brand, semantic surfaces, type, space, shape and elevation.
+   Division identity never defines action colour. See docs/DESIGN_SYSTEM.md. */
 :root {
-  /* brand */
-  --red-900:#53090f; --red-500:#991923; --red-400:#c97c77; --red-300:#e1b0ac; --red-200:#f1d7d5; --red-50:#f9edec;
-  --indigo-900:#041729; --indigo-500:#0d3251; --indigo-400:#697e94; --indigo-300:#a2b0be; --indigo-200:#d0d7de; --indigo-50:#eaedf0;
-  /* neutrals */
-  --ink:#111111; --paper:#f7f7f5; --surface:#ffffff; --night:#080808; --raised:#141414;
-  --text:#111111; --text-muted:#5a5a58;          /* 6.4:1 on paper */
-  --hairline:#dcdcd9;                            /* decoration only, never the only cue */
-  --control-border:#767671;                      /* 4.3:1 on paper, passes the 3:1 rule for inputs */
-  /* status: never the division colours, always paired with an icon and a word */
-  --ok:#1f6f4a; --warn:#8a5300; --danger:#a3201c; --info:#2f6a9e;
-  /* lens: the identity colour of whatever division you are looking at (default: combined = ink) */
-  --lens:var(--ink); --lens-text:var(--ink); --lens-soft:#ecece9; --lens-on:#ffffff;
-  /* type: modular scale 1.2 from 14px */
-  --font-sans:"Sweet Sans Pro","General Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --font-mono:"JetBrains Mono","IBM Plex Mono",ui-monospace,monospace;
-  --t-12:.75rem; --t-14:.875rem; --t-17:1.05rem; --t-20:1.26rem; --t-24:1.51rem; --t-29:1.81rem; --t-35:2.18rem; --t-42:2.61rem;
-  /* space on a 4px grid */
-  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px; --s8:64px;
-  /* shape: square by default, one rounded corner is the signature (the arc of the mark) */
-  --r-0:0; --r-1:2px; --corner-d:0 0 28px 0;
-  /* motion: ease-out only, no bounce */
-  --ease:cubic-bezier(.2,.7,.1,1); --d1:120ms; --d2:200ms; --d3:320ms;
+  --red-900: #53090f;
+  --red-500: #991923;
+  --red-400: #c97c77;
+  --red-300: #e1b0ac;
+  --red-200: #f1d7d5;
+  --red-50: #f9edec;
+  --indigo-900: #041729;
+  --indigo-500: #0d3251;
+  --indigo-400: #697e94;
+  --indigo-300: #a2b0be;
+  --indigo-200: #d0d7de;
+  --indigo-50: #eaedf0;
+  --ink: #111111;
+  --paper: var(--brand-cream);
+  --surface: #ffffff;
+  --night: #080808;
+  --raised: var(--brand-paper);
+  --text: var(--brand-ink);
+  --text-muted: #55534f;
+  --hairline: #d7d3ca;
+  --control-border: #74716a;
+  --ok: #1f6f4a;
+  --warn: #805000;
+  --danger: #a3201c;
+  --info: #2f6a9e;
+  --lens: var(--ink);
+  --lens-text: var(--ink);
+  --lens-soft: #ecece9;
+  --lens-on: #ffffff;
+  --font-sans: var(--font-ui);
+  --font-mono: var(--font-ui);
+  --t-12: .75rem;
+  --t-14: .875rem;
+  --t-17: 1.05rem;
+  --t-20: 1.26rem;
+  --t-24: 1.51rem;
+  --t-29: 1.81rem;
+  --t-35: 2.18rem;
+  --t-42: 2.61rem;
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+  --s8: 64px;
+  --r-0: 0;
+  --r-1: var(--radius-ctl);
+  --corner-d: 12px 12px 28px 12px;
+  --ease: cubic-bezier(.2,.7,.1,1);
+  --d1: 120ms;
+  --d2: 200ms;
+  --d3: 320ms;
+  color-scheme: light;
+  --brand-red: #991923;
+  --brand-indigo: #0d3251;
+  --brand-ink: #0b0c0d;
+  --brand-cream: #f5f1e8;
+  --brand-paper: #fcfaf6;
+  --canvas: var(--paper);
+  --surface-solid: var(--surface);
+  --text-2: var(--text);
+  --text-3: var(--text-muted);
+  --hair: var(--hairline);
+  --section: var(--brand-ink);
+  --section-on: var(--brand-cream);
+  --section-text: var(--brand-ink);
+  --radius-ctl: 8px;
+  --radius-card: 12px;
+  --radius-chrome: 16px;
+  --font-ui: "Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-ui);
+  --action: var(--brand-ink);
+  --action-on: #ffffff;
+  --t-fast: 140ms;
+  --t-base: 200ms;
+  --t-sheet: 320ms;
+  --ease-snap: var(--ease);
+  --ease-soft: var(--ease);
+  --lg-blur: 14px;
+  --lg-sat: 1.06;
+  --lg-fill: color-mix(in srgb, var(--surface) 92%, transparent);
+  --lg-edge: color-mix(in srgb, var(--brand-ink) 10%, transparent);
+  --lg-spec: rgb(255 255 255 / 0.7);
+  --lg-shadow: 0 1px 2px rgb(11 12 13 / 0.06), 0 10px 30px rgb(11 12 13 / 0.08);
+  --workspace-rule: var(--hairline);
+  --workspace-hover: #ede9e0;
+  --workspace-blue: var(--text-muted);
+  --rail-bg: var(--brand-ink);
+  --rail-text: var(--brand-cream);
+  --rail-muted: #c5c0b5;
+  --rail-line: var(--brand-cream);
+  --revision: var(--rail-muted);
+  --rail-width: 248px;
+  --overlay: var(--surface);
+  --radius-pill: 999px;
+  --shadow-panel: 0 2px 8px rgb(11 12 13 / 0.04);
+  --z-decoration: -1;
+  --z-content: 1;
+  --z-rail: 10;
+  --z-sticky: 20;
+  --z-navigation: 30;
+  --z-notice: 40;
+}
+[data-theme="dark"] {
+  --text: #f5f1e8;
+  --text-muted: #bab6ae;
+  --surface: #15171a;
+  --paper: #0e0f11;
+  --hairline: #51504d;
+  --control-border: #88857d;
+  --ok: #5bbf8f;
+  --warn: #e0a458;
+  --danger: #ef8a85;
+  --info: #7fb2e0;
+  --lens: var(--text);
+  --lens-text: var(--text);
+  --lens-soft: #1d1d1c;
+  --lens-on: #111111;
+  color-scheme: dark;
+  --canvas: #0e0f11;
+  --surface-solid: var(--surface);
+  --text-2: var(--text);
+  --text-3: var(--text-muted);
+  --hair: rgb(255 255 255 / 0.1);
+  --section: var(--brand-cream);
+  --section-on: var(--brand-ink);
+  --section-text: var(--brand-cream);
+  --action: #e4ecf1;
+  --action-on: #0b0c0d;
+  --lg-fill: color-mix(in srgb, var(--surface) 92%, transparent);
+  --lg-edge: rgb(255 255 255 / 0.1);
+  --lg-spec: rgb(255 255 255 / 0.16);
+  --lg-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px rgb(0 0 0 / 0.35);
+  --workspace-rule: var(--hairline);
+  --workspace-hover: #202429;
+  --workspace-blue: #bab6ae;
+  --rail-bg: #0b0c0d;
+  --rail-text: #f5f1e8;
+  --rail-muted: #bab6ae;
+  --raised: #1b1e22;
+  --overlay: #202429;
+  --shadow-panel: 0 2px 8px rgb(0 0 0 / 0.16);
 }
 [data-lens="eng"] { --lens:var(--red-500);    --lens-text:var(--red-500);    --lens-soft:var(--red-50);    --lens-on:#ffffff; }
 [data-lens="amg"] { --lens:var(--indigo-500); --lens-text:var(--indigo-500); --lens-soft:var(--indigo-50); --lens-on:#ffffff; }
-
-[data-theme="dark"] {
-  --text:#f7f7f5; --text-muted:#a3a3a0; --surface:var(--raised); --paper:var(--night);
-  --hairline:#2a2a28; --control-border:#80807b;
-  --ok:#5bbf8f; --warn:#e0a458; --danger:#ef8a85; --info:#7fb2e0;
-  --lens:var(--text); --lens-text:var(--text); --lens-soft:#1d1d1c; --lens-on:#111111;
-}
-/* brand red and indigo fail as text on near-black (2.4:1 and 1.5:1), so dark mode uses their lighter tints */
 [data-theme="dark"][data-lens="eng"] { --lens:var(--red-400);    --lens-text:var(--red-300);    --lens-soft:#2a1315; --lens-on:#111111; }
 [data-theme="dark"][data-lens="amg"] { --lens:var(--indigo-400); --lens-text:var(--indigo-300); --lens-soft:#101c28; --lens-on:#ffffff; }
-
-:focus-visible { outline:2px solid var(--text); outline-offset:2px; }   /* one focus ring for every lens */
-@media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:.01ms !important; transition-duration:.01ms !important; } }
-body { background:var(--paper); color:var(--text); font-family:var(--font-sans); font-variant-numeric:tabular-nums; }
-h1,h2,h3 { font-weight:500; letter-spacing:-.045em; line-height:1.08; }
-.doc-no { font-family:var(--font-mono); font-size:var(--t-12); letter-spacing:.02em; }
+[data-section="corporate"] { --section: var(--brand-ink); --section-on: var(--brand-cream); --section-text: var(--brand-ink); }
+[data-section="engineering"] { --section: var(--brand-red); --section-on: #fff; --section-text: var(--brand-red); }
+[data-section="asset"] { --section: var(--brand-indigo); --section-on: #fff; --section-text: var(--brand-indigo); }
+html[data-theme="dark"] [data-section="corporate"], html[data-theme="dark"][data-section="corporate"] { --section: var(--brand-cream); --section-on: var(--brand-ink); --section-text: var(--brand-cream); }
+html[data-theme="dark"] [data-section="engineering"], html[data-theme="dark"][data-section="engineering"] { --section-text: color-mix(in oklab, var(--brand-red) 52%, #fff); }
+html[data-theme="dark"] [data-section="asset"], html[data-theme="dark"][data-section="asset"] { --section-text: color-mix(in oklab, var(--brand-indigo) 45%, #fff); }
+@supports not (transition-timing-function: linear(0, 1)) {
+  :root { --ease-snap: cubic-bezier(0.2, 0.8, 0.2, 1); --ease-soft: cubic-bezier(0.34, 1.3, 0.64, 1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --t-fast: 1ms; --t-base: 1ms; --t-sheet: 1ms; --ease-snap: linear; --ease-soft: linear; }
+}
+:root[data-motion="reduce"] { --t-fast: 1ms; --t-base: 1ms; --t-sheet: 1ms; --ease-snap: linear; --ease-soft: linear; }

@@ -1,3 +1,9 @@
+import { LoadingState } from "./workflow-ui";
+import { WorkspaceNavigation } from "./WorkspaceNavigation";
+import { InboxDashboard } from "./InboxDashboard";
+import { DivisionWorkspace } from "./DivisionWorkspace";
+import { DraftForm } from "./DraftForm";
+import { DesignStylePage } from "./DesignStylePage";
 import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/inter";
@@ -7,14 +13,9 @@ import {
   SplitMark,
   type Lens,
 } from "../../../packages/lab/src/ui/LensSwitcher";
-import {
-  ApprovalCard,
-  type Approval,
-} from "../../../packages/lab/src/ui/ApprovalCard";
 import { CommandPalette, type PaletteCommand } from "./design/CommandPalette";
 import { LensMark } from "./design/LensMark";
 import { EmptyState } from './design/EmptyState';
-import "./design/shell-motion.css";
 import { Outbox } from "../../../packages/lab/src/lib/offline-queue";
 import { BrowserStore } from "./queue";
 import {
@@ -29,25 +30,17 @@ import {
   type Profile,
 } from "./data";
 import { writeWorkspacePreferences, readWorkspacePreferences, type WorkspacePreferences } from "./workspace-preferences";
-import "../../../packages/lab/src/ui/tokens.css";
 import "./style.css";
-import "./design/tokens.css";
-import "./design/glass.css";
-import "./design/matte.css";
-import "./design/workspace-theme.css";
-import "./design/data-craft.css";
 import { GlassProvider } from "./design/GlassProvider";
 import { SectionScope } from "./design/SectionScope";
 import { morphFrom, navigateWithTransition } from "./design/motion";
 import { LiquidSegmented } from "./design/LiquidSegmented";
 import { useRefraction } from "./design/refraction";
 import {
-  RevisionOutline,
-  SidebarDrafting,
   WorkspaceIcon,
 } from "./WorkspaceMotifs";
 import { Home, Collection, Workspace, Flow } from "./archetypes";
-import { RequestWorkspace, ApprovalHealth } from "./RequestWorkspace";
+import { OperationsHealth } from "./OperationsHealth";
 import { sendFieldJob } from "./field-attachments";
 import { LocalFileStore, compressPhoto, fileDigest, type StoredFile } from "./local-files";
 const BusinessWorkspace = lazy(() => import("./BusinessWorkspace"));
@@ -55,8 +48,6 @@ const FinanceWorkspace = lazy(() => import("./FinanceWorkspace"));
 const SettingsWorkspace = lazy(() => import("./WorkspaceSettings"));
 const DocumentWorkspace = lazy(() => import("./DocumentWorkspace"));
 const FieldReportHistory = lazy(() => import("./FieldReportHistory"));
-const NotificationHistory = lazy(() => import("./BusinessWorkspace").then(m => ({ default: m.NotificationHistory })));
-const OperationalOverview = lazy(() => import("./BusinessWorkspace").then(m => ({ default: m.OperationalOverview })));
 
 const money = (n: number) =>
   new Intl.NumberFormat("en-UG", {
@@ -87,6 +78,10 @@ function App() {
     [loading, setLoading] = useState(false);
   const [lens, setLens] = useState<Lens>("combined"),
     [page, setPage] = useState(location.pathname.split("/")[1] || "inbox");
+  useEffect(() => {
+    const name = page === "inbox" ? "Inbox" : page === "__style" ? "Design system" : label(page);
+    document.title = `${name} · XELRA`;
+  }, [page]);
   const [form, setForm] = useState(""),
     [palette, setPalette] = useState(false),
     [query, setQuery] = useState(""),
@@ -183,6 +178,12 @@ function App() {
     window.addEventListener("popstate", pop);
     return () => window.removeEventListener("popstate", pop);
   }, []);
+  useEffect(() => {
+    if (!data) return;
+    // Native dialog close restores its trigger; route focus belongs after that restoration.
+    const frame = requestAnimationFrame(() => document.getElementById("main")?.focus({ preventScroll: true }));
+    return () => cancelAnimationFrame(frame);
+  }, [page, Boolean(data)]);
   const can = (p: string) => Boolean(data?.profile.permissions.includes(p));
   const canSee = {
     eng: Boolean(
@@ -433,27 +434,25 @@ function App() {
   }
   if (!backend)
     return (
-      <div className="signin">
+      <main className="signin">
         <section className="brand-panel">
           <SplitMark
             lens="combined"
             canSee={{ eng: true, amg: true }}
             size={94}
           />
+          <p className="signin-product">XELRA</p>
           <p className="eyebrow">DRENIAK · LIVE THE FUTURE</p>
           <h1>
-            One company.
-            <br />A clearer working day.
+            A clearer
+            <br />working day.
           </h1>
           <p>
             Engineering and Asset Management.
             <br />
             Connected work. Considered decisions.
           </p>
-          <img
-            src="/brand/lens-states.png"
-            alt="The Dreniak division mark, shown in four access states"
-          />
+          <div className="signin-divisions"><span>Engineering</span><span>Asset Management</span></div>
         </section>
         <section className="signin-form">
           <span className="wordmark">
@@ -563,13 +562,13 @@ function App() {
             </button>
           </footer>
         </section>
-      </div>
+      </main>
     );
   if (!data)
     return (
       <main className="loading">
-        <h1>XELRA</h1>
-        <p role="status">{loading ? "Opening your workspace…" : error}</p>
+        <div className="loading-brand"><SplitMark lens="combined" canSee={{ eng: true, amg: true }} size={48} /><h1>XELRA</h1></div>
+        {loading ? <LoadingState label="Opening your workspace…" /> : <p role="alert">{error}</p>}
         {!loading && <button onClick={() => void refresh()}>Try again</button>}
         <button onClick={() => void signOut()}>Sign out</button>
       </main>
@@ -586,6 +585,7 @@ function App() {
     (
       {
         inbox: "Your working day",
+        __style: "XELRA design system",
         engineering: "Engineering",
         assets: "Asset Management",
         projects: "Projects",
@@ -746,112 +746,13 @@ function App() {
       <a className="skip" href="#main">
         Skip to content
       </a>
-      <aside className="rail">
-        <SidebarDrafting />
-        <div className="rail-brand-row">
-          <button className="brand-link" onClick={() => nav("inbox")}>
-            <span className="brand-mark">
-              <SplitMark lens={lens} canSee={canSee} size={44} />
-            </span>
-            <span className="brand-name">
-              XELRA<small>DRENIAK</small>
-            </span>
-          </button>
-          <button
-            className="rail-toggle"
-            type="button"
-            aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-            aria-expanded={!sidebarCollapsed}
-            aria-controls="primary-navigation"
-            onClick={() => setSidebarCollapsed((collapsed) => !collapsed)}
-          >
-            <svg
-              className="rail-toggle-icon"
-              viewBox="0 0 24 24"
-              width="18"
-              height="18"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-              focusable="false"
-            >
-              <path d="m15 5-7 7 7 7" />
-            </svg>
-          </button>
-        </div>
-        <p className="rail-label">WORKSPACE</p>
-        <nav id="primary-navigation">
-          {navItems.map(([id, name]) => (
-            <button
-              key={id}
-              aria-current={page === id ? "page" : undefined}
-              title={sidebarCollapsed ? name : undefined}
-              onClick={() => nav(id)}
-            >
-              <span className="nav-symbol" aria-hidden="true">
-                <WorkspaceIcon name={id} />
-              </span>
-              <span className="nav-label">{name}</span>
-              {id === "inbox" && pending.length > 0 && (
-                <span className="count">{pending.length}</span>
-              )}
-              <RevisionOutline />
-            </button>
-          ))}
-        </nav>
-        <div className="rail-bottom">
-          <div className="rail-profile">
-            <span className="avatar" aria-hidden="true">
-              {avatarUrl ? <img src={avatarUrl} alt="" /> : <svg
-                className="profile-icon"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                focusable="false"
-              >
-                <circle cx="12" cy="8" r="3.25" />
-                <path d="M5 20v-1.25a7 7 0 0 1 14 0V20" />
-              </svg>}
-            </span>
-            <strong className="rail-profile-name">{data.profile.name}</strong>
-            <small className="rail-profile-role">{label(data.profile.principal)}</small>
-          </div>
-          <div className="rail-account-actions">
-            <span className="rail-account-divider" aria-hidden="true" />
-            <button
-              onClick={() => void signOut()}
-              title={sidebarCollapsed ? "Sign out" : undefined}
-            >
-              <span className="sign-out-label">Sign out</span>
-              <svg
-                className="sign-out-icon"
-                viewBox="0 0 24 24"
-                width="18"
-                height="18"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.6"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-                focusable="false"
-              >
-                <path d="M10 17l5-5-5-5M15 12H3" />
-                <path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7" />
-              </svg>
-            </button>
-          </div>
-        </div>
-      </aside>
+      <WorkspaceNavigation lens={lens} canSee={canSee} sidebarCollapsed={sidebarCollapsed}
+        onToggle={() => setSidebarCollapsed(value => !value)} nav={nav} navItems={navItems}
+        page={page} pendingCount={pending.length} profile={data.profile} avatarUrl={avatarUrl} signOut={signOut} />
       <div className="workspace">
         <header ref={topbarRef} className="topbar lg chrome-top">
           <span className="spine" aria-hidden="true" />
+          <span className="mobile-product">XELRA</span>
           <LensMark lens={lens} canSee={canSee} />
           {data.profile.principal === "staff" || data.profile.principal === "it_admin" ? (
             (canSee.eng && canSee.amg) ? (
@@ -871,10 +772,12 @@ function App() {
           ) : <strong>{data.profile.principal === "client" ? "Your projects" : data.profile.principal === "contractor" ? "Your engagements" : "Audit workspace"}</strong>}
           <div className="top-actions">
             <button className="search-command" onClick={() => setPalette(true)}>
-              Find or do something <kbd>Ctrl K</kbd>
+              Find or do something <kbd>{navigator.platform.includes("Mac") ? "⌘ K" : "Ctrl K"}</kbd>
             </button>
             <button
               className={syncError ? "error" : "sync"}
+              aria-expanded={queueOpen}
+              aria-controls="offline-queue"
               onClick={() => setQueueOpen((v) => !v)}
             >
               {syncing
@@ -898,7 +801,7 @@ function App() {
             <div className="page-heading-copy">
               <p className="eyebrow">
                 {lens === "combined"
-                  ? "Dreniak workspace"
+                  ? "XELRA / Operations"
                   : lens === "eng"
                     ? "Engineering"
                     : "Asset Management"}
@@ -973,7 +876,7 @@ function App() {
             </p>
           )}
           {queueOpen && (
-            <section className="queue-panel">
+            <section className="queue-panel" id="offline-queue">
               <h2>Saved on this device</h2>
               <p>
                 {queueCount} report{queueCount === 1 ? "" : "s"} waiting to
@@ -1080,140 +983,9 @@ function App() {
               </DraftForm>
             </section>
           )}
-          {page === "inbox" && (
-            <>
-              <Suspense fallback={<p role="status" className="loading-state">Loading notifications…</p>}><NotificationHistory backend={backend} /></Suspense>
-              <Suspense fallback={<p role="status" className="loading-state">Loading overview…</p>}><OperationalOverview backend={backend} /></Suspense>
-              <section className="summary">
-                <div className="summary-card">
-                  <span className="summary-icon" aria-hidden="true"><WorkspaceIcon name="projects" /></span>
-                  <div>
-                    <p>Projects in view</p>
-                    <strong>{projects.length}</strong>
-                    <small>Authorised project register</small>
-                  </div>
-                </div>
-                <div className="summary-card">
-                  <span className="summary-icon" aria-hidden="true"><WorkspaceIcon name="clock" /></span>
-                  <div>
-                    <p>Waiting on you</p>
-                    <strong>{pending.length}</strong>
-                    <small>Decisions ready to make</small>
-                  </div>
-                </div>
-                <div className="summary-card">
-                  <span className="summary-icon" aria-hidden="true"><WorkspaceIcon name="documents" /></span>
-                  <div>
-                    <p>Your open requests</p>
-                    <strong>
-                      {
-                        requests.filter(
-                          (r) =>
-                            r.requester === data.profile.id &&
-                            r.status === "pending",
-                        ).length
-                      }
-                    </strong>
-                    <small>Follow progress below</small>
-                  </div>
-                </div>
-                <div className="summary-card">
-                  <span className="summary-icon" aria-hidden="true"><WorkspaceIcon name="sync" /></span>
-                  <div>
-                    <p>Field queue</p>
-                    <strong>{queueCount}</strong>
-                    <small>
-                      {queueCount
-                        ? "Saved on this device"
-                        : "Nothing waiting to sync"}
-                    </small>
-                  </div>
-                </div>
-              </section>
-              <section className="dashboard-quick-actions" aria-labelledby="quick-actions-heading">
-                <h2 id="quick-actions-heading">Quick actions</h2>
-                <div className="quick-action-grid">
-                  {dashboardActions.map((action) => {
-                    return (
-                      <button
-                        className="quick-action"
-                        key={action.label}
-                        onClick={action.run}
-                      >
-                        <span className="quick-action-icon" aria-hidden="true">
-                          <WorkspaceIcon name={action.icon} />
-                        </span>
-                        <span>
-                          <strong>{action.label}</strong>
-                          <small>{action.description}</small>
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </section>
-              <div className="section-heading">
-                <h2>
-                  Waiting on you <span>{pending.length}</span>
-                </h2>
-              </div>
-              <div className="approval-list">
-                {pending.length ? (
-                  pending.map((r) => (
-                    <ApprovalCard
-                      key={r.id}
-                      a={{
-                        id: r.id,
-                        kind: r.kind as Approval["kind"],
-                        title: r.payload.title,
-                        requester: r.requester_name,
-                        amountUgx: r.amount_ugx,
-                        submittedAt: new Date(r.created_at).toLocaleDateString(
-                          "en-GB",
-                        ),
-                        step: r.current_step,
-                        steps: r.steps,
-                        waitingOn: r.waiting_on,
-                      }}
-                      onDecide={async (id, approve, comment) => {
-                        try {
-                          await backend.rpc("decide_request", {
-                            p_id: id,
-                            p_approve: approve,
-                            p_comment: comment || null,
-                          });
-                          setMessage(
-                            approve
-                              ? "Decision recorded."
-                              : "Sent back with your reason.",
-                          );
-                          await refresh();
-                        } catch (e) {
-                          setError((e as Error).message);
-                          throw e;
-                        }
-                      }}
-                    />
-                  ))
-                ) : (
-                  <Empty
-                    title="Nothing waiting on you."
-                    text="New decisions will appear here when they need your attention."
-                  />
-                )}
-              </div>
-              <RequestWorkspace
-                key={`${data.profile.id}-${lens}`}
-                backend={backend}
-                data={data}
-                division={
-                  lens === "combined" ? null : lens === "eng" ? "ENG" : "AMG"
-                }
-                onChanged={() => refresh()}
-              />
-            </>
-          )}
-          {page === "projects" && <Suspense fallback={<p role="status" className="loading-state">Loading workspace…</p>}><BusinessWorkspace mode="projects" backend={backend} data={data} onChanged={() => void refresh()} /></Suspense>}
+          {page === "inbox" && <InboxDashboard backend={backend} data={data} lens={lens} queueCount={queueCount}
+            dashboardActions={dashboardActions} refresh={() => refresh()} setMessage={setMessage} setError={setError} />}
+          {page === "projects" && <Suspense fallback={<LoadingState label="Loading workspace…" />}><BusinessWorkspace mode="projects" backend={backend} data={data} onChanged={() => void refresh()} /></Suspense>}
           {page === "engineering" && (
             <DivisionWorkspace
               division="ENG"
@@ -1232,11 +1004,11 @@ function App() {
               onOpenProjects={() => nav("projects")}
             />
           )}
-          {page === "documents" && <Suspense fallback={<p role="status" className="loading-state">Loading documents…</p>}><DocumentWorkspace
+          {page === "documents" && <Suspense fallback={<LoadingState label="Loading documents…" />}><DocumentWorkspace
             key={`${data.profile.id}-${lens}:${location.search}`} backend={backend} profile={data.profile}
             division={lens === "combined" ? null : lens === "eng" ? "ENG" : "AMG"}
             preview={preview} onChanged={() => void refresh()} /></Suspense>}
-          {page === "people" && <Suspense fallback={<p role="status" className="loading-state">Loading workspace…</p>}><BusinessWorkspace key={`${data.profile.id}:${location.search}`} mode="people" backend={backend} data={data} onChanged={() => void refresh()} /></Suspense>}
+          {page === "people" && <Suspense fallback={<LoadingState label="Loading workspace…" />}><BusinessWorkspace key={`${data.profile.id}:${location.search}`} mode="people" backend={backend} data={data} onChanged={() => void refresh()} /></Suspense>}
           {page === "capture" && (
             <section className="form-panel">
               <h2>New site note</h2>
@@ -1281,9 +1053,9 @@ function App() {
               )}
             </section>
           )}
-          {page === "capture" && <Suspense fallback={<p role="status" className="loading-state">Loading synced reports…</p>}><FieldReportHistory key={`${data.profile.id}:${queueCount}`} backend={backend} profile={data.profile} preview={preview} /></Suspense>}
-          {page === "finance" && <Suspense fallback={<p role="status" className="loading-state">Loading finance workspace…</p>}><FinanceWorkspace backend={backend} data={data} chartStyle={financeChartStyle} /></Suspense>}
-          {page === "settings" && <Suspense fallback={<p role="status" className="loading-state">Loading settings…</p>}>
+          {page === "capture" && <Suspense fallback={<LoadingState label="Loading synced reports…" />}><FieldReportHistory key={`${data.profile.id}:${queueCount}`} backend={backend} profile={data.profile} preview={preview} /></Suspense>}
+          {page === "finance" && <Suspense fallback={<LoadingState label="Loading finance workspace…" />}><FinanceWorkspace backend={backend} data={data} chartStyle={financeChartStyle} /></Suspense>}
+          {page === "settings" && <Suspense fallback={<LoadingState label="Loading settings…" />}>
             <SettingsWorkspace
               profile={data.profile}
               preferences={{ theme, financeChartStyle }}
@@ -1297,8 +1069,8 @@ function App() {
             {settingsStatus && <p role="status" className={settingsStatus.includes("could not") || settingsStatus.includes("invalid") ? "notice error" : "muted"}>{settingsStatus}</p>}
           </Suspense>}
           {page === "__style" && import.meta.env.DEV && <DesignStylePage />}
-          {page === "help" && <Suspense fallback={<p role="status" className="loading-state">Loading workspace…</p>}><BusinessWorkspace mode="help" backend={backend} data={data} onChanged={() => void refresh()} /></Suspense>}
-          {page === "admin" && can("ops.read") && <><Health backend={backend} /><Suspense fallback={<p role="status" className="loading-state">Loading audit verification…</p>}><BusinessWorkspace mode="admin" backend={backend} data={data} onChanged={() => void refresh()} /></Suspense></>}
+          {page === "help" && <Suspense fallback={<LoadingState label="Loading workspace…" />}><BusinessWorkspace mode="help" backend={backend} data={data} onChanged={() => void refresh()} /></Suspense>}
+          {page === "admin" && can("ops.read") && <><OperationsHealth backend={backend} /><Suspense fallback={<LoadingState label="Loading audit verification…" />}><BusinessWorkspace mode="admin" backend={backend} data={data} onChanged={() => void refresh()} /></Suspense></>}
           {![
             "inbox",
             "__style",
@@ -1348,165 +1120,6 @@ function App() {
     </SectionScope>
   );
 }
-function DesignStylePage() {
-  const [section, setSection] = useState<"corporate" | "engineering" | "asset">("corporate");
-  const [glass, setGlass] = useState<"solid" | "frosted" | "refract">("solid");
-  useEffect(() => {
-    document.documentElement.dataset.section = section;
-    document.documentElement.dataset.glass = glass;
-  }, [section, glass]);
-  return (
-    <section className="matte" aria-labelledby="design-system-title">
-      <h2 id="design-system-title">Working ledger style reference</h2>
-      <p className="muted">Development-only design reference for palette, typography, matte content and glass chrome.</p>
-      <div className="actions" aria-label="Style laboratory controls">
-        {(["corporate", "engineering", "asset"] as const).map((value) => (
-          <button key={value} className="btn btn-ghost" aria-pressed={section === value} onClick={() => setSection(value)}>
-            {value}
-          </button>
-        ))}
-        {(["solid", "frosted", "refract"] as const).map((value) => (
-          <button key={value} className="btn btn-ghost" aria-pressed={glass === value} onClick={() => setGlass(value)}>
-            {value}
-          </button>
-        ))}
-      </div>
-      <div className="style-lab-grid">
-        <article className="matte"><p className="eyebrow">TYPOGRAPHY</p><h2>Clear operating text</h2><p>Inter is the local UI family. Text remains legible on matte and glass surfaces.</p></article>
-        <article className="lg"><p className="eyebrow">GLASS CHROME</p><h2>Navigation layer</h2><button className="btn btn-primary">Primary action</button></article>
-        <article className="matte"><p className="eyebrow">TABLE ROW</p><table><tbody><tr><td>Document number</td><td>Released</td></tr></tbody></table></article>
-        <article className="matte"><p className="eyebrow">EMPTY STATE</p><h2>No items to show</h2><p className="muted">Create the first item or change the filters.</p><button className="btn btn-primary">Create item</button></article>
-      </div>
-    </section>
-  );
-}
-function DivisionWorkspace({
-  division,
-  label,
-  data,
-  onOpenDocuments,
-  onOpenProjects,
-}: {
-  division: Division;
-  label: string;
-  data: Snapshot;
-  onOpenDocuments: () => void;
-  onOpenProjects: () => void;
-}) {
-  const projects = data.projects.filter((project) => project.division === division);
-  const documents = data.documents.filter((document) => document.division === division);
-  const approvals = data.requests.filter((request) => request.division === division && request.status === "pending");
-  return (
-    <div className="division-home">
-      <section className="summary matte" aria-label={`${label} summary`}>
-        <article className="summary-card">
-          <p>Active projects</p>
-          <strong>{projects.length}</strong>
-          <small>{projects.length ? "Current division register" : "No projects in view"}</small>
-        </article>
-        <article className="summary-card">
-          <p>Documents</p>
-          <strong>{documents.length}</strong>
-          <small>{documents.length ? "Visible lifecycle records" : "No documents in view"}</small>
-        </article>
-        <article className="summary-card">
-          <p>Pending approvals</p>
-          <strong>{approvals.length}</strong>
-          <small>{approvals.length ? "Decisions in the shared inbox" : "No pending decisions"}</small>
-        </article>
-      </section>
-      <div className="division-home-grid">
-        <section className="matte">
-          <p className="eyebrow">{label.toUpperCase()}</p>
-          <h2>{division === "ENG" ? "Delivery work" : "Asset work"}</h2>
-          {projects.length ? (
-            <ul className="division-record-list">
-              {projects.slice(0, 6).map((project) => (
-                <li key={project.code}>
-                  <button type="button" className="request-title" onClick={onOpenProjects}>
-                    <strong>{project.code}</strong>
-                    <span>{project.title}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <Empty title={`No ${label} projects in view.`} text="Project access and creation are controlled by the existing Projects workspace." />
-          )}
-          <button className="btn btn-primary" type="button" onClick={onOpenProjects}>Open Projects</button>
-        </section>
-        <section className="matte">
-          <p className="eyebrow">SHARED DOCUMENTS</p>
-          <h2>Division records</h2>
-          {documents.length ? (
-            <ul className="division-record-list">
-              {documents.slice(0, 6).map((document) => (
-                <li key={document.id}>
-                  <button type="button" className="request-title" onClick={onOpenDocuments}>
-                    <strong>{document.doc_no}</strong>
-                    <span>{document.title}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <Empty title={`No ${label} documents in view.`} text="Open Documents to search or create a draft when your role allows." />
-          )}
-          <button className="btn" type="button" onClick={onOpenDocuments}>Open Documents</button>
-        </section>
-      </div>
-    </div>
-  );
-}
-function Health({ backend }: { backend: Backend }) {
-  const [health, setHealth] = useState<{
-      backup_ok: boolean;
-      keepalive_ok: boolean;
-      restore_drill_ok: boolean;
-      meters: {
-        kind: string;
-        ratio: number;
-        stale: boolean;
-        critical: boolean;
-        warning: boolean;
-      }[];
-    } | null>(null),
-    [error, setError] = useState("");
-  useEffect(() => {
-    backend
-      .rpc("health", {})
-      .then((h) => setHealth(h as NonNullable<typeof health>))
-      .catch((e) => setError(e.message));
-  }, [backend]);
-  if (error) return <p role="alert">{error}</p>;
-  if (!health) return <p role="status">Checking operations health…</p>;
-  return (
-    <section className="form-panel">
-      <h2>Operations health</h2>
-      <ApprovalHealth backend={backend} />
-      <p>Backup: {health.backup_ok ? "Recent success" : "Needs attention"}</p>
-      <p>
-        Keepalive: {health.keepalive_ok ? "Recent success" : "Needs attention"}
-      </p>
-      <p>
-        Restore drill:{" "}
-        {health.restore_drill_ok ? "Recent success" : "Needs attention"}
-      </p>
-      {health.meters.map((m) => (
-        <p key={m.kind}>
-          {label(m.kind)} ? {Math.round(m.ratio * 100)}% ?{" "}
-          {m.stale
-            ? "Stale measurement"
-            : m.critical
-              ? "Critical"
-              : m.warning
-                ? "Warning"
-                : "Within capacity"}
-        </p>
-      ))}
-    </section>
-  );
-}
 function Empty({ title, text }: { title: string; text: string }) {
   return <EmptyState title={title} body={text} />;
 }
@@ -1517,54 +1130,6 @@ function Status({ value }: { value: string }) {
       <span aria-hidden="true">{good ? "✓" : "◷"}</span>{" "}
       {label(value === "rejected" ? "sent back" : value)}
     </span>
-  );
-}
-function DraftForm({
-  draftKey,
-  onSubmit,
-  children,
-}: {
-  draftKey: string;
-  onSubmit: (e: React.FormEvent<HTMLFormElement>) => void;
-  children: React.ReactNode;
-}) {
-  const ref = useRef<HTMLFormElement>(null),
-    [saved, setSaved] = useState("");
-  useEffect(() => {
-    try {
-      const draft = JSON.parse(sessionStorage.getItem(draftKey) || "{}");
-      for (const [name, value] of Object.entries(draft)) {
-        const el = ref.current?.elements.namedItem(name);
-        if (
-          el instanceof HTMLInputElement ||
-          el instanceof HTMLTextAreaElement ||
-          el instanceof HTMLSelectElement
-        )
-          el.value = String(value);
-      }
-    } catch {}
-  }, [draftKey]);
-  return (
-    <form
-      ref={ref}
-      onSubmit={onSubmit}
-      onChange={() => {
-        try {
-          sessionStorage.setItem(
-            draftKey,
-            JSON.stringify(Object.fromEntries(new FormData(ref.current!))),
-          );
-          setSaved("Draft saved in this tab.");
-        } catch {
-          setSaved("Draft storage unavailable. Keep this tab open.");
-        }
-      }}
-    >
-      {children}
-      <p role="status" className="muted">
-        {saved}
-      </p>
-    </form>
   );
 }
 function IdentityWorkspace() {
