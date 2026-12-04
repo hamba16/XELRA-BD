@@ -21,7 +21,7 @@ test("development login selects separate synthetic profiles without live auth", 
   });
   await page.goto("/");
   await expect(
-    page.getByRole("button", { name: "Continue with Auth0" }),
+    page.getByRole("button", { name: "Sign in with your Dreniak account" }),
   ).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
   const secretButton = page.getByRole("button", {
@@ -50,7 +50,7 @@ test("development login selects separate synthetic profiles without live auth", 
     ),
   ).toEqual([]);
   await expect(
-    page.getByRole("button", { name: "Continue with Auth0" }),
+    page.getByRole("button", { name: "Sign in with your Dreniak account" }),
   ).toHaveCount(0);
   await expect(page.getByLabel("Email address")).toHaveCount(0);
   await expect(chooser).toHaveValue("test-director");
@@ -67,7 +67,7 @@ test("development login selects separate synthetic profiles without live auth", 
   await expect(page.getByRole("button", { name: "Return to sign in" })).toBeVisible();
   await page.getByRole("button", { name: "Return to sign in" }).click();
   await expect(
-    page.getByRole("button", { name: "Continue with Auth0" }),
+    page.getByRole("button", { name: "Sign in with your Dreniak account" }),
   ).toBeVisible();
   await page
     .getByRole("button", { name: "Authorised access only." })
@@ -202,7 +202,7 @@ test("button labels stay legible in disabled, dark, and enlarged-text states", a
     "Settings",
     "Field reports",
     "Helpdesk",
-    "Inbox",
+    "Home",
   ]) {
     await page.getByRole("button", { name: "Find", exact: true }).click();
     await page.getByLabel("Find a page or action").fill(destination);
@@ -228,7 +228,7 @@ test("blueprint sidebar keeps its revision outline quiet until hover", async ({
   expect(railMaterial.left).toBeGreaterThan(0);
   await expect(page.locator(".rail nav .nav-group-label").first()).toHaveText("Work");
   await expect(page.locator(".rail-profile .profile-icon")).toBeVisible();
-  await expect(page.locator(".rail-profile small")).toHaveText("Staff");
+  await expect(page.locator(".rail-profile small")).toHaveText("Both divisions");
   const account = page.locator(".rail-account-actions");
   const dividerWidth = await account
     .locator(".rail-account-divider")
@@ -280,7 +280,7 @@ test("blueprint sidebar keeps its revision outline quiet until hover", async ({
     page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
   ).toBe(true);
 });
-test("dashboard presents the supplied building image subtly and shortcuts open existing workflows", async ({
+test("home is calm and shortcuts open existing workflows", async ({
   page,
 }) => {
   await loginAs(page);
@@ -308,7 +308,7 @@ test("dashboard presents the supplied building image subtly and shortcuts open e
       const style = getComputedStyle(button);
       return { radius: style.borderRadius, backdropFilter: style.backdropFilter };
     });
-  expect(quickActionMaterial.radius).toBe("18px");
+  expect(quickActionMaterial.radius).toBe("16px");
   expect(quickActionMaterial.backdropFilter).toContain("blur(");
   expect(
     await page
@@ -316,16 +316,20 @@ test("dashboard presents the supplied building image subtly and shortcuts open e
       .first()
       .evaluate((button) => getComputedStyle(button).backdropFilter),
   ).toBe("none");
+  await page.locator(".rail nav").getByRole("button", { name: "Requests", exact: true }).click();
   expect(
     await page
       .locator(".request-title")
       .first()
       .evaluate((button) => getComputedStyle(button).backdropFilter),
   ).toBe("none");
-  // Division views are chosen in the side menu; the Central Director starts in Both.
+  await page.locator(".rail nav").getByRole("button", { name: /^Home/ }).click();
+  // The side menu lists places only. The Central Director chooses what to show with one switch on the page.
   const rail = page.locator(".rail nav");
-  await expect(rail.getByRole("button", { name: /^My view/ })).toHaveAttribute("aria-pressed", "true");
-  await expect(rail.getByRole("button", { name: /^Engineering/ })).toHaveAttribute("aria-pressed", "false");
+  await expect(rail.getByRole("button", { name: /^My view/ })).toHaveCount(0);
+  await expect(rail.locator("[aria-pressed]")).toHaveCount(0);
+  const showing = page.getByRole("radiogroup", { name: "Showing" });
+  await expect(showing.getByRole("radio", { name: "Both divisions" })).toHaveAttribute("aria-checked", "true");
   const restingStyle = await commandButton.evaluate((button) => {
     const style = getComputedStyle(button);
     return {
@@ -345,7 +349,7 @@ test("dashboard presents the supplied building image subtly and shortcuts open e
   });
   expect(hoverStyle.background).not.toBe(restingStyle.background);
   expect(hoverStyle.transform).not.toBe("none");
-  await page.locator(".rail nav").getByRole("button", { name: "Dark mode" }).focus();
+  await page.locator(".rail nav").getByRole("button", { name: "Settings" }).focus();
   await page.keyboard.press("Tab");
   const keyboardFocusIsVisible = await page.evaluate(() => {
     const active = document.activeElement;
@@ -356,51 +360,27 @@ test("dashboard presents the supplied building image subtly and shortcuts open e
     );
   });
   expect(keyboardFocusIsVisible).toBe(true);
-  const dashboardBackground = page.locator(".dashboard-background");
-  const heroImage = page.locator(".dashboard-background-image");
-  await expect(dashboardBackground).toHaveAttribute("aria-hidden", "true");
-  await expect(heroImage).toHaveAttribute("alt", "");
-  const imagePresentation = await heroImage.evaluate((image) => {
-    const element = image as HTMLImageElement;
-    const imageRect = element.getBoundingClientRect();
-    const backgroundRect = element.parentElement!.getBoundingClientRect();
-    return {
-      loaded: element.complete && element.naturalWidth > 0,
-      opacity: Number(getComputedStyle(element).opacity),
-      scaledUp: imageRect.width > backgroundRect.width,
-    };
-  });
-  expect(imagePresentation.loaded).toBe(true);
-  expect(imagePresentation.opacity).toBeGreaterThan(0);
-  expect(imagePresentation.opacity).toBeLessThan(0.4);
-  expect(imagePresentation.scaledUp).toBe(true);
-  const backgroundBounds = await dashboardBackground.boundingBox();
-  const mainBounds = await page.locator("main.dashboard-page").boundingBox();
-  expect(backgroundBounds).not.toBeNull();
-  expect(mainBounds).not.toBeNull();
-  expect(Math.abs(backgroundBounds!.width - mainBounds!.width)).toBeLessThan(1);
-  expect(backgroundBounds!.height).toBeGreaterThan(0);
-  expect(backgroundBounds!.height).toBeLessThan(mainBounds!.height);
-  const fade = await page.locator("main.dashboard-page").evaluate((element) =>
-    getComputedStyle(element, "::before").backgroundImage,
-  );
-  expect(fade).toContain("linear-gradient");
+  // Home has no background photo or gradient band: decisions come first.
+  await expect(page.locator(".dashboard-background")).toHaveCount(0);
+  await expect(page.locator(".x-hero-stats")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: /^Waiting on you/ })).toBeVisible();
   await page.getByRole("button", { name: /New field report/ }).click();
   await expect(
     page.getByRole("heading", { name: "New site note" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: /^Inbox/ }).click();
+  await page.getByRole("button", { name: /^Home/ }).click();
   await page.getByRole("button", { name: /Request leave/ }).click();
   await expect(page.getByLabel("Title", { exact: true })).toBeVisible();
   const primaryMaterial = await page
     .getByRole("button", { name: "Submit", exact: true })
     .evaluate((button) => {
       const style = getComputedStyle(button);
-      return { radius: style.borderRadius, highlight: style.backgroundImage };
+      return { radius: style.borderRadius, highlight: style.backgroundImage, fill: style.backgroundColor };
     });
-  // Redesign: primary actions are a glossy division-coloured fill with 12px corners.
+  // Main actions are one flat ink fill on every page; division colour never marks an action.
   expect(primaryMaterial.radius).toBe("12px");
-  expect(primaryMaterial.highlight).toContain("linear-gradient");
+  expect(primaryMaterial.highlight).toBe("none");
+  expect(primaryMaterial.fill).toBe("rgb(11, 12, 13)");
 });
 test("branded walkthrough: requests, drafts, division lens and offline persistence", async ({
   page,
@@ -433,15 +413,18 @@ test("branded walkthrough: requests, drafts, division lens and offline persisten
   );
   await page.getByRole("button", { name: "Submit", exact: true }).click();
   await expect(page.getByText("December leave", { exact: true })).toBeVisible();
-  const divisions = page.locator(".rail nav");
-  await divisions.getByRole("button", { name: /^Asset Management/ }).click();
+  // Opening a division page does not change what the rest of the app shows.
+  const menu = page.locator(".rail nav");
+  await menu.getByRole("button", { name: /^Asset Management/ }).click();
   await expect(page.locator(".app-canvas")).toHaveAttribute("data-section", "asset");
-  await page.getByRole("button", { name: /^Inbox/ }).first().click();
-  await expect(divisions.getByRole("button", { name: /^Asset Management/ })).toContainText("Viewing");
-  await expect(page.getByText("December leave", { exact: true })).toHaveCount(
-    0,
-  );
-  await divisions.getByRole("button", { name: /^My view/ }).click();
+  await menu.getByRole("button", { name: /^Home/ }).click();
+  await expect(page.locator(".app-canvas")).toHaveAttribute("data-section", "corporate");
+  await expect(page.getByText("December leave", { exact: true })).toBeVisible();
+  // The "Showing" switch is the one place that filters by division.
+  const showing = page.getByRole("radiogroup", { name: "Showing" });
+  await showing.getByRole("radio", { name: "Asset Management" }).click();
+  await expect(page.getByText("December leave", { exact: true })).toHaveCount(0);
+  await showing.getByRole("radio", { name: "Both divisions" }).click();
   await expect(page.getByText("December leave", { exact: true })).toBeVisible();
   await page.keyboard.press("Control+k");
   await expect(page.getByRole("dialog")).toBeVisible();
@@ -467,7 +450,7 @@ test("branded walkthrough: requests, drafts, division lens and offline persisten
     page.getByRole("button", { name: "✓ Saved", exact: true }),
   ).toBeVisible();
   await page
-    .getByRole("button", { name: "Inbox", exact: true })
+    .getByRole("button", { name: /^Home/ })
     .first()
     .click();
   await page.screenshot({
@@ -566,6 +549,10 @@ test("requester can inspect, cancel a withdrawal, withdraw and restore saved his
   await page.getByLabel("Last day").fill("2026-12-16");
   await page.getByLabel("Details", { exact: true }).fill("Cover is arranged.");
   await page.getByRole("button", { name: "Submit", exact: true }).click();
+  // Home shows the request; its full history lives on the Requests page.
+  await expect(page.getByText("Site cover leave", { exact: true })).toBeVisible();
+  await expect(page.locator(".view-switch")).toHaveCount(0);
+  await page.locator(".rail nav").getByRole("button", { name: "Requests", exact: true }).click();
   await page.getByRole("button", { name: "View stuck requests" }).click();
   await expect(page.getByLabel("Show requests")).toHaveValue("stuck");
   await page.getByRole("button", { name: "Open Site cover leave" }).click();
@@ -608,7 +595,7 @@ test("requester can inspect, cancel a withdrawal, withdraw and restore saved his
   ).toBeVisible();
   await page.getByRole("button", { name: "Helpdesk", exact: true }).click();
   await page
-    .getByRole("button", { name: "Inbox", exact: true })
+    .getByRole("button", { name: "Requests", exact: true })
     .first()
     .click();
   await expect(page.getByLabel("Show requests")).toHaveValue("mine");
@@ -664,6 +651,7 @@ test("request detail retains rejection reason and keyboard shortcuts do not fire
   page,
 }) => {
   await loginAs(page);
+  await page.locator(".rail nav").getByRole("button", { name: "Requests", exact: true }).click();
   await page.getByRole("button", { name: /^Open Roofing materials/ }).click();
   const detail = page.getByRole("complementary", {
     name: "Selected request details",

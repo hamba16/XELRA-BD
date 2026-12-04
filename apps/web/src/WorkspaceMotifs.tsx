@@ -1,5 +1,6 @@
 const paths: Record<string, string> = {
   inbox: "M4 5h16v14H4z M4 12h4l2 3h4l2-3h4",
+  requests: "M6 3h12v18H6z M9 8h1 M12 8h3 M9 12h1 M12 12h3 M9 16h1 M12 16h3",
   projects: "M3 7h7l2-3h9v16H3z M7 11h10 M7 15h6",
   people: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6 M3 20v-2a6 6 0 0 1 12 0v2 M16 5a3 3 0 0 1 0 6 M18 14a5 5 0 0 1 3 4v2",
   documents: "M6 3h8l4 4v14H6z M14 3v5h4 M9 12h6 M9 16h6",

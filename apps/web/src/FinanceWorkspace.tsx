@@ -181,8 +181,11 @@ function FinanceOverview({ backend, data, chartStyle }: Props & { chartStyle: Fi
   </section>;
 }
 export default function FinanceWorkspace({ ...props }: Props & { chartStyle: FinanceChartStyle }) {
-  const [tab, setTab] = useState("overview");
-  const tabs = ["overview", "records", "payroll", ...(props.data.profile.permissions.includes("finance.read") ? ["journals", "reconciliation"] : [])];
+  // People without a finance role see only their own claims and pay: no company-wide overview.
+  const perms = props.data.profile.permissions;
+  const personal = !["finance.read", "finance.manage", "payroll.read"].some(p => perms.includes(p));
+  const [tab, setTab] = useState(personal ? "records" : "overview");
+  const tabs = personal ? ["records", "payroll"] : ["overview", "records", "payroll", ...(perms.includes("finance.read") ? ["journals", "reconciliation"] : [])];
   return <div className="workflow-stack"><div className="actions" role="group" aria-label="Finance workspace">{tabs.map(t => <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>{t[0].toUpperCase() + t.slice(1)}</button>)}</div>
     {tab === "overview" ? <FinanceOverview {...props} /> : tab === "records" ? <FinancialRecords {...props} /> : tab === "payroll" ? <Payroll {...props} /> : tab === "journals" ? <Journals {...props} /> : <Reconciliation profileId={props.data.profile.id} />}
   </div>;

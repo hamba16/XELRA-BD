@@ -235,6 +235,41 @@ export function NotificationHistory({ backend }: { backend: Backend }) {
     {!list.loading && !list.error && !list.data?.length && <p>No notifications yet. Updates about your work will appear here.</p>}
   </details>;
 }
+const sentence = (value: unknown) => text(value).replaceAll(/[._]/g, " ").replace(/^./, c => c.toUpperCase());
+export function NotificationsCard({ backend }: { backend: Backend }) {
+  const list = useRpc<Row[]>(backend, "notification_page");
+  const rows = (list.data || []).slice(0, 5);
+  return <section className="home-card x-glass" aria-labelledby="home-notifications">
+    <header className="home-card-head"><h2 id="home-notifications">Notifications</h2></header>
+    <LoadState {...list} />
+    {rows.length ? <ul className="home-list">{rows.map(row => <li key={String(row.id)}>
+      <span className={`home-dot${row.read_at ? "" : " is-unread"}`} aria-hidden="true" />
+      <div className="home-list-main"><strong>{sentence(row.event)}</strong><small>{row.read_at ? "Read" : "Unread"}{row.failed_at ? " · Delivery failed" : ""}</small></div>
+      {!row.read_at && <Action backend={backend} name="read_notification" args={{ p_id: row.id }} onDone={list.reload}>Mark read</Action>}
+    </li>)}</ul> : !list.loading && !list.error && <p className="home-empty">You are all caught up.</p>}
+  </section>;
+}
+export function CompanyOverview({ backend }: { backend: Backend }) {
+  const summary = useRpc<{ projects: Row[]; headcount: Row[]; pending_on_me: number; my_open_checklists: number; cash_state: string }>(backend, "dashboard");
+  const d = summary.data;
+  const health: Record<string, number> = {};
+  for (const project of d?.projects || []) { const key = text(project.health) || "unknown"; health[key] = (health[key] || 0) + 1; }
+  const people = (d?.headcount || []).reduce((n, row) => n + Number(row.people || 0), 0);
+  return <section className="home-card x-glass" aria-labelledby="home-company">
+    <header className="home-card-head"><h2 id="home-company">Company overview</h2></header>
+    <LoadState {...summary} />
+    {d && <>
+      <dl className="home-facts">
+        <div className="home-facts-wide"><dt>Cash position</dt><dd>{sentence(d.cash_state)}</dd></div>
+        <div><dt>Active people</dt><dd>{people}</dd></div>
+        <div><dt>Open checklists</dt><dd>{d.my_open_checklists}</dd></div>
+      </dl>
+      {Object.keys(health).length > 0 && <ul className="home-list">{Object.entries(health).map(([key, count]) => <li key={key}>
+        <div className="home-list-main"><strong>{sentence(key)}</strong><small>Project health</small></div><strong>{count}</strong>
+      </li>)}</ul>}
+    </>}
+  </section>;
+}
 export function OperationalOverview({ backend }: { backend: Backend }) {
   const summary = useRpc<{ projects: Row[]; headcount: Row[]; pending_on_me: number; my_open_checklists: number; cash_state: string }>(backend, "dashboard");
   return <details className="workflow-notifications" open><summary>Operational overview</summary><LoadState {...summary} />{summary.data && <>
