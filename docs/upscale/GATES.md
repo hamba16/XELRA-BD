@@ -1,0 +1,27 @@
+# Upscale v2 gates
+
+Initial WP0 baseline on `ui-upscale` at `957de82`. PASS means executed successfully. NOT RUN means no claim has been made.
+
+- [x] G1: `npm run typecheck` and `npm run build` PASS. Build has a main-chunk warning above 500 kB.
+- [ ] G2: `npm test` and focused primitive tests NOT RUN.
+- [ ] G3: demo-content search FAIL at baseline. Synthetic preview records and sample labels exist under `apps/web/src/dev` and related gated preview copy.
+- [ ] G4: one token layer FAIL at baseline. App has a 2410-line stylesheet and a separate lab token sheet; verify definitions and imports before consolidation.
+- [x] G5: protected auth/data/file/queue/preference files unchanged at WP0 baseline.
+- [ ] G6: empty snapshot on every route, browser console clean NOT RUN.
+- [ ] G7: no horizontal overflow at 360 px on every main route NOT RUN.
+- [ ] G8: keyboard operation and visible focus NOT RUN.
+- [ ] G9: WCAG AA contrast and 44 px touch targets NOT RUN.
+- [ ] G10: reduced motion and reduced transparency NOT RUN.
+- [ ] G11: no em dash in changed UI copy NOT RUN. Existing source includes em dash copy.
+- [ ] G12: main/preview parity NOT PASS. Main is 3 commits ahead of preview and the branches have substantial source drift.
+
+## WP0 evidence
+
+- `git status --short`: clean before creating this file.
+- `git diff --stat main..preview/development-profiles`: 176 paths differ, 281 insertions and 4002 deletions from preview to main.
+- Unique commits: main has `81e8529`, `00b66a7`, `f121625` not on preview; preview has no unique commits.
+- `main..ui-upscale`: four UI branch commits; `ui-upscale..main`: one main commit.
+- CSS line counts: `apps/web/src/style.css` 2410; `packages/lab/src/ui/tokens.css` 165.
+- CSS imports: only `apps/web/src/main.tsx` imports `./style.css`.
+- Fixture keyword search: matches 11 files including gated preview data, UI placeholder labels, tests, and simulations. Inspect each hit before cleanup.
+- Baseline `npm run typecheck`: PASS. Baseline `npm run build`: PASS. Build output was captured to a temp log; no log is retained in the repository.
