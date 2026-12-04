@@ -878,6 +878,8 @@ function App() {
             {(index === 0 || navItems[index - 1][3] !== group) && <p className="nav-group-label" aria-hidden="true">{group}</p>}
             <button
               aria-current={page === id ? "page" : undefined}
+              aria-pressed={id in viewFor && bothDivisions ? lens === viewFor[id] : undefined}
+              className={id in viewFor ? `division-nav division-nav-${id}` : undefined}
               title={sidebarCollapsed ? name : undefined}
               onClick={() => go(id)}
             >
@@ -885,6 +887,7 @@ function App() {
                 {id === "engineering" ? <span className="division-mark is-eng" /> : id === "assets" ? <span className="division-mark is-amg" /> : <WorkspaceIcon name={id} />}
               </span>
               <span className="nav-label">{name}</span>
+              {id in viewFor && bothDivisions && lens === viewFor[id] && page !== id && <span className="viewing-tag">Viewing</span>}
               {id === "inbox" && pending.length > 0 && (
                 <span className="count">{pending.length}</span>
               )}
