@@ -1108,7 +1108,7 @@ function App() {
               onClick={() => nav("capture")}
             >
               Field reports
-            </button> : <button onClick={() => nav("projects")}>Projects</button>}
+            </button> : <button aria-current={page === "projects" ? "page" : undefined} onClick={() => nav("projects")}>Projects</button>}
             <button onClick={() => setPalette(true)}>Find</button>
             <button aria-current={page === "settings" ? "page" : undefined} onClick={() => nav("settings")}>Settings</button>
             <button onClick={() => void signOut()}>Sign out</button>

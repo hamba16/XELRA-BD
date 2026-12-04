@@ -39,6 +39,17 @@ test("shell keeps content beside the rail and the lens highlight inside its cont
   expect(highlight!.y + highlight!.height).toBeLessThanOrEqual(box!.y + box!.height);
 });
 
+test("mobile navigation marks the current projects page", async ({ page }) => {
+  await page.route("**/src/dev/profiles.ts*", route => route.fulfill({
+    contentType: "application/javascript",
+    body: `export function loadDevProfiles() { return ${JSON.stringify([{ id: "ui-client", name: "Sample Client", principal: "client", divisions: ["ENG"], permissions: ["projects.read"] }])}; }`,
+  }));
+  await page.setViewportSize({ width: 360, height: 800 });
+  await login(page);
+  await navigate(page, "projects");
+  await expect(page.locator(".mobile-nav").getByRole("button", { name: "Projects" })).toHaveAttribute("aria-current", "page");
+});
+
 test("shared states distinguish loading, failure, empty and saved; forms retain failed input", async ({ page }) => {
   await page.goto("/");
   await page.evaluate(async () => {

@@ -32,7 +32,7 @@ Inter Variable is locally bundled, with system fallbacks and tabular figures. Ge
 
 Shared `LoadingState` provides labelled skeletons; `LoadState` adds an alert and retry. `EmptyState` provides explanatory copy and an action. Forms preserve their profile-scoped drafts and display validation, busy, error and saved states. Operational charts use returned records and native progress semantics; missing progress is labelled unavailable. Finance keeps its shadow/draft notices.
 
-The desktop rail collapses to 76px and changes to bottom navigation at 900px. Dashboard priorities stack at 1100px, and summary/action grids use two columns on phones. Content reflows at 320px; tables that require horizontal scrolling retain named, keyboard-focusable regions. Interactive controls retain at least 44px target height. Route changes focus the destination main region after command-dialog closure; Escape restores the search trigger.
+The rail can be manually collapsed to 76px; widths up to 1200px use a 200px rail, and widths at or below 760px switch to bottom navigation. Dashboard priorities stack at 1100px, and summary/action grids use two columns on phones. Content reflows at 320px; tables that require horizontal scrolling retain named, keyboard-focusable regions. Interactive controls retain at least 44px target height. Route changes focus the destination main region after command-dialog closure; Escape restores the search trigger.
 
 ## Validation boundary
 
