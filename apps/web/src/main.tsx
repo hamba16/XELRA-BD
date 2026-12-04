@@ -136,8 +136,7 @@ function App() {
   const [authBusy, setAuthBusy] = useState(false);
   const [devProfiles, setDevProfiles] = useState<Profile[]>([]),
     [selectedDevProfile, setSelectedDevProfile] = useState("");
-  const [devSelectorOpen, setDevSelectorOpen] =
-    useState(localDevLoginEnabled);
+  const [devSelectorOpen, setDevSelectorOpen] = useState(false);
   const devTrigger = useRef({ count: 0, startedAt: 0 });
   const dialog = useRef<HTMLDialogElement>(null);
   const topbarRef = useRef<HTMLElement>(null);
@@ -524,7 +523,7 @@ function App() {
               >
                 {authBusy ? "Opening profile…" : "Log in"}
               </button>
-              {previewDeployment && (
+              {devLoginEnabled && (
                 <button
                   type="button"
                   className="preview-button"
@@ -556,14 +555,6 @@ function App() {
               {error || "Sign-in could not be completed. Please try again."}
             </p>
           )}
-          {localDevLoginEnabled && !configured && (
-            <button
-              className="preview-button"
-              onClick={() => void startDevLogin()}
-            >
-              Open sample walkthrough
-            </button>
-          )}
           <footer>
             XELRA · Dreniak Limited
             <br />
@@ -571,7 +562,7 @@ function App() {
               type="button"
               className="preview-profile-trigger"
               onClick={() => {
-                if (!previewDeployment || !devLoginEnabled) return;
+                if (!devLoginEnabled) return;
                 const now = performance.now();
                 const sequence = devTrigger.current;
                 // Count button activations across mouse, touch and keyboard.
@@ -878,8 +869,6 @@ function App() {
             {(index === 0 || navItems[index - 1][3] !== group) && <p className="nav-group-label" aria-hidden="true">{group}</p>}
             <button
               aria-current={page === id ? "page" : undefined}
-              aria-pressed={id in viewFor && bothDivisions ? lens === viewFor[id] : undefined}
-              className={id in viewFor ? `division-nav division-nav-${id}` : undefined}
               title={sidebarCollapsed ? name : undefined}
               onClick={() => go(id)}
             >
@@ -887,7 +876,6 @@ function App() {
                 {id === "engineering" ? <span className="division-mark is-eng" /> : id === "assets" ? <span className="division-mark is-amg" /> : <WorkspaceIcon name={id} />}
               </span>
               <span className="nav-label">{name}</span>
-              {id in viewFor && bothDivisions && lens === viewFor[id] && page !== id && <span className="viewing-tag">Viewing</span>}
               {id === "inbox" && pending.length > 0 && (
                 <span className="count">{pending.length}</span>
               )}
