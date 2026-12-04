@@ -1,5 +1,10 @@
-@layer tokens, workspace, accessibility;
+@layer tokens, workspace, theme, accessibility;
 @import "../../../packages/lab/src/ui/tokens.css" layer(tokens);
+@import "./design/tokens.css" layer(theme);
+@import "./design/glass.css" layer(theme);
+@import "./design/matte.css" layer(theme);
+@import "./design/workspace-theme.css" layer(theme);
+@import "./design/xelra-glass.css" layer(theme);
 
 /* One entry point. Component variants follow their base rules; user accessibility preferences win. */
 @layer workspace {
@@ -2423,7 +2428,7 @@ html[data-theme="dark"] .dashboard-division-list li[data-division="AMG"]{ --divi
 @media (max-width: 900px) { .mobile-product { display: block; } .topbar .lens-identity { display: none; } }
 }
 @layer accessibility {
-  :focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
+  :focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
   .rail :focus-visible, .mobile-nav :focus-visible { outline-color: var(--rail-text); }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
   @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {

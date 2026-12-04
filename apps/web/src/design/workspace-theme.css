@@ -1,36 +1,4 @@
-/* Theme 4, reduced to one quiet system: drafting rail, neutral working surfaces. */
-:root {
-  --paper: #f3f5f7;
-  --surface: #ffffff;
-  --text: #233441;
-  --text-muted: #536773;
-  --hairline: #d6dfe5;
-  --control-border: #778792;
-  --corner-d: 3px 3px 14px 3px;
-  --workspace-rule: #d6dfe5;
-  --workspace-hover: #edf2f6;
-  --workspace-blue: #4e6678;
-  --rail-bg: #1c3040;
-  --rail-text: #dce6ed;
-  --rail-muted: #acbdcb;
-  --rail-line: #a9c1d1;
-  --revision: #d3a09a;
-  --rail-width: 252px;
-}
-[data-theme="dark"] {
-  --paper: #111c25;
-  --surface: #192833;
-  --text: #e4ecf1;
-  --text-muted: #adbdc8;
-  --hairline: #364b5a;
-  --control-border: #8296a4;
-  --workspace-rule: #364b5a;
-  --workspace-hover: #223644;
-  --workspace-blue: #a4bfce;
-  --rail-bg: #142633;
-  --rail-text: #e0e9ef;
-  --rail-muted: #afc1cd;
-}
+/* Shell geometry and component rules. Shared theme values live in packages/lab/src/ui/tokens.css. */
 body { font-size: var(--t-17); line-height: 1.5; }
 h1, h2, h3 { letter-spacing: -.02em; text-wrap: balance; }
 button {

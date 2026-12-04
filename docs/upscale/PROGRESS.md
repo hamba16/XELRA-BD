@@ -13,7 +13,7 @@ No product code has changed on V3. Corrected state/gate documentation is the las
 ## V3 work packages
 
 - [x] WP0. Refresh branch truth, capture clean-main checks, classify Omega, confirm production lineage, and correct the state/gate ledger.
-- [ ] WP1. Establish one shared token authority, cascade layers, theme states and a simplified shell style entry.
+- [x] WP1. Establish one shared token authority, cascade layers, theme states and a simplified shell style entry.
 - [ ] WP2. Define shared panel, metric, status, progress, chart, list, empty, skeleton, error, filter, detail-sheet and page-header contracts.
 - [ ] WP3. Complete dashboard-to-project inspection across populated, empty, loading, error, restricted, keyboard and mobile states.
 - [ ] WP4. Deliver the data-backed dashboard, filters, scope labels and honest onboarding states without changing authority boundaries.
