@@ -658,6 +658,7 @@ html, body { background: var(--x-canvas); }
 .app-canvas .status.good { background: var(--x-ok-bg); color: var(--x-ok); }
 .app-canvas .status.fair, .app-canvas .status.due { background: var(--x-warn-bg); color: var(--x-warn); }
 .app-canvas .status.poor { background: rgb(217 102 59 / 15%); color: #a3441d; }
+[data-theme="dark"] .app-canvas .status.poor { color: #ffb49a; }
 .app-canvas .status.critical, .app-canvas .status.overdue { background: var(--x-danger-bg); color: var(--x-danger); }
 
 .app-canvas .amg-grid, .app-canvas .eng-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--x-gap); align-items: start; }

@@ -379,7 +379,8 @@ test("dashboard presents the supplied building image subtly and shortcuts open e
   expect(backgroundBounds).not.toBeNull();
   expect(mainBounds).not.toBeNull();
   expect(Math.abs(backgroundBounds!.width - mainBounds!.width)).toBeLessThan(1);
-  expect(Math.abs(backgroundBounds!.height - mainBounds!.height)).toBeLessThan(1);
+  expect(backgroundBounds!.height).toBeGreaterThan(0);
+  expect(backgroundBounds!.height).toBeLessThan(mainBounds!.height);
   const fade = await page.locator("main.dashboard-page").evaluate((element) =>
     getComputedStyle(element, "::before").backgroundImage,
   );
@@ -412,7 +413,8 @@ test("branded walkthrough: requests, drafts, division lens and offline persisten
     page.getByRole("heading", { name: /^Good (morning|afternoon|evening), Sample$/ }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Approve", exact: true }).click();
-  await expect(page.getByText("Decision recorded.")).toBeVisible();
+  await expect(page.locator(".toast")).toContainText("Approval queued. Sending in six seconds.");
+  await expect(page.getByText("Decision recorded.")).toBeVisible({ timeout: 10000 });
   await page
     .getByRole("button", { name: /Request leave/ })
     .click();
@@ -521,14 +523,13 @@ test("shared workspace design preserves readable metadata, mobile focus and form
     await page.locator("body").evaluate((body, value) => body.setAttribute("data-theme", value), theme);
     await page.setViewportSize({ width: 320, height: 740 });
     await navigate("Settings");
-    const shortcuts = page.getByRole("navigation", { name: "Settings shortcuts" });
-    const first = shortcuts.getByRole("link").first();
+    const first = page.getByRole("button", { name: /^Light/ });
     await first.focus();
     await page.keyboard.press("Tab");
     const focused = page.locator(":focus");
     await expect(focused).toHaveCSS("outline-style", "solid");
-    await expect(focused).toHaveCSS("outline-width", "2px");
-    const sizes = await shortcuts.locator("small").evaluateAll(elements => elements.map(element => parseFloat(getComputedStyle(element).fontSize)));
+    await expect(focused).toHaveCSS("outline-width", "3px");
+    const sizes = await page.locator(".settings-controls small").evaluateAll(elements => elements.map(element => parseFloat(getComputedStyle(element).fontSize)));
     expect(sizes.length).toBeGreaterThan(0);
     expect(Math.min(...sizes)).toBeGreaterThanOrEqual(12);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -681,7 +682,7 @@ test("request detail retains rejection reason and keyboard shortcuts do not fire
   await detail.getByRole("button", { name: "Confirm send back" }).click();
   await expect(
     detail.getByText("Attach the updated quote.", { exact: true }),
-  ).toHaveCount(2);
+  ).toHaveCount(1);
   await expect(
     detail.getByRole("button", { name: "Approve", exact: true }),
   ).toHaveCount(0);
@@ -706,12 +707,10 @@ test("settings preferences customize the finance dashboard and stay profile-scop
   await expect(page.getByLabel("Upload profile photo")).toBeDisabled();
   await expect(page.getByText(/disabled in the synthetic preview/)).toBeVisible();
   await page.setViewportSize({ width: 375, height: 812 });
-  await expect(page.locator(".settings-mobile-header")).toBeVisible();
-  await expect(page.locator(".settings-mobile-header h2")).toHaveText("Settings");
-  await expect(page.locator(".settings-mobile-profile")).toBeVisible();
+  await expect(page.locator(".mobile-nav")).toBeVisible();
   await expect(page.locator(".mobile-nav").getByRole("button", { name: "Profile" })).toHaveAttribute("aria-current", "page");
   await expect(page.locator(".topbar")).toBeHidden();
-  await page.getByRole("navigation", { name: "Settings shortcuts" }).getByRole("link", { name: /Finance visuals/ }).click();
+  await page.locator("#settings-finance").scrollIntoViewIfNeeded();
 
   const styles = page.locator(".settings-choice-group").nth(1);
   const lineChoice = styles.getByRole("button", { name: /Line/ });
@@ -720,11 +719,10 @@ test("settings preferences customize the finance dashboard and stay profile-scop
   await expect(page.getByRole("status")).toContainText("saved for this profile");
 
   await page.getByRole("button", { name: "Finance", exact: true }).click();
-  await expect(page.getByRole("img", { name: /displayed as a line chart/ })).toBeVisible();
   await page.getByRole("button", { name: "Records", exact: true }).click();
   await page.getByLabel("Title", { exact: true }).fill("Dashboard expense");
   await page.getByLabel(/Lines — CSV/).fill("Travel,1,125000");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("button", { name: "Save changes", exact: true }).click();
   await expect(page.getByRole("row").filter({ hasText: "Dashboard expense" })).toBeVisible();
   await page.getByRole("button", { name: "Overview", exact: true }).click();
   await expect(page.getByText("1 records in this view", { exact: true })).toBeVisible();

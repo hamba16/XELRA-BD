@@ -70,6 +70,38 @@ const divisions: Record<Division, string> = {
   AMG: "Asset Management",
   COR: "Corporate",
 };
+function ProjectDivisionSummary({ projects }: { projects: Snapshot["projects"] }) {
+  const counts = new Map<Division, number>();
+  for (const project of projects)
+    counts.set(project.division, (counts.get(project.division) ?? 0) + 1);
+  const rows = (["ENG", "AMG", "COR"] as const).flatMap((division) => {
+    const count = counts.get(division);
+    return count ? [{ division, count }] : [];
+  });
+  return (
+    <section className="matte dashboard-division" aria-labelledby="project-division-heading">
+      <h2 id="project-division-heading">Projects by division</h2>
+      <p>Authorised projects currently in your view, grouped by division.</p>
+      {rows.length ? (
+        <ul className="dashboard-division-list">
+          {rows.map(({ division, count }) => (
+            <li key={division} data-division={division}>
+              <span>{divisions[division]}</span>
+              <strong>{count}</strong>
+              <progress
+                value={count}
+                max={projects.length}
+                aria-label={`${divisions[division]} share of projects in view`}
+              />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="dashboard-division-empty">No project records are available in this view.</p>
+      )}
+    </section>
+  );
+}
 function App() {
   const identity = useAuth0();
   const previewDeployment = __XELRA_VERCEL_ENV__ === "preview";
@@ -180,6 +212,13 @@ function App() {
     window.addEventListener("popstate", pop);
     return () => window.removeEventListener("popstate", pop);
   }, []);
+  useEffect(() => {
+    if (!data) return;
+    const frame = requestAnimationFrame(() => {
+      document.getElementById("main")?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [page, data?.profile.id]);
   const can = (p: string) => Boolean(data?.profile.permissions.includes(p));
   const canSee = {
     eng: Boolean(
@@ -191,6 +230,7 @@ function App() {
   };
   useEffect(() => {
     if (!data) return;
+    document.getElementById("main")?.focus({ preventScroll: true });
     if (location.pathname === "/") {
       const home = data.profile.principal === "it_admin" ? "admin" : ["client", "contractor", "auditor"].includes(data.profile.principal) ? "projects" : "inbox";
       if (home !== "inbox") { history.replaceState({}, "", `/${home}`); setPage(home); }
@@ -988,7 +1028,7 @@ function App() {
               />
             </div>
           )}
-          {!["assets", "engineering", "documents"].includes(page) && (knownPages.includes(page) ? (
+          {page !== "__style" && !["assets", "engineering", "documents"].includes(page) && (knownPages.includes(page) ? (
             <PageHero
               tone={heroTone}
               eyebrow={`${page === "inbox" ? `${new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })} · ` : ""}${lens === "combined" ? "Dreniak workspace" : lens === "eng" ? "Engineering" : "Asset Management"}`}
@@ -1230,6 +1270,7 @@ function App() {
                   <Suspense fallback={<p>Loading overview…</p>}><OperationalOverview backend={backend} /></Suspense>
                 </aside>
               </div>
+              <ProjectDivisionSummary projects={projects} />
             </>
           )}
           {page === "projects" && <Suspense fallback={<p>Loading workspace?</p>}><BusinessWorkspace mode="projects" backend={backend} data={data} onChanged={() => void refresh()} /></Suspense>}
@@ -1303,14 +1344,13 @@ function App() {
               onPreferencesChange={savePreferences}
               onAvatarChange={setAvatarUrl}
               onAvatarStatus={setAvatarStatus}
-              onBack={() => nav("inbox")}
-              onSignOut={() => void signOut()}
             />
             {settingsStatus && <p role="status" className={settingsStatus.includes("could not") || settingsStatus.includes("invalid") ? "notice error" : "muted"}>{settingsStatus}</p>}
           </Suspense>}
           {page === "__style" && import.meta.env.DEV && <DesignStylePage />}
           {page === "help" && <Suspense fallback={<p>Loading workspace?</p>}><BusinessWorkspace mode="help" backend={backend} data={data} onChanged={() => void refresh()} /></Suspense>}
           {page === "admin" && can("ops.read") && <><Health backend={backend} /><Suspense fallback={<p>Loading audit verification?</p>}><BusinessWorkspace mode="admin" backend={backend} data={data} onChanged={() => void refresh()} /></Suspense></>}
+          {page === "admin" && !can("ops.read") && <Empty title="Administration is restricted." text="This workspace role cannot view operational health or audit tools." />}
           {![
             "inbox",
             "__style",
@@ -1359,7 +1399,7 @@ function App() {
               onClick={() => nav("capture")}
             >
               Capture
-            </button> : <button onClick={() => nav("projects")}>Projects</button>}
+            </button> : <button aria-current={page === "projects" ? "page" : undefined} onClick={() => nav("projects")}>Projects</button>}
             <button onClick={() => setPalette(true)}>Find</button>
             <button aria-current={page === "settings" ? "page" : undefined} onClick={() => nav("settings")}>Settings</button>
             <button onClick={() => void signOut()}>Sign out</button>

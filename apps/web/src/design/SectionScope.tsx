@@ -10,5 +10,5 @@ export function SectionScope({ division, children }: { division: Division; child
   useEffect(() => {
     document.documentElement.dataset.section = section;
   }, [section]);
-  return <div className="app-canvas" data-section={section}>{children}</div>;
+  return <div className="app-canvas" data-section={section}><div className="canvas-art" aria-hidden="true"><i className="art-eng" /><i className="art-asset" /><i className="art-corp" /></div>{children}</div>;
 }
