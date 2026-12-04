@@ -1,9 +1,29 @@
-# Instrument Grade progress
+# XELRA Upscale V3 progress
 
-Updated brief: attachment 05baa9ed-deca-467f-aaed-eefadd96c5f6/Pasted text.txt, read 2 December 2026.
-Remote authority: XELRA/main at 00b66a7, fetched and compared. No remote source delta. No further commits, pushes, deployment, hosted migration, DNS or secret changes. Computer-use MCP is excluded.
+## Current record — 2026-12-04
 
-The earlier in-progress visual pass is preserved. Its accessibility and form improvements are candidates for reuse; the updated brief wins visual conflicts. One local documentation baseline commit predates this brief.
+Refreshed production-source baseline: `XELRA/main` at `eb61c94`. Local `main` matches it. Local `upscale/v3` was cut from this exact commit with no upstream; local `archive/ui-upscale` tags `957de82`. The remote preview branch is absent and was not recreated.
+
+WP0 clean-worktree checks: npm install, typecheck, build, `npm test`, infrastructure checks and normal palette check passed. Full browser suite has 45 passed and two failures. Omega is 10,018/264. Strict palette reports 47 literals outside the design directory. Release-header generation is blocked on real public origin configuration; hosted checks and deployment were not attempted.
+
+The Omega value is an additive count of rule hits over 264 route/profile/theme/viewport renderings. It is not 10,018 unique defects or a WCAG result. The test still correctly fails its configured zero threshold. Counter classification and current acceptance status are in `GATES.md`.
+
+No product code has changed on V3. Corrected state/gate documentation is the last WP0 action before product implementation.
+
+## V3 work packages
+
+- [x] WP0. Refresh branch truth, capture clean-main checks, classify Omega, confirm production lineage, and correct the state/gate ledger.
+- [ ] WP1. Establish one shared token authority, cascade layers, theme states and a simplified shell style entry.
+- [ ] WP2. Define shared panel, metric, status, progress, chart, list, empty, skeleton, error, filter, detail-sheet and page-header contracts.
+- [ ] WP3. Complete dashboard-to-project inspection across populated, empty, loading, error, restricted, keyboard and mobile states.
+- [ ] WP4. Deliver the data-backed dashboard, filters, scope labels and honest onboarding states without changing authority boundaries.
+- [ ] WP5. Apply shared patterns across Overview, Collection, Detail, Workflow and Reader page families.
+- [ ] WP6. Polish section art, glass restraint, short motion, reduced-motion parity and responsive keyboard behavior.
+- [ ] WP7. Run all gates, add branch-purpose/parity checks, compare preview and production builds, and provide evidence. No push to `main` until gates are green.
+
+## Historical Instrument Grade work (superseded; not current V3 evidence)
+
+The following legacy steps and measurements are retained for provenance only. Their source commit, code state, palette rules and Omega results differ from the refreshed `eb61c94` baseline. Do not treat them as current acceptance or design authority.
 
 ## Steps
 

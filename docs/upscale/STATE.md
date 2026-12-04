@@ -1,17 +1,23 @@
-# Upscale v2 state
+# XELRA Upscale V3 state
 
-- Package: WP5 complete, WP6 next.
-- Active branch: `upscale/v2`, cut from `ui-upscale` at `957de82`.
-- Fetched `XELRA`: local `main` (`81e8529`) and `ui-upscale` (`957de82`) match their published tips. The remote `preview/development-profiles` branch is deleted; its local ref was fast-forwarded from `14a409d` to `81e8529`.
-- Merge of `XELRA/main` (`81e8529`) into `upscale/v2` is in progress. Conflicts in `main.tsx`, `DocumentWorkspace.tsx`, the deleted/modified `workspace-theme.css`, and browser tests have been resolved. The merge is not yet committed or pushed.
-- Visual direction: `docs/DESIGN_SYSTEM.md` describes the superseded Working Ledger direction. WP1 token changes are provisional and have not been checked against the Instrument Grade brief referenced by `docs/upscale/PROGRESS.md`; do not extend them as design authority.
-- Latest checks: `npm run build` PASS; production JavaScript is 248103 bytes gzip of the 256000-byte budget, with a main-chunk warning above 500 kB. `npm test` PASS (56 Node, 6 Python, and all lab tests). All 46 non-Omega browser tests PASS.
-- Full Omega orbit is still failing: score total 10018 across 264 renderings. It is not certified. `python tests/run-database.py` was blocked because `TEST_DATABASE_URL` was unset; the runner accepts only a disposable loopback database. PGlite migration tests passed as part of `npm test`.
-- One active token source is imported by `apps/web/src/style.css`; app CSS variable audit found no undefined design tokens.
-- WP2 removed the unrelated default inbox action from shared empty states. Explicit screen-specific actions remain supported; focused state browser test and typecheck PASS.
-- WP3 marks the mobile Projects route as current for project users; focused 360px browser test and typecheck PASS. Authentication, route and permission logic remain unchanged.
-- WP4 adds a division distribution calculated from authorised projects in the current lens. Populated counts reconcile to the dashboard KPI; empty snapshots show an explicit no-records state. Focused browser tests, typecheck and build PASS.
-- WP5 withholds Finance figures until records load, avoids plotting an empty zero series, offers retry on fetch errors, and explains direct unauthorised Administration visits. All-route empty-snapshot and 360/768/1440 reflow checks PASS.
-- Search found synthetic preview data and sample labels in `apps/web/src/dev/preview.ts`, `main.tsx`, `FieldReportHistory.tsx`; preserve only behind preview/dev gates.
-- Protected paths: `apps/web/src/auth.tsx`, `apps/web/src/auth-session.ts`, `apps/web/src/data.ts`, `apps/web/src/file-delivery.ts`, `apps/web/src/local-files.ts`, `apps/web/src/queue.ts`, `apps/web/src/workspace-preferences.ts`.
-- Next: complete the merge commit and publish the integration branch; do not publish to `main` or claim release acceptance. Continue the separate Instrument Grade and Omega work before treating the redesign as ready.
+As of 2026-12-04. `XELRA/main` at `eb61c94` is the production source of truth.
+
+- Local `main` is fast-forwarded to `XELRA/main` at `eb61c94`.
+- Active branch: local `upscale/v3`, created from `eb61c94`; no upstream is configured and no remote V3 branch exists.
+- `upscale/v2` is synchronized with `XELRA/upscale/v2` at `b3f6ed4`; it has 11 unique commits while main has one unique commit. Do not merge V2 into production as part of V3.
+- `ui-upscale` is synchronized at `957de82`; local tag `archive/ui-upscale` preserves that tip.
+- Local `preview/development-profiles` remains at `81e8529`; its remote branch is gone. Preserve it locally; do not recreate or push that remote branch.
+- The release workflow only accepts a release commit reachable from `origin/main` and publishes Cloudflare Pages on branch `main`. `vercel.json` defines the static build, but Vercel dashboard production-branch settings were not independently verified.
+- No product code has been changed in V3. No deployment, hosted migration, DNS update, or push was performed.
+
+## WP0 baseline
+
+- Clean detached worktree `E:\XELRA-WP0-MAIN` tested refreshed `main` at `eb61c94` with Node `v24.13.0` and npm `11.6.2`.
+- `npm ci --ignore-scripts`, `npm run typecheck`, `npm run build`, `npm test`, `npm run infra:check`, and `npm run check:palette` passed.
+- Build reports 135,808 gzip bytes of production JavaScript against the 256,000-byte budget; its check confirms development switcher code is absent.
+- Full browser suite: 45 passed, 2 failed. Failures are the 10,018 Omega assertion and a staff-only “Request leave” test timeout.
+- Strict palette check fails on 47 colour literals outside `apps/web/src/design`. Static release headers were not generated because real Supabase and file-service HTTPS origins are not configured in the clean worktree.
+- Source imports `packages/lab/src/ui/tokens.css` both directly from `main.tsx` and through `style.css`; additional `:root` authorities exist in design CSS. The prior single-token-source PASS claim was incorrect.
+- The refreshed main Omega score is 10,018 across 264 renderings; it is a repeated element-hit sum, not a count of unique defects. See `GATES.md`.
+
+WP0 is complete. Begin WP1 on this branch only after reviewing the corrected gate ledger. Keep `STATE.md` at or below 60 lines.
