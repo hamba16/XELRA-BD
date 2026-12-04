@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import "@fontsource-variable/inter";
+import "@fontsource-variable/montserrat";
 import { useAuth0 } from "@auth0/auth0-react";
 import { AuthenticationProvider, authConfigured, authEnabled, syntheticAuth } from "./auth";
 import {
@@ -26,13 +26,13 @@ import {
   type Profile,
 } from "./data";
 import { writeWorkspacePreferences, readWorkspacePreferences, type WorkspacePreferences } from "./workspace-preferences";
-import "../../../packages/lab/src/ui/tokens.css";
 import "./style.css";
 import "./design/tokens.css";
 import "./design/glass.css";
 import "./design/matte.css";
 import "./design/workspace-theme.css";
 import "./design/xelra-glass.css";
+import "./design/calm.css";
 import { GlassProvider } from "./design/GlassProvider";
 import { SectionScope } from "./design/SectionScope";
 import { bindPointerLight, morphFrom } from "./design/motion";
@@ -54,8 +54,8 @@ const FinanceWorkspace = lazy(() => import("./FinanceWorkspace"));
 const SettingsWorkspace = lazy(() => import("./WorkspaceSettings"));
 const DocumentWorkspace = lazy(() => import("./DocumentWorkspace"));
 const FieldReportHistory = lazy(() => import("./FieldReportHistory"));
-const NotificationHistory = lazy(() => import("./BusinessWorkspace").then(m => ({ default: m.NotificationHistory })));
-const OperationalOverview = lazy(() => import("./BusinessWorkspace").then(m => ({ default: m.OperationalOverview })));
+const NotificationsCard = lazy(() => import("./BusinessWorkspace").then(m => ({ default: m.NotificationsCard })));
+const CompanyOverview = lazy(() => import("./BusinessWorkspace").then(m => ({ default: m.CompanyOverview })));
 
 const money = (n: number) =>
   new Intl.NumberFormat("en-UG", {
@@ -70,6 +70,38 @@ const divisions: Record<Division, string> = {
   AMG: "Asset Management",
   COR: "Corporate",
 };
+function ProjectDivisionSummary({ projects }: { projects: Snapshot["projects"] }) {
+  const counts = new Map<Division, number>();
+  for (const project of projects)
+    counts.set(project.division, (counts.get(project.division) ?? 0) + 1);
+  const rows = (["ENG", "AMG", "COR"] as const).flatMap((division) => {
+    const count = counts.get(division);
+    return count ? [{ division, count }] : [];
+  });
+  return (
+    <section className="matte dashboard-division" aria-labelledby="project-division-heading">
+      <h2 id="project-division-heading">Projects by division</h2>
+      <p>Authorised projects currently in your view, grouped by division.</p>
+      {rows.length ? (
+        <ul className="dashboard-division-list">
+          {rows.map(({ division, count }) => (
+            <li key={division} data-division={division}>
+              <span>{divisions[division]}</span>
+              <strong>{count}</strong>
+              <progress
+                value={count}
+                max={projects.length}
+                aria-label={`${divisions[division]} share of projects in view`}
+              />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="dashboard-division-empty">No project records are available in this view.</p>
+      )}
+    </section>
+  );
+}
 function App() {
   const identity = useAuth0();
   const previewDeployment = __XELRA_VERCEL_ENV__ === "preview";
@@ -180,6 +212,13 @@ function App() {
     window.addEventListener("popstate", pop);
     return () => window.removeEventListener("popstate", pop);
   }, []);
+  useEffect(() => {
+    if (!data) return;
+    const frame = requestAnimationFrame(() => {
+      document.getElementById("main")?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [page, data?.profile.id]);
   const can = (p: string) => Boolean(data?.profile.permissions.includes(p));
   const canSee = {
     eng: Boolean(
@@ -191,6 +230,7 @@ function App() {
   };
   useEffect(() => {
     if (!data) return;
+    document.getElementById("main")?.focus({ preventScroll: true });
     if (location.pathname === "/") {
       const home = data.profile.principal === "it_admin" ? "admin" : ["client", "contractor", "auditor"].includes(data.profile.principal) ? "projects" : "inbox";
       if (home !== "inbox") { history.replaceState({}, "", `/${home}`); setPage(home); }
@@ -314,40 +354,32 @@ function App() {
       setSettingsStatus("Preferences could not be saved in this browser. Check available storage and try again.");
     }
   }
+  // The side menu lists places only, and only the places this person can use.
+  // Division pages are ordinary pages; they never change what the rest of the app shows.
+  // Only someone who sees both divisions (the Central Director) gets the "Showing" switch on the page.
+  const managesPeople = can("people.read") || can("people.manage") || can("hr.manage");
+  const managesFinance = can("finance.read") || can("finance.manage") || can("payroll.read");
   const navItems = [
-    ["inbox", "Inbox", "", "Work"],
+    ["inbox", "Home", "", "Work"],
+    ["requests", "Requests", "", "Work"],
     ["projects", "Projects", "projects.read", "Work"],
     ["documents", "Documents", "", "Work"],
     ["capture", "Field reports", "", "Work"],
-    ...(canSee.eng && canSee.amg ? [["view-combined", "My view", "", "Divisions"]] : []),
     ...(canSee.eng ? [["engineering", "Engineering", "projects.read", "Divisions"]] : []),
     ...(canSee.amg ? [["assets", "Asset Management", "projects.read", "Divisions"]] : []),
-    ["people", "People", "", "Company"],
-    ["finance", "Finance", "", "Company"],
+    ["people", managesPeople ? "People" : "My records", "", managesPeople ? "Company" : "Me"],
+    ["finance", managesFinance ? "Finance" : "Pay and claims", "", managesPeople || managesFinance ? "Company" : "Me"],
     ["help", "Helpdesk", "", "Support"],
     ["admin", "Administration", "ops.read", "Support"],
     ["settings", "Settings", "", "Support"],
-    ["theme", theme === "light" ? "Dark mode" : "Light mode", "", "Support"],
   ].filter(
     ([id, , perm]) =>
       (!(id === "finance" || id === "people" || id === "capture") || data?.profile.principal === "staff" || (id === "capture" && data?.profile.principal === "contractor")) && (!perm ||
       can(perm) ||
       (id === "projects" && Boolean(data?.projects.length))),
   );
-  // Divisions in the side menu set the whole-app view (lens) and open that division's home.
   const bothDivisions = canSee.eng && canSee.amg;
-  const viewFor: Record<string, Lens> = { "view-combined": "combined", engineering: "eng", assets: "amg" };
   function go(id: string) {
-    if (id === "theme") {
-      savePreferences({ theme: theme === "light" ? "dark" : "light", financeChartStyle });
-      setPalette(false);
-      return;
-    }
-    if (id in viewFor) {
-      if (bothDivisions) setLens(viewFor[id]);
-      nav(id === "view-combined" ? "inbox" : id);
-      return;
-    }
     nav(id);
   }
   const commands: Command[] = navItems.map(([id, name]) => ({
@@ -446,30 +478,18 @@ function App() {
           <SplitMark
             lens="combined"
             canSee={{ eng: true, amg: true }}
-            size={94}
+            size={88}
           />
-          <p className="eyebrow">DRENIAK · LIVE THE FUTURE</p>
-          <h1>
-            One company.
-            <br />A clearer working day.
-          </h1>
-          <p>
-            Engineering and Asset Management.
-            <br />
-            Connected work. Considered decisions.
-          </p>
-          <img
-            src="/brand/lens-states.png"
-            alt="The Dreniak division mark, shown in four access states"
-          />
+          <p className="eyebrow">Dreniak · Live the future</p>
+          <h1>Your work, decisions and documents in one place.</h1>
         </section>
         <section className="signin-form">
           <span className="wordmark">
-            XELRA<span> / </span>WORKSPACE
+            XELRA<span>Dreniak workspace</span>
           </span>
-          <h2>Welcome back.</h2>
+          <h2>Sign in</h2>
           <p className="muted">
-            Your work, decisions and documents in one place.
+            Use your Dreniak account to continue.
           </p>
           {devSelectorOpen && devLoginEnabled ? (
             <>
@@ -521,9 +541,9 @@ function App() {
                 disabled={syntheticAuth || authBusy || (authEnabled && identity.isLoading)}
                 onClick={() => void auth()}
               >
-                {authEnabled && identity.isLoading ? "Checking sign-in…" : "Continue with Auth0"}
+                {authEnabled && identity.isLoading ? "Checking sign-in…" : "Sign in with your Dreniak account"}
               </button>
-              <p className="muted">Sign in securely with your workspace account.</p>
+              <p className="muted signin-note">You will be taken to Dreniak's secure sign-in page and brought back here.</p>
             </>
           ) : (
             <p className="notice">
@@ -596,12 +616,13 @@ function App() {
     (
       {
         inbox: `${greeting}, ${data.profile.name.split(" ")[0]}`,
+        requests: "Requests",
         engineering: "Engineering",
         assets: "Asset Management",
         projects: "Projects",
-        people: "People",
-        documents: "Document centre",
-        finance: "Finance",
+        people: managesPeople ? "People" : "My records",
+        documents: "Documents",
+        finance: managesFinance ? "Finance" : "Pay and claims",
         settings: "Settings",
         capture: "Field reports",
         help: "Helpdesk",
@@ -619,25 +640,25 @@ function App() {
       {
         label: "New field report",
         description: "Capture a note from the field",
-        icon: "▧",
+        icon: "capture",
         run: () => nav("capture"),
       },
       {
         label: "Request leave",
         description: "Record time away from work",
-        icon: "◷",
+        icon: "clock",
         run: () => setForm("leave"),
       },
       {
         label: "Claim expense",
         description: "Submit an expense for review",
-        icon: "▤",
+        icon: "finance",
         run: () => setForm("expense"),
       },
       {
         label: "Raise requisition",
         description: "Request a purchase",
-        icon: "＋",
+        icon: "add",
         run: () => setForm("requisition"),
       },
     );
@@ -646,20 +667,20 @@ function App() {
       dashboardActions.push({
         label: "View projects",
         description: "Open your project register",
-        icon: "▦",
+        icon: "projects",
         run: () => nav("projects"),
       });
     if (documents.length)
       dashboardActions.push({
         label: "Open documents",
         description: "Browse released documents",
-        icon: "▤",
+        icon: "documents",
         run: () => nav("documents"),
       });
     dashboardActions.push({
       label: "Ask IT for help",
       description: "Open the helpdesk",
-      icon: "?",
+      icon: "help",
       run: () => nav("help"),
     });
   }
@@ -749,54 +770,33 @@ function App() {
     </label>
   );
   const heroTone: HeroTone = page === "engineering" || lens === "eng" ? "engineering" : page === "assets" || lens === "amg" ? "asset" : "company";
-  const knownPages = ["inbox", "projects", "people", "finance", "settings", "capture", "help", "admin"];
+  const knownPages = ["inbox", "requests", "projects", "people", "finance", "settings", "capture", "help", "admin"];
+  const lensPages = ["inbox", "requests", "projects", "documents", "people", "finance"];
   const myOpen = requests.filter((r) => r.requester === data.profile.id && r.status === "pending").length;
+  const myRequests = requests
+    .filter((r) => r.requester === data.profile.id)
+    .sort((x, y) => y.created_at.localeCompare(x.created_at))
+    .slice(0, 5);
   const budget = projects.reduce((n, p) => n + (p.budget_ugx || 0), 0);
   const spent = projects.reduce((n, p) => n + (p.actual_ugx || 0), 0);
-  const pendingMoney = requests.filter((r) => r.status === "pending" && ["expense", "requisition"].includes(r.kind));
   const heroCopy: Record<string, string> = {
-    inbox: "Decisions, people and progress. Start with what needs you.",
+    inbox: pending.length ? `${pending.length} decision${pending.length === 1 ? "" : "s"} waiting on you.` : "Nothing is waiting on you right now.",
+    requests: "Everything you have asked for or need to decide, with its full history.",
     projects: "Every project in view, its programme and its spend.",
-    people: "Staff records, leave, contracts and appraisals.",
-    finance: "Claims, requisitions, budgets and reconciliation.",
+    people: managesPeople ? "Staff records, leave, contracts and appraisals." : "Your leave, attendance and timesheets.",
+    finance: managesFinance ? "Claims, requisitions, budgets and reconciliation." : "Your expense claims and pay records.",
     capture: "Record the work where it happens. Send it when you have signal.",
     help: "Raise an issue with IT and follow it to resolution.",
     admin: "System health, audit integrity and registers.",
     settings: "Make your workspace feel right for the way you work.",
   };
+  // Numbers appear once, where they are used. Only Projects keeps a summary row.
   const heroStats: Record<string, HeroStat[]> = {
-    inbox: [
-      { label: "Waiting on you", value: pending.length, hint: pending.length ? "Decisions to make" : "All caught up" },
-      { label: "Projects in view", value: projects.length },
-      { label: "Your open requests", value: myOpen },
-      { label: "Field queue", value: queueCount, hint: queueCount ? "Saved on this device" : "Nothing to sync" },
-    ],
     projects: [
       { label: "Projects", value: projects.length },
-      { label: "Budget in view", value: budget ? ugxShort(budget) : "—" },
-      { label: "Spent to date", value: budget ? `${Math.round(spent / budget * 100)}%` : "—" },
+      { label: "Budget", value: budget ? ugxShort(budget) : "—" },
+      { label: "Spent", value: budget ? `${Math.round(spent / budget * 100)}%` : "—" },
       { label: "Average progress", value: projects.length ? `${Math.round(projects.reduce((n, p) => n + p.progress, 0) / projects.length)}%` : "—" },
-    ],
-    people: [
-      { label: "Active people", value: data.people.filter((p) => p.status === "active").length },
-      { label: "Leave awaiting decision", value: requests.filter((r) => r.kind === "leave" && r.status === "pending").length },
-      { label: "Divisions", value: data.profile.permissions.includes("view.combined") ? 3 : data.profile.divisions.length },
-    ],
-    finance: [
-      { label: "Claims awaiting approval", value: pendingMoney.length },
-      { label: "Value awaiting", value: pendingMoney.length ? ugxShort(pendingMoney.reduce((n, r) => n + (r.amount_ugx || 0), 0)) : "—" },
-      { label: "Budget in view", value: budget ? ugxShort(budget) : "—" },
-      { label: "Spent to date", value: budget ? ugxShort(spent) : "—" },
-    ],
-    capture: [
-      { label: "Saved on this device", value: queueCount },
-      { label: "Projects you can report on", value: projects.length },
-      { label: "Connection", value: navigator.onLine ? "Online" : "Offline" },
-    ],
-    help: [
-      { label: "System down", value: "2 h", hint: "P1 acknowledgement" },
-      { label: "Module unusable", value: "4 h", hint: "P2 acknowledgement" },
-      { label: "Normal fault", value: "1 day", hint: "P3 acknowledgement" },
     ],
   };
   const syncButton = (
@@ -884,9 +884,7 @@ function App() {
               onClick={() => go(id)}
             >
               <span className="nav-symbol" aria-hidden="true">
-                {id in viewFor ? <span className={`division-mark is-${viewFor[id]}`} /> : id === "theme" ? (theme === "light"
-                  ? <svg className="workspace-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true" focusable="false"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z" /></svg>
-                  : <svg className="workspace-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>) : <WorkspaceIcon name={id} />}
+                {id === "engineering" ? <span className="division-mark is-eng" /> : id === "assets" ? <span className="division-mark is-amg" /> : <WorkspaceIcon name={id} />}
               </span>
               <span className="nav-label">{name}</span>
               {id in viewFor && bothDivisions && lens === viewFor[id] && page !== id && <span className="viewing-tag">Viewing</span>}
@@ -919,7 +917,8 @@ function App() {
               </svg>}
             </span>
             <strong className="rail-profile-name">{data.profile.name}</strong>
-            <small className="rail-profile-role">{label(data.profile.principal)}</small>
+            <small className="rail-profile-role">{bothDivisions ? "Both divisions" : canSee.eng ? "Engineering" : canSee.amg ? "Asset Management" : label(data.profile.principal)}</small>
+            <div className="rail-tools">{themeButton}</div>
           </div>
           <div className="rail-account-actions">
             <span className="rail-account-divider" aria-hidden="true" />
@@ -963,7 +962,7 @@ function App() {
                 onChange={setLens}
               />
             ) : (
-              <strong>{canSee.eng ? "Engineering" : "Asset Management"}</strong>
+              <strong>{canSee.eng ? "Engineering" : canSee.amg ? "Asset Management" : "Dreniak"}</strong>
             )
           ) : <strong>{data.profile.principal === "client" ? "Your projects" : data.profile.principal === "contractor" ? "Your engagements" : "Audit workspace"}</strong>}
           <div className="top-actions">
@@ -976,22 +975,28 @@ function App() {
         </header>
         <main
           id="main"
-          className={page === "inbox" ? "dashboard-page" : undefined}
+          className={page === "inbox" ? "home-page" : undefined}
           tabIndex={-1}
         >
-          {page === "inbox" && (
-            <div className="dashboard-background" aria-hidden="true">
-              <img
-                className="dashboard-background-image"
-                src="/ag-rosa-render.webp"
-                alt=""
+          {bothDivisions && lensPages.includes(page) && (
+            <div className="view-switch">
+              <span className="view-switch-label" aria-hidden="true">Showing</span>
+              <LiquidSegmented
+                label="Showing"
+                value={lens}
+                options={[
+                  { value: "combined", label: "Both divisions" },
+                  { value: "eng", label: "Engineering" },
+                  { value: "amg", label: "Asset Management" },
+                ]}
+                onChange={setLens}
               />
             </div>
           )}
           {!["assets", "engineering", "documents"].includes(page) && (knownPages.includes(page) ? (
             <PageHero
               tone={heroTone}
-              eyebrow={`${page === "inbox" ? `${new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })} · ` : ""}${lens === "combined" ? "Dreniak workspace" : lens === "eng" ? "Engineering" : "Asset Management"}`}
+              eyebrow={page === "inbox" ? new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) : lens === "combined" ? "Dreniak" : lens === "eng" ? "Engineering" : "Asset Management"}
               title={title}
               subtitle={heroCopy[page]}
               stats={heroStats[page] || []}
@@ -1144,16 +1149,49 @@ function App() {
               </DraftForm>
             </section>
           )}
+          {page === "inbox" && bothDivisions && lens === "combined" && (
+            <section className="division-panels" aria-label="Divisions at a glance">
+              {(["ENG", "AMG"] as const).map((division) => {
+                const own = data.projects.filter((p) => p.division === division);
+                const progress = own.length ? Math.round(own.reduce((n, p) => n + p.progress, 0) / own.length) : 0;
+                const budgetTotal = own.reduce((n, p) => n + (p.budget_ugx || 0), 0);
+                const waiting = pending.filter((r) => r.division === division).length;
+                const inReview = data.documents.filter((d) => d.division === division && d.status === "in_review").length;
+                const eng = division === "ENG";
+                return (
+                  <button
+                    key={division}
+                    type="button"
+                    className={`division-panel ${eng ? "is-eng" : "is-amg"}`}
+                    onClick={() => nav(eng ? "engineering" : "assets")}
+                  >
+                    <span className="division-panel-head">
+                      <span className={`division-mark ${eng ? "is-eng" : "is-amg"}`} aria-hidden="true" />
+                      <span className="division-panel-name">{eng ? "Engineering" : "Asset Management"}</span>
+                      <span className="division-panel-open" aria-hidden="true">Open →</span>
+                    </span>
+                    <span className="division-panel-stats">
+                      <span><b>{own.length}</b><small>{own.length === 1 ? "Live project" : "Live projects"}</small></span>
+                      <span><b>{waiting}</b><small>Waiting on you</small></span>
+                      <span><b>{inReview}</b><small>Documents in review</small></span>
+                    </span>
+                    <span className="division-panel-progress" role="img" aria-label={`Average progress ${progress}%`}>
+                      <span style={{ width: `${progress}%` }} />
+                    </span>
+                    <span className="division-panel-foot">Average progress {progress}%{budgetTotal ? ` · Budget ${ugxShort(budgetTotal)}` : ""}</span>
+                  </button>
+                );
+              })}
+            </section>
+          )}
           {page === "inbox" && (
-            <>
-              <div className="dash-grid">
-                <div className="dash-col">
-                  <section aria-label="Decisions">
-              <div className="section-heading">
-                <h2>
-                  Waiting on you <span>{pending.length}</span>
-                </h2>
-              </div>
+            <div className="home-grid">
+              <div className="home-col">
+              <section className="home-card x-glass" aria-labelledby="home-waiting">
+                <header className="home-card-head">
+                  <h2 id="home-waiting">Waiting on you <span className="home-count">{pending.length}</span></h2>
+                  <button className="link-button" onClick={() => nav("requests")}>All requests</button>
+                </header>
               <div className="approval-list">
                 {pending.length ? (
                   pending.map((r) => (
@@ -1198,39 +1236,61 @@ function App() {
                   />
                 )}
               </div>
-                  </section>
-              <RequestWorkspace
-                key={`${data.profile.id}-${lens}`}
-                backend={backend}
-                data={data}
-                division={
-                  lens === "combined" ? null : lens === "eng" ? "ENG" : "AMG"
-                }
-                onChanged={() => refresh()}
-              />
-                </div>
-                <aside className="dash-col" aria-label="Shortcuts and updates">
-                  {dashboardActions.length > 0 && (
-                    <section className="dashboard-quick-actions" aria-labelledby="quick-actions-heading">
-                      <h2 id="quick-actions-heading">Quick actions</h2>
-                      <div className="quick-action-grid">
-                        {dashboardActions.map((action) => (
-                          <button className="quick-action" key={action.label} onClick={action.run}>
-                            <span className="quick-action-icon" aria-hidden="true">{action.icon}</span>
-                            <span>
-                              <strong>{action.label}</strong>
-                              <small>{action.description}</small>
-                            </span>
-                          </button>
-                        ))}
-                      </div>
-                    </section>
-                  )}
-                  <Suspense fallback={<p>Loading notifications…</p>}><NotificationHistory backend={backend} /></Suspense>
-                  <Suspense fallback={<p>Loading overview…</p>}><OperationalOverview backend={backend} /></Suspense>
-                </aside>
+              </section>
+              <section className="home-card x-glass" aria-labelledby="home-mine">
+                <header className="home-card-head">
+                  <h2 id="home-mine">My requests {myOpen > 0 && <span className="home-count">{myOpen} open</span>}</h2>
+                  <button className="link-button" onClick={() => nav("requests")}>See all</button>
+                </header>
+                {myRequests.length ? (
+                  <ul className="home-list">
+                    {myRequests.map((r) => {
+                      const done = r.status === "pending" ? Math.max(0, r.current_step - 1) : r.status === "approved" ? r.steps : 0;
+                      return (
+                        <li key={r.id}>
+                          <div className="home-list-main">
+                            <strong>{r.payload.title}</strong>
+                            <small>{label(r.kind)} · {r.status === "pending" ? `Waiting on ${r.waiting_on}` : label(r.status)}</small>
+                          </div>
+                          <span className="home-progress" role="img" aria-label={`${done} of ${r.steps} approvals done`}>
+                            <span style={{ width: `${Math.round((done / Math.max(1, r.steps)) * 100)}%` }} />
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : (
+                  <p className="home-empty">Requests you send will appear here with their progress.</p>
+                )}
+              </section>
               </div>
-            </>
+              <div className="home-col">
+              {dashboardActions.length > 0 && (
+                <section className="home-card x-glass" aria-labelledby="quick-actions-heading">
+                  <header className="home-card-head"><h2 id="quick-actions-heading">Start something</h2></header>
+                  <div className="quick-action-grid">
+                    {dashboardActions.map((action) => (
+                      <button className="quick-action" key={action.label} title={action.description} onClick={action.run}>
+                        <span className="quick-action-icon" aria-hidden="true"><WorkspaceIcon name={action.icon} /></span>
+                        <span>{action.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              )}
+              <Suspense fallback={null}><NotificationsCard backend={backend} /></Suspense>
+              {bothDivisions && <Suspense fallback={null}><CompanyOverview backend={backend} /></Suspense>}
+              </div>
+            </div>
+          )}
+          {page === "requests" && (
+            <RequestWorkspace
+              key={`${data.profile.id}-${lens}`}
+              backend={backend}
+              data={data}
+              division={lens === "combined" ? null : lens === "eng" ? "ENG" : "AMG"}
+              onChanged={() => refresh()}
+            />
           )}
           {page === "projects" && <Suspense fallback={<p>Loading workspace?</p>}><BusinessWorkspace mode="projects" backend={backend} data={data} onChanged={() => void refresh()} /></Suspense>}
           {page === "engineering" && <Suspense fallback={<p>Loading Engineering…</p>}><EngineeringWorkspace
@@ -1303,16 +1363,16 @@ function App() {
               onPreferencesChange={savePreferences}
               onAvatarChange={setAvatarUrl}
               onAvatarStatus={setAvatarStatus}
-              onBack={() => nav("inbox")}
-              onSignOut={() => void signOut()}
             />
             {settingsStatus && <p role="status" className={settingsStatus.includes("could not") || settingsStatus.includes("invalid") ? "notice error" : "muted"}>{settingsStatus}</p>}
           </Suspense>}
           {page === "__style" && import.meta.env.DEV && <DesignStylePage />}
           {page === "help" && <Suspense fallback={<p>Loading workspace?</p>}><BusinessWorkspace mode="help" backend={backend} data={data} onChanged={() => void refresh()} /></Suspense>}
           {page === "admin" && can("ops.read") && <><Health backend={backend} /><Suspense fallback={<p>Loading audit verification?</p>}><BusinessWorkspace mode="admin" backend={backend} data={data} onChanged={() => void refresh()} /></Suspense></>}
+          {page === "admin" && !can("ops.read") && <Empty title="Administration is restricted." text="This workspace role cannot view operational health or audit tools." />}
           {![
             "inbox",
+            "requests",
             "__style",
             "engineering",
             "assets",
@@ -1359,7 +1419,7 @@ function App() {
               onClick={() => nav("capture")}
             >
               Capture
-            </button> : <button onClick={() => nav("projects")}>Projects</button>}
+            </button> : <button aria-current={page === "projects" ? "page" : undefined} onClick={() => nav("projects")}>Projects</button>}
             <button onClick={() => setPalette(true)}>Find</button>
             <button aria-current={page === "settings" ? "page" : undefined} onClick={() => nav("settings")}>Settings</button>
             <button onClick={() => void signOut()}>Sign out</button>

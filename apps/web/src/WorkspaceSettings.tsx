@@ -2,7 +2,6 @@ import { useState } from "react";
 import type { Profile } from "./data";
 import { removeProfileImage, uploadProfileImage } from "./data";
 import type { FinanceChartStyle, WorkspacePreferences } from "./workspace-preferences";
-import { WorkspaceIcon } from "./WorkspaceMotifs";
 import { useGlass, type GlassPref, type MotionPref, type DensityPref } from "./design/GlassProvider";
 
 type Props = {
@@ -14,14 +13,12 @@ type Props = {
   onPreferencesChange: (preferences: WorkspacePreferences) => void;
   onAvatarChange: (url: string) => void;
   onAvatarStatus: (status: string) => void;
-  onBack: () => void;
-  onSignOut: () => void;
 };
 
 const chartOptions: { value: FinanceChartStyle; label: string; detail: string }[] = [
   { value: "columns", label: "Columns", detail: "Compare amounts month by month" },
   { value: "line", label: "Line", detail: "Follow movement over time" },
-  { value: "area", label: "Area", detail: "Emphasize month-to-month magnitude" },
+  { value: "area", label: "Area", detail: "Emphasise month-to-month magnitude" },
 ];
 
 async function prepareAvatar(file: File): Promise<Blob> {
@@ -61,8 +58,6 @@ export default function WorkspaceSettings({
   onPreferencesChange,
   onAvatarChange,
   onAvatarStatus,
-  onBack,
-  onSignOut,
 }: Props) {
   const [avatarBusy, setAvatarBusy] = useState(false);
   const [avatarError, setAvatarError] = useState("");
@@ -100,33 +95,10 @@ export default function WorkspaceSettings({
 
   return (
     <div className="settings-layout">
-      <div className="settings-mobile-content">
-        <header className="settings-mobile-header">
-          <button type="button" aria-label="Back to workspace" onClick={onBack}>
-            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6M9 12h11" /></svg>
-          </button>
-          <h2>Settings</h2>
-          <span aria-hidden="true" />
-        </header>
-        <section className="settings-mobile-profile" aria-label="Your profile">
-          <span className="settings-avatar" aria-hidden="true">
-            {avatarUrl ? <img src={avatarUrl} alt="" /> : <span>{profile.name.trim().slice(0, 1).toUpperCase()}</span>}
-          </span>
-          <div><strong>{profile.name}</strong><small>{profile.principal.replaceAll("_", " ")} · {profile.divisions.join(", ") || "No division assigned"}</small></div>
-          <a href="#settings-profile">Edit</a>
-        </section>
-        <nav className="settings-mobile-menu" aria-label="Settings shortcuts">
-          <a href="#settings-profile"><span className="settings-menu-icon"><WorkspaceIcon name="people" /></span><span><strong>Profile & photo</strong><small>Your name and profile image</small></span><b aria-hidden="true">›</b></a>
-          <a href="#settings-appearance"><span className="settings-menu-icon"><WorkspaceIcon name="settings" /></span><span><strong>Appearance</strong><small>{preferences.theme === "light" ? "Light theme" : "Dark theme"}</small></span><b aria-hidden="true">›</b></a>
-          <a href="#settings-finance"><span className="settings-menu-icon"><WorkspaceIcon name="finance" /></span><span><strong>Finance visuals</strong><small>{chartOptions.find(option => option.value === preferences.financeChartStyle)?.label} charts</small></span><b aria-hidden="true">›</b></a>
-          <button type="button" className="settings-mobile-signout" onClick={onSignOut}>
-            <span className="settings-menu-icon" aria-hidden="true">↗</span><span>Sign out</span>
-          </button>
-        </nav>
-      </div>
       <nav className="settings-nav" aria-label="Settings sections">
         <a href="#settings-profile">Profile</a>
         <a href="#settings-appearance">Appearance</a>
+        <a href="#settings-finance">Finance visuals</a>
         <p>Changes apply to this profile only.</p>
       </nav>
       <div className="settings-sections">
@@ -134,7 +106,7 @@ export default function WorkspaceSettings({
           <div className="settings-section-copy">
             <p className="eyebrow">YOUR ACCOUNT</p>
             <h2>Profile</h2>
-            <p className="muted">Personalize your XELRA workspace identity.</p>
+            <p className="muted">Personalise your XELRA workspace identity.</p>
           </div>
           <div className="settings-profile-content">
             <div className="settings-identity">
@@ -186,7 +158,7 @@ export default function WorkspaceSettings({
             <p className="muted">Choose how XELRA presents information on this device.</p>
           </div>
           <div className="settings-controls">
-            <fieldset id="settings-finance" className="settings-choice-group">
+            <fieldset className="settings-choice-group">
               <legend>Colour theme</legend>
               <div className="settings-choice-grid settings-theme-options">
                 {(["light", "dark"] as const).map(theme => (
@@ -199,7 +171,7 @@ export default function WorkspaceSettings({
               </div>
             </fieldset>
             <fieldset className="settings-choice-group">
-              <legend>Finance chart style</legend>
+              <legend id="settings-finance">Finance chart style</legend>
               <p className="muted">Used across every finance dashboard. This changes presentation only, not the underlying figures.</p>
               <div className="settings-choice-grid">
                 {chartOptions.map(option => (

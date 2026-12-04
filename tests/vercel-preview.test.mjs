@@ -6,7 +6,7 @@ const config = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url
 
 test('Vercel serves known SPA paths without swallowing unknown paths or assets', () => {
   const rewrite = path => config.rewrites.find(rule => new RegExp(`^${rule.source}$`).test(path))?.destination;
-  for (const path of ['/inbox', '/projects', '/people', '/documents', '/finance', '/settings', '/capture', '/help', '/admin', '/auth/callback', '/auth/callback/']) {
+  for (const path of ['/inbox', '/requests', '/engineering', '/assets', '/projects', '/people', '/documents', '/finance', '/settings', '/capture', '/help', '/admin', '/auth/callback', '/auth/callback/']) {
     assert.equal(rewrite(path), '/index.html', path);
   }
   for (const path of ['/missing-page', '/projects/not-a-route', '/assets/missing.js', '/api/private']) {
@@ -31,7 +31,7 @@ test('Vercel keeps preview pages unindexed and caches only fingerprinted assets 
 
 test('hosted profiles retain synthetic identities and restricted external and IT scopes', () => {
   const profiles = JSON.parse(readFileSync(new URL('../infrastructure/preview-profiles.json', import.meta.url), 'utf8'));
-  assert.equal(profiles.length, 9);
+  assert.equal(profiles.length, 10);
   assert.equal(new Set(profiles.map(profile => profile.id)).size, profiles.length);
   for (const profile of profiles) {
     assert.match(profile.id, /^preview-/);
@@ -43,4 +43,7 @@ test('hosted profiles retain synthetic identities and restricted external and IT
       assert.ok(!profile.permissions.includes('records.read'));
     }
   }
+  const legalConsultant = profiles.find(profile => profile.id === 'preview-legal-consultant');
+  assert.ok(legalConsultant);
+  assert.deepEqual(legalConsultant.permissions, []);
 });

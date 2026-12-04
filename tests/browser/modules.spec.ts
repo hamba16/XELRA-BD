@@ -51,17 +51,45 @@ test("every staff member reaches the policy library; libraries stay scoped", asy
   expect(await serious(page)).toEqual([]);
 });
 
-test("theme switch lives in Support and sync status lives in Field reports", async ({ page }) => {
+test("theme switch sits beside the profile and sync status lives in Field reports", async ({ page }) => {
   await loginAs(page);
   const menu = page.locator(".rail nav");
   await expect(page.locator(".rail-bottom").getByRole("button", { name: /Saved/ })).toHaveCount(0);
-  await menu.getByRole("button", { name: "Dark mode" }).click();
+  await expect(menu.getByRole("button", { name: /mode$/ })).toHaveCount(0);
+  await page.locator(".rail-profile").getByRole("button", { name: "Use dark theme" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await menu.getByRole("button", { name: "Light mode" }).click();
+  await page.locator(".rail-profile").getByRole("button", { name: "Use light theme" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await menu.getByRole("button", { name: /^Field reports/ }).click();
   const status = page.getByRole("region", { name: "Sync status" });
   await expect(status).toContainText("Everything is synced");
   await expect(status.getByRole("button", { name: "Sync now" })).toBeDisabled();
+  expect(await serious(page)).toEqual([]);
+});
+test("staff see only the places they can use, named for them", async ({ page }) => {
+  await loginAs(page, "test-staff");
+  await expect(page.locator(".rail nav .nav-label")).toHaveText(["Home", "Requests", "Documents", "Field reports", "My records", "Pay and claims", "Helpdesk", "Settings"]);
+  await expect(page.getByRole("radiogroup", { name: "Showing" })).toHaveCount(0);
+  await expect(page.locator(".rail-profile small")).toHaveText("Engineering");
+  await page.locator(".rail nav").getByRole("button", { name: "Pay and claims" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Pay and claims" })).toBeVisible();
+  const tabs = page.getByRole("group", { name: "Finance workspace" });
+  await expect(tabs.getByRole("button", { name: "Overview" })).toHaveCount(0);
+  await expect(tabs.getByRole("button", { name: "Records" })).toHaveAttribute("aria-pressed", "true");
+  expect(await serious(page)).toEqual([]);
+});
+test("the Central Director starts in Both divisions, with one panel per division", async ({ page }) => {
+  await loginAs(page);
+  const showing = page.getByRole("radiogroup", { name: "Showing" });
+  await expect(showing.getByRole("radio", { name: "Both divisions" })).toHaveAttribute("aria-checked", "true");
+  const panels = page.getByRole("region", { name: "Divisions at a glance" });
+  await expect(panels.getByRole("button", { name: /^Engineering/ })).toBeVisible();
+  await expect(panels.getByRole("button", { name: /^Asset Management/ })).toBeVisible();
+  await showing.getByRole("radio", { name: "Engineering" }).click();
+  await expect(panels).toHaveCount(0);
+  await showing.getByRole("radio", { name: "Both divisions" }).click();
+  await panels.getByRole("button", { name: /^Asset Management/ }).click();
+  await expect(page.locator(".app-canvas")).toHaveAttribute("data-section", "asset");
+  await expect(page.locator(".rail nav").getByRole("button", { name: "Asset Management" })).toHaveAttribute("aria-current", "page");
   expect(await serious(page)).toEqual([]);
 });

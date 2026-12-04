@@ -15,6 +15,9 @@
     "preview": "vite preview --host 127.0.0.1 --port 4173",
     "typecheck": "tsc --noEmit && npm run typecheck -w packages/lab",
     "test:browser": "playwright test",
+    "design:omega": "playwright test tests/browser/design-omega.spec.ts --workers=1",
+    "design:delta": "node scripts/visible-delta.mjs",
+    "design:record": "node scripts/record-motion.mjs",
     "check:palette": "node scripts/check-palette.mjs",
     "check:palette:strict": "node scripts/check-palette.mjs --strict",
     "test": "node --test --test-concurrency=1 tests/*.test.mjs && python -m unittest discover -s tests -p \"test_*.py\" && npm test -w packages/lab",
@@ -28,12 +31,14 @@
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "parse5": "8.0.0",
+    "pixelmatch": "^5.3.0",
+    "pngjs": "^7.0.0",
     "typescript": "7.0.2",
     "vite": "8.3.8"
   },
   "dependencies": {
     "@auth0/auth0-react": "2.30.0",
-    "@fontsource-variable/inter": "^5.3.0",
+    "@fontsource-variable/montserrat": "^5.3.0",
     "@supabase/supabase-js": "2.119.2",
     "react": "19.3.1",
     "react-dom": "19.3.1"

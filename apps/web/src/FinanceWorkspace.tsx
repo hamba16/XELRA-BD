@@ -4,6 +4,7 @@ import { csvExport, parseCsv, statementCsv, groupMatches } from "../../../packag
 import { reconcile, type Line } from "../../../packages/lab/src/lib/recon";
 import { Action, DivisionField, LoadState, Records, RpcForm, options, text, useRpc, type Row } from "./workflow-ui";
 import type { FinanceChartStyle } from "./workspace-preferences";
+import { Sparkline } from './design/Sparkline';
 
 type Props = { backend: Backend; data: Snapshot };
 const money = (amount: number) => new Intl.NumberFormat("en-UG", {
@@ -19,7 +20,7 @@ function FinancialRecords({ backend, data }: Props) {
   const suppliers = useRpc<Row[]>(backend, "register_page", { p_module: "suppliers" });
   const manage = profile.permissions.includes("finance.manage");
   return <section className="workflow-stack"><LoadState {...list} />
-    <Records rows={(list.data || []).map(row => ({ ...row, total_ugx: money(Number(row.total_ugx)) }))} columns={[["title", "Record"], ["kind", "Type"], ["number", "Number"], ["total_ugx", "UGX"], ["approval_status", "Approval"], ["status", "Status"]]} onSelect={r => { if (r.status === "draft") setSelected(r); }} />
+    <Records state={list} rows={(list.data || []).map(row => ({ ...row, total_ugx: money(Number(row.total_ugx)) }))} columns={[["title", "Record"], ["kind", "Type"], ["number", "Number"], ["total_ugx", "UGX"], ["approval_status", "Approval"], ["status", "Status"]]} onSelect={r => { if (r.status === "draft") setSelected(r); }} />
     <div className="actions"><button disabled={!offset} onClick={() => setOffset(n => n - 50)}>Previous financial records</button><button disabled={(list.data?.length || 0) < 50} onClick={() => setOffset(n => n + 50)}>Next financial records</button>{selected && <button onClick={() => setSelected(null)}>Create another draft</button>}</div>
     {list.data?.filter(r => r.created_by === profile.id).map(r => <div className="actions" key={String(r.id)}><span>{text(r.title)}</span>
       {r.status === "draft" && ["expense", "requisition"].includes(String(r.kind)) && <Action backend={backend} name="submit_financial_record" args={{ p_id: r.id }} onDone={list.reload}>Submit for approval</Action>}
@@ -43,7 +44,7 @@ function FinancialRecords({ backend, data }: Props) {
 }
 function Journals({ backend, data }: Props) {
   const list = useRpc<Row[]>(backend, "journal_page"), profile = data.profile;
-  return <section className="workflow-stack"><LoadState {...list} /><Records rows={list.data || []} columns={[["number", "Journal"], ["date", "Date"], ["description", "Description"], ["division", "Division"]]} />
+  return <section className="workflow-stack"><LoadState {...list} /><Records state={list} rows={list.data || []} columns={[["number", "Journal"], ["date", "Date"], ["description", "Description"], ["division", "Division"]]} />
     <button disabled={!list.data?.length} onClick={() => saveCsv("xelra-journals.csv", csvExport(["date", "journal_no", "account_code", "account_name", "description", "debit", "credit", "currency", "project_code", "division", "source_doc_no"], (list.data || []).flatMap(j => (j.lines as Row[]).map(l => [String(j.date), String(j.number), String(l.account_code), String(l.account_name || ""), String(j.description), Number(l.debit), Number(l.credit), "UGX", String(j.project || ""), String(j.division), String(j.source_doc_no || "")]))))}>Export journal lines</button>
     {profile.permissions.includes("journal.post") && <>
       <RpcForm backend={backend} profile={profile} name="save_account" title="Configure an account" fields={[{ name: "p_code", label: "Account code", required: true }, { name: "p_name", label: "Account name", required: true }]} onSaved={list.reload} />
@@ -55,9 +56,9 @@ function Journals({ backend, data }: Props) {
 function Payroll({ backend, data }: Props) {
   const workspace = useRpc<{ periods: Row[]; lines: Row[]; payslips: Row[] }>(backend, "payroll_workspace"), profile = data.profile;
   return <section className="workflow-stack"><p className="notice">Shadow payroll uses verified PAYE tables and explicitly supplied deductions. These records do not execute payments or establish statutory accuracy.</p><LoadState {...workspace} />
-    <Records rows={workspace.data?.periods || []} columns={[["title", "Period"], ["starts", "Start"], ["ends", "End"], ["status", "Status"]]} />
-    <Records rows={(workspace.data?.lines || []).map(row => ({ ...row, gross_ugx: money(Number(row.gross_ugx)), paye_ugx: money(Number(row.paye_ugx)), net_ugx: money(Number(row.net_ugx)), variance_ugx: money(Number(row.variance_ugx)) }))} columns={[["person_id", "Employee"], ["gross_ugx", "Gross UGX"], ["paye_ugx", "PAYE UGX"], ["net_ugx", "Net UGX"], ["variance_ugx", "Shadow variance UGX"]]} />
-    <h3>My shadow payslips</h3><Records rows={(workspace.data?.payslips || []).map(row => ({ ...row, gross_ugx: money(Number(row.gross_ugx)), paye_ugx: money(Number(row.paye_ugx)), other_deductions_ugx: money(Number(row.other_deductions_ugx)), net_ugx: money(Number(row.net_ugx)) }))} columns={[["period", "Period"], ["gross_ugx", "Gross UGX"], ["paye_ugx", "PAYE UGX"], ["other_deductions_ugx", "Other deductions"], ["net_ugx", "Net UGX"]]} />
+    <Records state={workspace} rows={workspace.data?.periods || []} columns={[["title", "Period"], ["starts", "Start"], ["ends", "End"], ["status", "Status"]]} />
+    <Records state={workspace} rows={(workspace.data?.lines || []).map(row => ({ ...row, gross_ugx: money(Number(row.gross_ugx)), paye_ugx: money(Number(row.paye_ugx)), net_ugx: money(Number(row.net_ugx)), variance_ugx: money(Number(row.variance_ugx)) }))} columns={[["person_id", "Employee"], ["gross_ugx", "Gross UGX"], ["paye_ugx", "PAYE UGX"], ["net_ugx", "Net UGX"], ["variance_ugx", "Shadow variance UGX"]]} />
+    <h3>My shadow payslips</h3><Records state={workspace} rows={(workspace.data?.payslips || []).map(row => ({ ...row, gross_ugx: money(Number(row.gross_ugx)), paye_ugx: money(Number(row.paye_ugx)), other_deductions_ugx: money(Number(row.other_deductions_ugx)), net_ugx: money(Number(row.net_ugx)) }))} columns={[["period", "Period"], ["gross_ugx", "Gross UGX"], ["paye_ugx", "PAYE UGX"], ["other_deductions_ugx", "Other deductions"], ["net_ugx", "Net UGX"]]} />
     <button disabled={!workspace.data?.payslips.length} onClick={() => saveCsv("xelra-my-shadow-payslips.csv", csvExport(["period", "gross_ugx", "paye_ugx", "other_deductions_ugx", "net_ugx", "mode"], (workspace.data?.payslips || []).map(p => [String(p.period), Number(p.gross_ugx), Number(p.paye_ugx), Number(p.other_deductions_ugx), Number(p.net_ugx), "shadow"])))}>Export my shadow payslips</button>
     {profile.permissions.includes("payroll.prepare") && <>
       {workspace.data?.periods.map(p => <div key={String(p.id)} className="actions"><span>{text(p.title)}</span>{p.status !== "locked" && <Action backend={backend} name={p.status === "preparing" ? "submit_payroll_period" : "lock_payroll_period"} args={{ p_id: p.id }} onDone={workspace.reload}>{p.status === "preparing" ? "Submit for HR and department review" : "Lock approved period"}</Action>}</div>)}
@@ -143,27 +144,29 @@ function FinanceOverview({ backend, data, chartStyle }: Props & { chartStyle: Fi
   const pendingCount = rows.filter(row => row.approval_status === "pending").length;
   const payrollNet = (payroll.data?.lines || []).reduce((sum, row) => sum + Number(row.net_ugx || 0), 0);
   return <section className="finance-overview">
-    <LoadState {...records} />
-    <LoadState {...payroll} />
-    {records.error ? <p className="empty">Finance figures are unavailable until the records view loads successfully.</p> : <>
+    <LoadState {...records} reload={records.reload} />
+    <LoadState {...payroll} reload={payroll.reload} />
+    {records.data !== null && <>
       <p className="finance-scope-note">Figures reflect the records currently visible to your profile · up to 50 records · amounts in UGX</p>
       <div className="finance-metrics">
-        <article className="finance-metric finance-metric--lead"><span>Visible record value</span><strong>{rows.length ? money(total) : "—"}</strong><small>{rows.length ? `${rows.length} records in this view` : "No financial records in this view yet"}</small></article>
-        <article className="finance-metric"><span>Awaiting approval</span><strong>{records.loading ? "—" : pendingCount}</strong><small>Visible expense and requisition records</small></article>
-        <article className="finance-metric"><span>Payroll lines in scope</span><strong>{payroll.loading || payroll.error ? "—" : payroll.data?.lines.length || 0}</strong><small>{payroll.error ? "Payroll figures unavailable" : payroll.data?.lines.length ? `Net value ${money(payrollNet)} · shadow data` : "No visible payroll lines"}</small></article>
+        <article className="finance-metric finance-metric--lead"><span>Visible record value</span><strong>{rows.length ? money(total) : "Not available"}</strong><small>{rows.length ? `${rows.length} records in this view` : "No financial records in this view yet"}</small>{rows.length > 0 && <Sparkline values={months.map(month => month.total)} label="Monthly values of records in view" />}</article>
+        <article className="finance-metric"><span>Awaiting approval</span><strong>{pendingCount}</strong><small>Visible expense and requisition records</small></article>
+        <article className="finance-metric"><span>Payroll lines in scope</span><strong>{payroll.loading ? "Loading" : payroll.error ? "Unavailable" : payroll.data?.lines.length || 0}</strong><small>{payroll.error ? "Payroll figures unavailable" : payroll.data?.lines.length ? `Net value ${money(payrollNet)} · shadow data` : "No visible payroll lines"}</small></article>
       </div>
       <div className="finance-visual-grid">
         <figure className="finance-chart-card">
           <figcaption><div><h2>Record value over time</h2><p>Monthly totals · last six months</p></div><span className="chart-unit">UGX</span></figcaption>
-          <svg className="finance-chart" viewBox="0 0 640 250" role="img" aria-label={`Monthly financial record value, displayed as a ${chartStyle} chart`}>
-            {[48, 95, 143, 190].map(y => <line key={y} x1="52" x2="592" y1={y} y2={y} className="chart-gridline" />)}
-            {chartStyle === "columns" && points.map(point => <rect key={point.key} x={point.x - 20} y={point.y} width="40" height={190 - point.y} rx="2" className="chart-column" />)}
-            {chartStyle === "area" && <polygon points={`${points[0].x},190 ${points.map(point => `${point.x},${point.y}`).join(" ")} ${points[points.length - 1].x},190`} className="chart-area" />}
-            {chartStyle !== "columns" && <polyline points={points.map(point => `${point.x},${point.y}`).join(" ")} className="chart-line" />}
-            {chartStyle !== "columns" && points.map(point => <circle key={point.key} cx={point.x} cy={point.y} r="4" className="chart-point" />)}
-            {points.map(point => <text key={point.key} x={point.x} y="222" textAnchor="middle" className="chart-label">{point.label}</text>)}
-          </svg>
-          <ul className="finance-chart-values">{points.map(point => <li key={point.key}><span>{point.label}</span><strong>{money(point.total)}</strong></li>)}</ul>
+          {rows.length ? <>
+            <svg className="finance-chart" viewBox="0 0 640 250" role="img" aria-label={`Monthly financial record value, displayed as a ${chartStyle} chart`}>
+              {[48, 95, 143, 190].map(y => <line key={y} x1="52" x2="592" y1={y} y2={y} className="chart-gridline" />)}
+              {chartStyle === "columns" && points.map(point => <rect key={point.key} x={point.x - 20} y={point.y} width="40" height={190 - point.y} rx="2" className="chart-column" />)}
+              {chartStyle === "area" && <polygon points={`${points[0].x},190 ${points.map(point => `${point.x},${point.y}`).join(" ")} ${points[points.length - 1].x},190`} className="chart-area" />}
+              {chartStyle !== "columns" && <polyline points={points.map(point => `${point.x},${point.y}`).join(" ")} className="chart-line" />}
+              {chartStyle !== "columns" && points.map(point => <circle key={point.key} cx={point.x} cy={point.y} r="4" className="chart-point" />)}
+              {points.map(point => <text key={point.key} x={point.x} y="222" textAnchor="middle" className="chart-label">{point.label}</text>)}
+            </svg>
+            <ul className="finance-chart-values">{points.map(point => <li key={point.key}><span>{point.label}</span><strong>{money(point.total)}</strong></li>)}</ul>
+          </> : <p className="finance-empty-chart">No financial records are available to plot for this view.</p>}
         </figure>
         <section className="finance-chart-card finance-status-card" aria-labelledby="finance-status-heading">
           <div className="finance-chart-caption"><div><h2 id="finance-status-heading">Workflow mix</h2><p>Current visible records by status</p></div><span className="chart-unit">{rows.length} total</span></div>
@@ -178,8 +181,11 @@ function FinanceOverview({ backend, data, chartStyle }: Props & { chartStyle: Fi
   </section>;
 }
 export default function FinanceWorkspace({ ...props }: Props & { chartStyle: FinanceChartStyle }) {
-  const [tab, setTab] = useState("overview");
-  const tabs = ["overview", "records", "payroll", ...(props.data.profile.permissions.includes("finance.read") ? ["journals", "reconciliation"] : [])];
+  // People without a finance role see only their own claims and pay: no company-wide overview.
+  const perms = props.data.profile.permissions;
+  const personal = !["finance.read", "finance.manage", "payroll.read"].some(p => perms.includes(p));
+  const [tab, setTab] = useState(personal ? "records" : "overview");
+  const tabs = personal ? ["records", "payroll"] : ["overview", "records", "payroll", ...(perms.includes("finance.read") ? ["journals", "reconciliation"] : [])];
   return <div className="workflow-stack"><div className="actions" role="group" aria-label="Finance workspace">{tabs.map(t => <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>{t[0].toUpperCase() + t.slice(1)}</button>)}</div>
     {tab === "overview" ? <FinanceOverview {...props} /> : tab === "records" ? <FinancialRecords {...props} /> : tab === "payroll" ? <Payroll {...props} /> : tab === "journals" ? <Journals {...props} /> : <Reconciliation profileId={props.data.profile.id} />}
   </div>;
