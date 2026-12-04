@@ -144,27 +144,29 @@ function FinanceOverview({ backend, data, chartStyle }: Props & { chartStyle: Fi
   const pendingCount = rows.filter(row => row.approval_status === "pending").length;
   const payrollNet = (payroll.data?.lines || []).reduce((sum, row) => sum + Number(row.net_ugx || 0), 0);
   return <section className="finance-overview">
-    <LoadState {...records} />
-    <LoadState {...payroll} />
-    {records.error ? <p className="empty">Finance figures are unavailable until the records view loads successfully.</p> : <>
+    <LoadState {...records} reload={records.reload} />
+    <LoadState {...payroll} reload={payroll.reload} />
+    {records.data !== null && <>
       <p className="finance-scope-note">Figures reflect the records currently visible to your profile · up to 50 records · amounts in UGX</p>
       <div className="finance-metrics">
-        <article className="finance-metric finance-metric--lead"><span>Visible record value</span><strong>{rows.length ? money(total) : "Not available"}</strong><small>{rows.length ? `${rows.length} records in this view` : "No financial records in this view yet"}</small><Sparkline values={months.map(month => month.total)} label="Monthly values of records in view" /></article>
-        <article className="finance-metric"><span>Awaiting approval</span><strong>{records.loading ? "—" : pendingCount}</strong><small>Visible expense and requisition records</small></article>
-        <article className="finance-metric"><span>Payroll lines in scope</span><strong>{payroll.loading || payroll.error ? "—" : payroll.data?.lines.length || 0}</strong><small>{payroll.error ? "Payroll figures unavailable" : payroll.data?.lines.length ? `Net value ${money(payrollNet)} · shadow data` : "No visible payroll lines"}</small></article>
+        <article className="finance-metric finance-metric--lead"><span>Visible record value</span><strong>{rows.length ? money(total) : "Not available"}</strong><small>{rows.length ? `${rows.length} records in this view` : "No financial records in this view yet"}</small>{rows.length > 0 && <Sparkline values={months.map(month => month.total)} label="Monthly values of records in view" />}</article>
+        <article className="finance-metric"><span>Awaiting approval</span><strong>{pendingCount}</strong><small>Visible expense and requisition records</small></article>
+        <article className="finance-metric"><span>Payroll lines in scope</span><strong>{payroll.loading ? "Loading" : payroll.error ? "Unavailable" : payroll.data?.lines.length || 0}</strong><small>{payroll.error ? "Payroll figures unavailable" : payroll.data?.lines.length ? `Net value ${money(payrollNet)} · shadow data` : "No visible payroll lines"}</small></article>
       </div>
       <div className="finance-visual-grid">
         <figure className="finance-chart-card">
           <figcaption><div><h2>Record value over time</h2><p>Monthly totals · last six months</p></div><span className="chart-unit">UGX</span></figcaption>
-          <svg className="finance-chart" viewBox="0 0 640 250" role="img" aria-label={`Monthly financial record value, displayed as a ${chartStyle} chart`}>
-            {[48, 95, 143, 190].map(y => <line key={y} x1="52" x2="592" y1={y} y2={y} className="chart-gridline" />)}
-            {chartStyle === "columns" && points.map(point => <rect key={point.key} x={point.x - 20} y={point.y} width="40" height={190 - point.y} rx="2" className="chart-column" />)}
-            {chartStyle === "area" && <polygon points={`${points[0].x},190 ${points.map(point => `${point.x},${point.y}`).join(" ")} ${points[points.length - 1].x},190`} className="chart-area" />}
-            {chartStyle !== "columns" && <polyline points={points.map(point => `${point.x},${point.y}`).join(" ")} className="chart-line" />}
-            {chartStyle !== "columns" && points.map(point => <circle key={point.key} cx={point.x} cy={point.y} r="4" className="chart-point" />)}
-            {points.map(point => <text key={point.key} x={point.x} y="222" textAnchor="middle" className="chart-label">{point.label}</text>)}
-          </svg>
-          <ul className="finance-chart-values">{points.map(point => <li key={point.key}><span>{point.label}</span><strong>{money(point.total)}</strong></li>)}</ul>
+          {rows.length ? <>
+            <svg className="finance-chart" viewBox="0 0 640 250" role="img" aria-label={`Monthly financial record value, displayed as a ${chartStyle} chart`}>
+              {[48, 95, 143, 190].map(y => <line key={y} x1="52" x2="592" y1={y} y2={y} className="chart-gridline" />)}
+              {chartStyle === "columns" && points.map(point => <rect key={point.key} x={point.x - 20} y={point.y} width="40" height={190 - point.y} rx="2" className="chart-column" />)}
+              {chartStyle === "area" && <polygon points={`${points[0].x},190 ${points.map(point => `${point.x},${point.y}`).join(" ")} ${points[points.length - 1].x},190`} className="chart-area" />}
+              {chartStyle !== "columns" && <polyline points={points.map(point => `${point.x},${point.y}`).join(" ")} className="chart-line" />}
+              {chartStyle !== "columns" && points.map(point => <circle key={point.key} cx={point.x} cy={point.y} r="4" className="chart-point" />)}
+              {points.map(point => <text key={point.key} x={point.x} y="222" textAnchor="middle" className="chart-label">{point.label}</text>)}
+            </svg>
+            <ul className="finance-chart-values">{points.map(point => <li key={point.key}><span>{point.label}</span><strong>{money(point.total)}</strong></li>)}</ul>
+          </> : <p className="finance-empty-chart">No financial records are available to plot for this view.</p>}
         </figure>
         <section className="finance-chart-card finance-status-card" aria-labelledby="finance-status-heading">
           <div className="finance-chart-caption"><div><h2 id="finance-status-heading">Workflow mix</h2><p>Current visible records by status</p></div><span className="chart-unit">{rows.length} total</span></div>

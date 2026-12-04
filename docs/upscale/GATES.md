@@ -2,13 +2,13 @@
 
 Initial WP0 baseline on `ui-upscale` at `957de82`. PASS means executed successfully. NOT RUN means no claim has been made.
 
-- [x] G1: `npm run typecheck` and `npm run build` PASS after WP1. Build has a main-chunk warning above 500 kB; gzip is 243066 bytes of the 256000-byte budget.
-- [x] G2: `npm test` PASS after WP1; focused shared-state, mobile navigation, and dashboard empty/populated browser regressions PASS after WP2-WP4.
+- [x] G1: `npm run typecheck` and `npm run build` PASS after WP5. Build has a main-chunk warning above 500 kB; gzip is 243289 bytes of the 256000-byte budget.
+- [x] G2: `npm test` PASS after WP1; focused shared-state and dashboard regressions PASS; full `ui-upscale.spec.ts` PASS (15/15).
 - [ ] G3: demo-content search FAIL at baseline. Synthetic preview records and sample labels exist under `apps/web/src/dev` and related gated preview copy.
 - [x] G4: one token source PASS. The app imports `packages/lab/src/ui/tokens.css` once into the `tokens` layer; no duplicate app `:root` token layer exists. App token references resolve, except runtime pointer coordinates `--lx` and `--ly`.
 - [x] G5: protected auth/data/file/queue/preference files unchanged at WP0 baseline.
-- [ ] G6: empty snapshot on every route, browser console clean NOT RUN.
-- [ ] G7: no horizontal overflow at 360 px on every main route NOT RUN.
+- [x] G6: empty authorised snapshot traverses every listed route plus role-gated admin at 360px with no page or console errors.
+- [x] G7: `ui-upscale.spec.ts` reports no horizontal overflow at 360px, 768px or 1440px across the route list.
 - [ ] G8: keyboard operation and visible focus NOT RUN.
 - [ ] G9: WCAG AA contrast and 44 px touch targets NOT RUN.
 - [ ] G10: reduced motion and reduced transparency NOT RUN.

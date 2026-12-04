@@ -1071,6 +1071,7 @@ function App() {
           {page === "__style" && import.meta.env.DEV && <DesignStylePage />}
           {page === "help" && <Suspense fallback={<LoadingState label="Loading workspace…" />}><BusinessWorkspace mode="help" backend={backend} data={data} onChanged={() => void refresh()} /></Suspense>}
           {page === "admin" && can("ops.read") && <><OperationsHealth backend={backend} /><Suspense fallback={<LoadingState label="Loading audit verification…" />}><BusinessWorkspace mode="admin" backend={backend} data={data} onChanged={() => void refresh()} /></Suspense></>}
+          {page === "admin" && !can("ops.read") && <Empty title="Administration is restricted." text="This workspace role cannot view operational health or audit tools." />}
           {![
             "inbox",
             "__style",

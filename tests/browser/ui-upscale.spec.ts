@@ -70,6 +70,57 @@ test("dashboard division summary reports an empty project snapshot", async ({ pa
   await expect(page.locator(".summary-card").filter({ hasText: "Projects in view" }).locator("strong")).toHaveText("0");
 });
 
+test("finance overview separates loading from a genuinely empty record set", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(async () => {
+    const source = await (await fetch("/src/main.tsx")).text();
+    const reactPath = source.match(/from\s+["']([^"']*\/react\.js[^"']*)["']/)?.[1];
+    const domPath = source.match(/from\s+["']([^"']*\/react-dom_client\.js[^"']*)["']/)?.[1];
+    if (!reactPath || !domPath) throw Error("Vite React entry points were not found.");
+    const reactModule = await import(reactPath), domModule = await import(domPath);
+    const React = reactModule.default || reactModule, { createRoot } = domModule.default || domModule;
+    const { default: FinanceWorkspace } = await import("/src/FinanceWorkspace.tsx");
+    const host = document.createElement("main");
+    host.id = "finance-state-test";
+    document.body.append(host);
+    document.querySelector<HTMLElement>("#root")!.hidden = true;
+    const data = { profile: { id: "finance-empty", name: "Empty Finance", principal: "staff", permissions: [], divisions: [] }, requests: [], projects: [], documents: [], people: [], records: [] };
+    const backend = { rpc: async (name: string) => {
+      await new Promise(resolve => setTimeout(resolve, 300));
+      return name === "financial_page" ? [] : { periods: [], lines: [], payslips: [] };
+    } };
+    createRoot(host).render(React.createElement(FinanceWorkspace, { backend, data, chartStyle: "columns" }));
+  });
+  const host = page.locator("#finance-state-test");
+  await expect(host.getByText("Loading records…").first()).toBeVisible();
+  await expect(host.getByText("Visible record value")).toHaveCount(0);
+  await expect(host.getByText("No financial records are available to plot for this view.")).toBeVisible();
+  await expect(host.locator(".finance-chart")).toHaveCount(0);
+  await expect(host.getByText("No financial records in this view yet")).toBeVisible();
+});
+
+test("empty authorised snapshot renders each route without browser errors", async ({ page }) => {
+  const browserErrors: string[] = [];
+  page.on("pageerror", error => browserErrors.push(error.message));
+  page.on("console", message => {
+    if (message.type() === "error") browserErrors.push(message.text());
+  });
+  await page.route("**/src/dev/profiles.ts*", route => route.fulfill({
+    contentType: "application/javascript",
+    body: `export function loadDevProfiles() { return ${JSON.stringify([{ id: "ui-empty-routes", name: "Sample Empty", principal: "staff", divisions: [], permissions: [] }])}; }`,
+  }));
+  await page.setViewportSize({ width: 360, height: 800 });
+  await login(page);
+  for (const route of [...routes, "admin"]) {
+    await navigate(page, route);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+    await expect(page.locator("#main [role=alert]")).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), route).toBe(true);
+  }
+  await expect(page.getByRole("heading", { name: "Administration is restricted." })).toBeVisible();
+  expect(browserErrors).toEqual([]);
+});
+
 test("shared states distinguish loading, failure, empty and saved; forms retain failed input", async ({ page }) => {
   await page.goto("/");
   await page.evaluate(async () => {
