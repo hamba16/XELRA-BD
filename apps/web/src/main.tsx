@@ -49,12 +49,12 @@ const FinanceWorkspace = lazy(() => import("./FinanceWorkspace"));
 const SettingsWorkspace = lazy(() => import("./WorkspaceSettings"));
 const DocumentWorkspace = lazy(() => import("./DocumentWorkspace"));
 const FieldReportHistory = lazy(() => import("./FieldReportHistory"));
+const FieldFigures = lazy(() => import("./FieldReportHistory").then(m => ({ default: m.FieldFigures })));
 const NotificationsCard = lazy(() => import("./BusinessWorkspace").then(m => ({ default: m.NotificationsCard })));
 const MorningBoard = lazy(() => import("./BusinessWorkspace").then(m => ({ default: m.MorningBoard })));
 const NeedsAttention = lazy(() => import("./BusinessWorkspace").then(m => ({ default: m.NeedsAttention })));
 const RequestsOverview = lazy(() => import("./RequestsOverview"));
 import MoreSettings, { settingsNav } from "./DirectorSettings";
-import { FieldFigures } from "./FieldReportHistory";
 
 const money = (n: number) =>
   new Intl.NumberFormat("en-UG", {
