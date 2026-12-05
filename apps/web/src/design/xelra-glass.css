@@ -12,54 +12,7 @@
       for status (always with text, never colour alone).
    4. The shell floats: sidebar and top bar are inset glass panels, so the page breathes. */
 
-:root {
-  --x-red: #991923;
-  --x-red-2: #c4323d;
-  --x-indigo: #0d3251;
-  --x-indigo-2: #2a5d8a;
-  --x-ink: #0b0c0d;
-  --x-cream: #f5f1e8;
-
-  --x-ok: #1f7a4d;
-  --x-ok-bg: #dff3e8;
-  --x-warn: #9a5b00;
-  --x-warn-bg: #fdf0d8;
-  --x-danger: #b3202c;
-  --x-danger-bg: #fbe3e5;
-  --x-info: #1f4f7a;
-  --x-info-bg: #e2ecf6;
-
-  --x-accent: var(--x-ink);
-  --x-accent-2: #3a3d42;
-  --x-accent-on: #fff;
-  --x-accent-text: var(--x-ink);
-  --x-accent-soft: rgb(11 12 13 / 7%);
-
-  --x-canvas: #e8e1d5;
-  --x-text: #121417;
-  --x-text-2: #4a4f57;
-  --x-text-3: #565c64;
-  --x-glass: rgb(255 255 255 / 40%);
-  --x-glass-strong: rgb(255 255 255 / 62%);
-  --x-glass-sunk: rgb(255 255 255 / 34%);
-  --x-glass-edge: rgb(255 255 255 / 85%);
-  --x-glass-line: rgb(18 20 23 / 9%);
-  --x-glass-blur: 26px;
-  --x-glass-sat: 180%;
-  --x-shadow: 0 1px 1px rgb(15 18 24 / 4%), 0 8px 24px -6px rgb(15 18 24 / 12%), 0 24px 48px -24px rgb(15 18 24 / 18%);
-  --x-shadow-lift: 0 2px 4px rgb(15 18 24 / 6%), 0 16px 40px -8px rgb(15 18 24 / 20%);
-  --x-r-panel: 22px;
-  --x-r-card: 18px;
-  --x-r-ctl: 12px;
-  --x-gap: 20px;
-  --x-rail: 252px;
-  --x-inset: 14px;
-
-  /* bridge into older layers */
-  --ok: var(--x-ok); --warn: var(--x-warn); --danger: var(--x-danger); --info: var(--x-info);
-  --text: var(--x-text); --text-muted: var(--x-text-2); --text-2: var(--x-text-2); --text-3: var(--x-text-3);
-  --hair: var(--x-glass-line); --hairline: var(--x-glass-line);
-}
+/* Tokens live in root-tokens.css, imported just before this sheet. */
 
 [data-section="engineering"] {
   --x-accent: var(--x-red);

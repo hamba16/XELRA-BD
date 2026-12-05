@@ -1043,9 +1043,10 @@ body, button, input, select, textarea { font-family: var(--font-ui); }
 .app-canvas .rail-pill.is-eng { background: #991923; box-shadow: none; }
 .app-canvas .rail-pill.is-amg { background: #0d3251; box-shadow: none; }
 [data-theme="dark"] .app-canvas .rail-pill { box-shadow: 0 6px 16px -6px rgb(0 0 0 / 60%); }
-.app-canvas .rail nav.has-pill > button[aria-current="page"],
-.app-canvas .rail nav.has-pill > button[aria-current="page"]:hover,
-.app-canvas .rail nav.has-pill > button[aria-current="page"]:has(.division-mark) { background: transparent; box-shadow: none; }
+.app-canvas .rail-pill:not(.is-moving) { opacity: 0; }
+.app-canvas .rail nav.has-pill.is-moving > button[aria-current="page"],
+.app-canvas .rail nav.has-pill.is-moving > button[aria-current="page"]:hover,
+.app-canvas .rail nav.has-pill.is-moving > button[aria-current="page"]:has(.division-mark) { background: transparent; box-shadow: none; }
 @media (prefers-reduced-motion: reduce) { .app-canvas .rail-pill { transition: none; } }
 /* 6. A decision: a tick (approve) or a return arrow (send back) shows, then the card folds away. */
 .app-canvas .row-collapse[data-decision] { transition-delay: .5s; }
@@ -1073,3 +1074,34 @@ body, button, input, select, textarea { font-family: var(--font-ui); }
 .app-canvas :is(.figure-tile, .morning-tile) > strong,
 .app-canvas :is(.eng-band-stats, .amg-band-stats) dd,
 .app-canvas .approval-amount { white-space: nowrap; }
+
+/* omega fixes: solid band base, nested corners, phone tap targets */
+.app-canvas .eng-band { background-color: #991923; }
+.app-canvas .amg-band { background-color: #0d3251; }
+.app-canvas .rail-search, .app-canvas .rail-search kbd, .app-canvas .search-command kbd { border-radius: 999px; }
+@media (max-width: 760px) {
+  .app-canvas :is(button, [role="button"], select, textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"])) { min-height: 44px; }
+  .app-canvas :is(button, [role="button"]) { min-width: 44px; }
+}
+
+/* omega fixes 2: unboxed inner surfaces, pill shapes, label contrast */
+/* The library row is a row of chips, not a surface. */
+.app-canvas .doc-libraries.is-row { border-radius: 0; }
+/* Segmented options and the sync strip's controls are pills. */
+.app-canvas .calm-segmented > button, .app-canvas .home-tabs > button, .app-canvas .sync-strip .primary, .app-canvas .sync-strip-icon { border-radius: 999px; }
+/* No boxes inside boxes: forms, empty states and details inside a panel sit on the panel itself. */
+.app-canvas .calm-panel :is(.form-panel, .record-empty, details) {
+  background: transparent; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; border-radius: 0;
+}
+.app-canvas .calm-panel .form-panel { padding: 0; }
+.app-canvas .calm-panel details { padding-left: 0; padding-right: 0; }
+.app-canvas .theme-swatch { border-radius: 1px; }
+/* Table headings and grey document-type tags read at 4.5:1 or better in light mode. */
+:root:not([data-theme="dark"]) .app-canvas .table-wrap th { color: #3f444b; }
+:root:not([data-theme="dark"]) .app-canvas :is(.doc-type-pho, .doc-type-crt) { color: #0d3251; }
+/* Text links are pills (invisible until hovered), so their corners never fight their card's. */
+.app-canvas .link-button { border-radius: 999px; }
+/* An empty state inside a card is not a second pane of glass. */
+.app-canvas .home-card .empty { -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* One size for the small home headings: Activity matches the figure labels' step above body text. */
+.app-canvas .home-activity-slim h2 { font-size: 1.0625rem; }

@@ -5,6 +5,14 @@
 @import "./design/matte.css" layer(theme);
 @import "./design/workspace-theme.css" layer(theme);
 @import "./design/xelra-glass.css" layer(theme);
+/* The design sheets also apply unlayered, last, in this order: they decide how things look. */
+@import "./design/tokens.css";
+@import "./design/glass.css";
+@import "./design/matte.css";
+@import "./design/workspace-theme.css";
+@import "./design/root-tokens.css";
+@import "./design/xelra-glass.css";
+@import "./design/calm.css";
 
 /* One entry point. Component variants follow their base rules; user accessibility preferences win. */
 @layer workspace {

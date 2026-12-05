@@ -27,12 +27,6 @@ import {
 } from "./data";
 import { writeWorkspacePreferences, readWorkspacePreferences, type WorkspacePreferences } from "./workspace-preferences";
 import "./style.css";
-import "./design/tokens.css";
-import "./design/glass.css";
-import "./design/matte.css";
-import "./design/workspace-theme.css";
-import "./design/xelra-glass.css";
-import "./design/calm.css";
 import { GlassProvider } from "./design/GlassProvider";
 import { SectionScope } from "./design/SectionScope";
 import { CountUp, useRailPill } from "./design/Animate";
@@ -871,8 +865,8 @@ function App() {
           <span className="rail-search-label">Search</span>
           <kbd>Ctrl K</kbd>
         </button>
-        <nav id="primary-navigation" ref={railNav} className={railPill ? "has-pill" : undefined}>
-          {railPill && <span className={`rail-pill is-${railPill.tone}`} aria-hidden="true" style={{ transform: `translate(${railPill.left}px, ${railPill.top}px)`, width: railPill.width, height: railPill.height }} />}
+        <nav id="primary-navigation" ref={railNav} className={railPill ? `has-pill${railPill.moving ? " is-moving" : ""}` : undefined}>
+          {railPill && <span className={`rail-pill is-${railPill.tone}${railPill.moving ? " is-moving" : ""}`} aria-hidden="true" onTransitionEnd={(e) => { if (e.propertyName === "transform") railPill.rest(); }} style={{ transform: `translate(${railPill.left}px, ${railPill.top}px)`, width: railPill.width, height: railPill.height }} />}
           {navItems.map(([id, name, , group], index) => (
             <React.Fragment key={id}>
             {(index === 0 || navItems[index - 1][3] !== group) && <p className="nav-group-label" aria-hidden="true">{group}</p>}
@@ -975,7 +969,7 @@ function App() {
           className={page === "inbox" ? "home-page" : undefined}
           tabIndex={-1}
         >
-          {!["assets", "engineering", "documents"].includes(page) && (knownPages.includes(page) ? (
+          {!["assets", "engineering", "documents", "__style"].includes(page) && (knownPages.includes(page) ? (
             <PageHero
               tone={heroTone}
               eyebrow={page === "inbox" ? new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) : calmGroup[page] || (lens === "combined" ? "Dreniak" : lens === "eng" ? "Engineering" : "Asset Management")}

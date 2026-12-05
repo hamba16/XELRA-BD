@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 
 /* Subtle motion, shared. Everything here stands still for anyone whose device asks for reduced motion. */
 export const prefersReducedMotion = () =>
@@ -46,13 +46,25 @@ export function Currency({ text }: { text: string }) {
 /** The side menu's highlight: one pill that slides to whichever item is selected. */
 export function useRailPill(navRef: RefObject<HTMLElement | null>, deps: unknown[]) {
   const [pill, setPill] = useState<{ top: number; left: number; width: number; height: number; tone: string } | null>(null);
+  // The pill is visible only while it travels; at rest the selected item shows its own highlight.
+  const [moving, setMoving] = useState(false);
+  const last = useRef<{ top: number; left: number } | null>(null);
+  useEffect(() => {
+    if (!moving) return;
+    const timer = setTimeout(() => setMoving(false), 600);
+    return () => clearTimeout(timer);
+  }, [moving]);
   useEffect(() => {
     const measure = () => {
       const nav = navRef.current;
       const current = nav?.querySelector<HTMLElement>('button[aria-current="page"]');
-      if (!nav || !current) { setPill(null); return; }
+      if (!nav || !current) { setPill(null); last.current = null; return; }
       const tone = current.querySelector(".division-mark.is-eng") ? "eng" : current.querySelector(".division-mark.is-amg") ? "amg" : "ink";
-      setPill({ top: current.offsetTop, left: current.offsetLeft, width: current.offsetWidth, height: current.offsetHeight, tone });
+      const next = { top: current.offsetTop, left: current.offsetLeft, width: current.offsetWidth, height: current.offsetHeight, tone };
+      const moved = last.current && (last.current.top !== next.top || last.current.left !== next.left);
+      if (moved && !prefersReducedMotion() && document.documentElement.dataset.motion !== "reduce") setMoving(true);
+      last.current = { top: next.top, left: next.left };
+      setPill(next);
     };
     measure();
     const nav = navRef.current;
@@ -61,5 +73,5 @@ export function useRailPill(navRef: RefObject<HTMLElement | null>, deps: unknown
     return () => observer?.disconnect();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
-  return pill;
+  return pill ? { ...pill, moving, rest: () => setMoving(false) } : null;
 }
