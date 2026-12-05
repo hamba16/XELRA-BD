@@ -32,11 +32,10 @@ test("shell keeps content beside the rail and division navigation updates the wo
     return { rail: rail.right, work: work.left, css: getComputedStyle(document.querySelector('.workspace')!).marginLeft };
   })).toEqual({ rail: 266, work: 280, css: "280px" });
   const navigation = page.locator(".rail nav");
-  const myView = navigation.getByRole("button", { name: /My view/ });
-  await expect(myView).toHaveAttribute("aria-pressed", "true");
+  await expect(navigation.getByRole("button", { name: /^Home/ })).toHaveAttribute("aria-current", "page");
   const engineering = navigation.getByRole("button", { name: "Engineering", exact: true });
   await engineering.click();
-  await expect(engineering).toHaveAttribute("aria-pressed", "true");
+  await expect(engineering).toHaveAttribute("aria-current", "page");
   await expect(page.locator(".app-canvas")).toHaveAttribute("data-section", "engineering");
 });
 
@@ -53,10 +52,10 @@ test("mobile navigation marks the current projects page", async ({ page }) => {
 
 test("dashboard division counts match the authorised project snapshot", async ({ page }) => {
   await login(page);
-  await expect(page.getByRole("heading", { name: "Projects by division" })).toBeVisible();
-  const projectCount = Number(await page.locator(".x-hero-stats div").filter({ hasText: "Projects in view" }).locator("dd").innerText());
-  const divisionCounts = (await page.locator(".dashboard-division-list li strong").allTextContents()).map(Number);
-  expect(divisionCounts.reduce((sum, count) => sum + count, 0)).toBe(projectCount);
+  await expect(page.getByRole("region", { name: "Divisions at a glance" }).locator(".division-panel")).toHaveCount(2);
+  await navigate(page, "projects");
+  const live = Number(await page.locator(".figure-tile").filter({ hasText: "Live projects" }).locator("strong").innerText());
+  await expect(page.getByRole("group", { name: "Projects" }).getByRole("button")).toHaveCount(live);
 });
 
 test("dashboard division summary reports an empty project snapshot", async ({ page }) => {
@@ -65,10 +64,9 @@ test("dashboard division summary reports an empty project snapshot", async ({ pa
     body: `export function loadDevProfiles() { return ${JSON.stringify([{ id: "ui-empty", name: "Sample Empty", principal: "staff", divisions: ["ENG", "AMG"], permissions: ["view.combined"] }])}; }`,
   }));
   await login(page);
-  await expect(page.getByRole("heading", { name: "Projects by division" })).toBeVisible();
-  await expect(page.getByText("No project records are available in this view.")).toBeVisible();
-  await expect(page.locator(".dashboard-division-list progress")).toHaveCount(0);
-  await expect(page.locator(".x-hero-stats div").filter({ hasText: "Projects in view" }).locator("dd")).toHaveText("0");
+  const divisions = page.getByRole("region", { name: "Divisions at a glance" });
+  await expect(divisions.getByText("No live projects")).toHaveCount(2);
+  await expect(divisions.locator(".division-spend")).toHaveCount(0);
 });
 
 test("finance overview separates loading from a genuinely empty record set", async ({ page }) => {
@@ -85,7 +83,7 @@ test("finance overview separates loading from a genuinely empty record set", asy
     host.id = "finance-state-test";
     document.body.append(host);
     document.querySelector<HTMLElement>("#root")!.hidden = true;
-    const data = { profile: { id: "finance-empty", name: "Empty Finance", principal: "staff", permissions: [], divisions: [] }, requests: [], projects: [], documents: [], people: [], records: [] };
+    const data = { profile: { id: "finance-empty", name: "Empty Finance", principal: "staff", permissions: ["finance.read"], divisions: [] }, requests: [], projects: [], documents: [], people: [], records: [] };
     const backend = { rpc: async (name: string) => {
       await new Promise(resolve => setTimeout(resolve, 300));
       return name === "financial_page" ? [] : { periods: [], lines: [], payslips: [] };
@@ -97,7 +95,7 @@ test("finance overview separates loading from a genuinely empty record set", asy
   await expect(host.getByText("Visible record value")).toHaveCount(0);
   await expect(host.getByText("No financial records are available to plot for this view.")).toBeVisible();
   await expect(host.locator(".finance-chart")).toHaveCount(0);
-  await expect(host.getByText("No financial records in this view yet")).toBeVisible();
+  await expect(host.getByText(/workflow records \(none yet\)/)).toBeVisible();
 });
 
 test("empty authorised snapshot renders each route without browser errors", async ({ page }) => {

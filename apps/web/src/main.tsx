@@ -27,12 +27,6 @@ import {
 } from "./data";
 import { writeWorkspacePreferences, readWorkspacePreferences, type WorkspacePreferences } from "./workspace-preferences";
 import "./style.css";
-import "./design/tokens.css";
-import "./design/glass.css";
-import "./design/matte.css";
-import "./design/workspace-theme.css";
-import "./design/xelra-glass.css";
-import "./design/calm.css";
 import { GlassProvider } from "./design/GlassProvider";
 import { SectionScope } from "./design/SectionScope";
 import { CountUp, useRailPill } from "./design/Animate";
@@ -975,7 +969,7 @@ function App() {
           className={page === "inbox" ? "home-page" : undefined}
           tabIndex={-1}
         >
-          {!["assets", "engineering", "documents"].includes(page) && (knownPages.includes(page) ? (
+          {!["assets", "engineering", "documents", "__style"].includes(page) && (knownPages.includes(page) ? (
             <PageHero
               tone={heroTone}
               eyebrow={page === "inbox" ? new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) : calmGroup[page] || (lens === "combined" ? "Dreniak" : lens === "eng" ? "Engineering" : "Asset Management")}

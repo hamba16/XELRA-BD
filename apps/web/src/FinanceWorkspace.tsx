@@ -33,7 +33,7 @@ function FinancialRecords({ backend, data }: Props) {
       { ...DivisionField(profile), ...(selected ? { value: String(selected.division) } : {}) }, { name: "p_title", label: "Title", value: String(selected?.title || ""), required: true },
       { name: "lines", label: "Lines — CSV: description,quantity,unit_ugx (without a header)", type: "textarea", value: selected ? (selected.lines as Row[]).map(l => `"${String(l.description).replaceAll('"', '""')}",${l.quantity},${l.unit_ugx}`).join("\n") : "", required: true },
       { name: "p_project", label: "Project", value: String(selected?.project || ""), options: data.projects.map(p => ({ value: p.code, label: `${p.code} · ${p.title}` })) },
-      { name: "p_supplier", label: "Supplier", value: String(selected?.supplier_id || ""), options: (suppliers.data || []).map(s => ({ value: String(s.id), label: String(s.title) })) },
+      { name: "p_supplier", label: "Supplier", value: String(selected?.supplier_id || ""), options: (Array.isArray(suppliers.data) ? suppliers.data : []).map(s => ({ value: String(s.id), label: String(s.title) })) },
       { name: "p_document", label: "Receipt or supporting document", value: String(selected?.document_id || ""), options: data.documents.map(d => ({ value: d.id, label: d.doc_no })) },
       { name: "p_due", label: "Due date", type: "date", value: String(selected?.due_on || "") },
     ]} build={v => {
