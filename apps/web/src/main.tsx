@@ -865,8 +865,8 @@ function App() {
           <span className="rail-search-label">Search</span>
           <kbd>Ctrl K</kbd>
         </button>
-        <nav id="primary-navigation" ref={railNav} className={railPill ? "has-pill" : undefined}>
-          {railPill && <span className={`rail-pill is-${railPill.tone}`} aria-hidden="true" style={{ transform: `translate(${railPill.left}px, ${railPill.top}px)`, width: railPill.width, height: railPill.height }} />}
+        <nav id="primary-navigation" ref={railNav} className={railPill ? `has-pill${railPill.moving ? " is-moving" : ""}` : undefined}>
+          {railPill && <span className={`rail-pill is-${railPill.tone}${railPill.moving ? " is-moving" : ""}`} aria-hidden="true" onTransitionEnd={(e) => { if (e.propertyName === "transform") railPill.rest(); }} style={{ transform: `translate(${railPill.left}px, ${railPill.top}px)`, width: railPill.width, height: railPill.height }} />}
           {navItems.map(([id, name, , group], index) => (
             <React.Fragment key={id}>
             {(index === 0 || navItems[index - 1][3] !== group) && <p className="nav-group-label" aria-hidden="true">{group}</p>}

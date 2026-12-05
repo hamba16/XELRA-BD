@@ -296,7 +296,7 @@ test("home is calm and shortcuts open existing workflows", async ({
       highlight: style.backgroundImage,
     };
   });
-  expect(commandMaterial.radius).toBe("12px");
+  expect(commandMaterial.radius).toBe("999px"); // a pill, so it nests cleanly in the side menu
   // The search field sits inside the glass side menu; the menu carries the blur so glass is never stacked.
   expect(commandMaterial.backdropFilter).toBe("none");
   expect(
