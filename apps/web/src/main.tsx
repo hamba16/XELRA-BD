@@ -355,7 +355,7 @@ function App() {
   }
   // The side menu lists places only, and only the places this person can use.
   // Division pages are ordinary pages; they never change what the rest of the app shows.
-  // Only someone who sees both divisions (the Central Director) gets the "Showing" switch on the page.
+  // Division pages in the side menu are the way to focus on one division; there is no separate "Showing" switch.
   const managesPeople = can("people.read") || can("people.manage") || can("hr.manage");
   const managesFinance = can("finance.read") || can("finance.manage") || can("payroll.read");
   const navItems = [
@@ -966,21 +966,6 @@ function App() {
           className={page === "inbox" ? "home-page" : undefined}
           tabIndex={-1}
         >
-          {bothDivisions && lensPages.includes(page) && (
-            <div className="view-switch">
-              <span className="view-switch-label" aria-hidden="true">Showing</span>
-              <LiquidSegmented
-                label="Showing"
-                value={lens}
-                options={[
-                  { value: "combined", label: "Both divisions" },
-                  { value: "eng", label: "Engineering" },
-                  { value: "amg", label: "Asset Management" },
-                ]}
-                onChange={setLens}
-              />
-            </div>
-          )}
           {!["assets", "engineering", "documents"].includes(page) && (knownPages.includes(page) ? (
             <PageHero
               tone={heroTone}
