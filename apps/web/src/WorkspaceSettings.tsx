@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { Profile } from "./data";
 import { removeProfileImage, uploadProfileImage } from "./data";
 import type { FinanceChartStyle, WorkspacePreferences } from "./workspace-preferences";
@@ -13,6 +13,9 @@ type Props = {
   onPreferencesChange: (preferences: WorkspacePreferences) => void;
   onAvatarChange: (url: string) => void;
   onAvatarStatus: (status: string) => void;
+  /** Extra sections (Notifications for everyone; approvals and company controls for Directors). */
+  more?: ReactNode;
+  moreNav?: [string, string][];
 };
 
 const chartOptions: { value: FinanceChartStyle; label: string; detail: string }[] = [
@@ -58,6 +61,8 @@ export default function WorkspaceSettings({
   onPreferencesChange,
   onAvatarChange,
   onAvatarStatus,
+  more,
+  moreNav = [],
 }: Props) {
   const [avatarBusy, setAvatarBusy] = useState(false);
   const [avatarError, setAvatarError] = useState("");
@@ -99,6 +104,7 @@ export default function WorkspaceSettings({
         <a href="#settings-profile">Profile</a>
         <a href="#settings-appearance">Appearance</a>
         <a href="#settings-finance">Finance visuals</a>
+        {moreNav.map(([href, text]) => <a key={href} href={href}>{text}</a>)}
         <p>Changes apply to this profile only.</p>
       </nav>
       <div className="settings-sections">
@@ -229,6 +235,7 @@ export default function WorkspaceSettings({
             </fieldset>
           </div>
         </section>
+        {more}
       </div>
     </div>
   );

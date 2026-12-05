@@ -28,7 +28,7 @@ test("helpdesk discussion and lifecycle preserve drafts and work at a narrow vie
   const axe = await new AxeBuilder({ page }).analyze(); expect(axe.violations.filter(v => ["serious", "critical"].includes(v.impact || ""))).toEqual([]);
 });
 test("checklist templates produce completable runs and registers keep lifecycle edits", async ({ page }) => {
-  await login(page); await page.getByRole("button", { name: "Helpdesk", exact: true }).click(); await page.getByRole("button", { name: "Checklists", exact: true }).click();
+  await login(page); await page.getByRole("button", { name: "People", exact: true }).click(); await page.getByRole("button", { name: "Checklists", exact: true }).click();
   await page.getByLabel("Title", { exact: true }).fill("Induction tasks"); await page.getByLabel("Tasks — one per line").fill("Confirm contact\nRecord equipment");
   await page.locator("form").filter({ has: page.getByRole("heading", { name: "Create checklist template" }) }).getByRole("button", { name: "Save changes", exact: true }).click();
   const start = page.locator("form").filter({ has: page.getByRole("heading", { name: "Start checklist run" }) });

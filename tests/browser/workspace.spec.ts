@@ -284,6 +284,7 @@ test("home is calm and shortcuts open existing workflows", async ({
   page,
 }) => {
   await loginAs(page);
+  await page.getByRole("button", { name: "Use light theme" }).click();
   // The header is gone on desktop: search lives at the top of the side menu.
   await expect(page.locator(".topbar")).toBeHidden();
   const commandButton = page.getByRole("button", { name: /^Search/ });
@@ -301,8 +302,9 @@ test("home is calm and shortcuts open existing workflows", async ({
   expect(
     await page.locator(".rail").evaluate((element) => getComputedStyle(element).backdropFilter),
   ).toContain("blur(");
+  await page.getByRole("button", { name: /^Requests/ }).click();
   const quickActionMaterial = await page
-    .locator(".quick-action")
+    .locator(".page-action")
     .first()
     .evaluate((button) => {
       const style = getComputedStyle(button);
@@ -324,12 +326,11 @@ test("home is calm and shortcuts open existing workflows", async ({
       .evaluate((button) => getComputedStyle(button).backdropFilter),
   ).toBe("none");
   await page.locator(".rail nav").getByRole("button", { name: /^Home/ }).click();
-  // The side menu lists places only. The Central Director chooses what to show with one switch on the page.
+  // The side menu lists places only; division pages are the way to focus on one division.
   const rail = page.locator(".rail nav");
   await expect(rail.getByRole("button", { name: /^My view/ })).toHaveCount(0);
   await expect(rail.locator("[aria-pressed]")).toHaveCount(0);
-  const showing = page.getByRole("radiogroup", { name: "Showing" });
-  await expect(showing.getByRole("radio", { name: "Both divisions" })).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByRole("radiogroup", { name: "Showing" })).toHaveCount(0);
   const restingStyle = await commandButton.evaluate((button) => {
     const style = getComputedStyle(button);
     return {
@@ -363,12 +364,13 @@ test("home is calm and shortcuts open existing workflows", async ({
   // Home has no background photo or gradient band: decisions come first.
   await expect(page.locator(".dashboard-background")).toHaveCount(0);
   await expect(page.locator(".x-hero-stats")).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: /^Waiting on you/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^(Waiting on you|Needs your decision)/ })).toBeVisible();
+  await page.getByRole("button", { name: /^Documents/ }).click();
   await page.getByRole("button", { name: /New field report/ }).click();
   await expect(
     page.getByRole("heading", { name: "New site note" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: /^Home/ }).click();
+  await page.getByRole("button", { name: /^Requests/ }).click();
   await page.getByRole("button", { name: /Request leave/ }).click();
   await expect(page.getByLabel("Title", { exact: true })).toBeVisible();
   const primaryMaterial = await page
@@ -393,8 +395,9 @@ test("branded walkthrough: requests, drafts, division lens and offline persisten
     page.getByRole("heading", { name: /^Good (morning|afternoon|evening), Sample$/ }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Approve", exact: true }).click();
-  await expect(page.locator(".toast")).toContainText("Approval queued. Sending in six seconds.");
+  await expect(page.locator(".toast")).toContainText(/Approval queued\. Sending in [1-6] seconds?/);
   await expect(page.getByText("Decision recorded.")).toBeVisible({ timeout: 10000 });
+  await page.getByRole("button", { name: /^Requests/ }).click();
   await page
     .getByRole("button", { name: /Request leave/ })
     .click();
@@ -419,13 +422,11 @@ test("branded walkthrough: requests, drafts, division lens and offline persisten
   await expect(page.locator(".app-canvas")).toHaveAttribute("data-section", "asset");
   await menu.getByRole("button", { name: /^Home/ }).click();
   await expect(page.locator(".app-canvas")).toHaveAttribute("data-section", "corporate");
+  // The Director's own requests sit behind the slim Activity line on Home.
+  await page.getByRole("region", { name: "Activity" }).getByRole("button", { name: "My requests" }).click();
   await expect(page.getByText("December leave", { exact: true })).toBeVisible();
-  // The "Showing" switch is the one place that filters by division.
-  const showing = page.getByRole("radiogroup", { name: "Showing" });
-  await showing.getByRole("radio", { name: "Asset Management" }).click();
-  await expect(page.getByText("December leave", { exact: true })).toHaveCount(0);
-  await showing.getByRole("radio", { name: "Both divisions" }).click();
-  await expect(page.getByText("December leave", { exact: true })).toBeVisible();
+  // The Director no longer has a separate "Showing" switch: the division pages in the side menu are the way to focus on one division.
+  await expect(page.getByRole("radiogroup", { name: "Showing" })).toHaveCount(0);
   await page.keyboard.press("Control+k");
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.getByLabel("Find a page or action").fill("Projects");
@@ -468,7 +469,7 @@ test("branded walkthrough: requests, drafts, division lens and offline persisten
 test("mobile and dark themes fit narrow viewports", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await loginAs(page);
-  await page.getByRole("button", { name: "Use dark theme" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(
     page.getByRole("heading", { name: /^Good (morning|afternoon|evening), Sample$/ }),
   ).toBeVisible();
@@ -541,6 +542,7 @@ test("requester can inspect, cancel a withdrawal, withdraw and restore saved his
   page,
 }) => {
   await loginAs(page, "test-staff");
+  await page.getByRole("button", { name: /^Requests/ }).click();
   await page
     .getByRole("button", { name: /Request leave/ })
     .click();

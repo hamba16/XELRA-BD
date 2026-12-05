@@ -5,6 +5,7 @@ import DocumentHistory from './DocumentHistory';
 import DocumentUpload from './DocumentUpload';
 import LocalDocumentFile from './LocalDocumentFile';
 import { PageHero, type HeroTone } from './design/PageHero';
+import { FigureRow } from './design/PageParts';
 
 interface Page { items: DocumentRow[]; has_more: boolean }
 interface Facets { total: number; divisions: Record<string, number>; types: Record<string, number>; projects: { code: string; division: Division; count: number }[]; awaiting_review: number }
@@ -41,8 +42,9 @@ function TypeBadge({ type }: { type: string }) {
   return <span className={`doc-type doc-type-${type.toLowerCase()}`} aria-hidden="true">{type}</span>;
 }
 
-export default function DocumentWorkspace({ backend, profile, division, preview, onChanged, tone = 'company' }: {
+export default function DocumentWorkspace({ backend, profile, division, preview, onChanged, tone = 'company', onNewFieldReport }: {
   backend: Backend; profile: Profile; division: Division | null; preview: boolean; onChanged: () => void; tone?: HeroTone;
+  onNewFieldReport?: () => void;
 }) {
   const preference = `xelra-documents:${profile.id}:${division || 'all'}`;
   const [filters, setFilters] = useState(() => {
@@ -52,7 +54,7 @@ export default function DocumentWorkspace({ backend, profile, division, preview,
     } catch { return { search: '', status: 'all', library: 'all' }; }
   });
   const [search, setSearch] = useState(filters.search), [offset, setOffset] = useState(0), [selected, setSelected] = useState(''), [error, setError] = useState(''), [message, setMessage] = useState('');
-  const [view, setView] = useState<'list' | 'grid'>(() => store.get(`${preference}:view`) === 'list' ? 'list' : 'grid');
+  const [view, setView] = useState<'list' | 'grid'>(() => store.get(`${preference}:view`) === 'grid' ? 'grid' : 'list');
   const composeKey = `xelra-documents-compose:${profile.id}`;
   const [composing, setComposing] = useState(() => { try { return sessionStorage.getItem(composeKey) === '1'; } catch { return false; } });
   useEffect(() => { try { sessionStorage.setItem(composeKey, composing ? '1' : '0'); } catch { /* tab storage unavailable */ } }, [composeKey, composing]);
@@ -91,17 +93,17 @@ export default function DocumentWorkspace({ backend, profile, division, preview,
 
   const projectFolders = facets.data?.projects.length || 0;
   return <>
-  <PageHero tone={tone} eyebrow={division === 'ENG' ? 'Engineering' : division === 'AMG' ? 'Asset Management' : 'Dreniak workspace'}
-    title="Document centre" subtitle="Policies, company records and project files in one place."
-    onRefresh={refresh} refreshing={list.loading || facets.loading}
-    stats={facets.data ? [
-      { label: 'Documents you can open', value: facets.data.total },
-      { label: 'Awaiting review', value: facets.data.awaiting_review },
-      { label: 'Policies', value: facets.data.types.POL || 0 },
-      { label: 'Project folders', value: projectFolders },
-    ] : []} />
-  <div className="doc-portal">
-    <nav className="doc-libraries x-glass" aria-label="Document libraries">
+  <PageHero tone={tone} eyebrow={division === 'ENG' ? 'Engineering' : division === 'AMG' ? 'Asset Management' : 'Work'}
+    title="Documents" className="is-calm"
+    onRefresh={refresh} refreshing={list.loading || facets.loading} />
+  {facets.data && <FigureRow items={[
+    { label: 'You can open', value: facets.data.total },
+    { label: 'Awaiting review', value: facets.data.awaiting_review, alert: facets.data.awaiting_review > 0 },
+    { label: 'Policies', value: facets.data.types.POL || 0 },
+    { label: 'Project folders', value: projectFolders },
+  ]} />}
+  <div className="doc-portal is-calm">
+    <nav className="doc-libraries is-row" aria-label="Document libraries">
       <p className="doc-libraries-label">Libraries</p>
       {libs.main.map(l => <LibraryButton key={l.id} library={l} active={library.id === l.id} count={countFor(l)} onClick={() => choose(l.id)} />)}
       {libs.projects.length > 0 && <>
@@ -126,6 +128,7 @@ export default function DocumentWorkspace({ backend, profile, division, preview,
               <button type="button" aria-pressed={view === 'grid'} onClick={() => { setView('grid'); store.set(`${preference}:view`, 'grid'); }}>Grid</button>
               <button type="button" aria-pressed={view === 'list'} onClick={() => { setView('list'); store.set(`${preference}:view`, 'list'); }}>List</button>
             </div>
+            {onNewFieldReport && <button type="button" onClick={onNewFieldReport}>New field report</button>}
             {canCreate && <button type="button" className="primary" aria-expanded={composing} onClick={() => setComposing(v => !v)}>{composing ? 'Close new document' : 'New document'}</button>}
           </div>
         </div>
@@ -200,6 +203,5 @@ function LibraryButton({ library, active, count, onClick }: { library: Library; 
   return <button type="button" className="doc-library" aria-current={active ? 'true' : undefined} onClick={onClick}>
     <span className={`doc-library-icon ${library.project ? 'is-project' : library.type === 'POL' ? 'is-policy' : library.division ? `is-${library.division.toLowerCase()}` : 'is-all'}`} aria-hidden="true" />
     <span className="doc-library-text"><strong>{library.label}</strong><small>{library.hint}</small></span>
-    {count !== undefined && <span className="doc-library-count">{count}</span>}
   </button>;
 }

@@ -35,14 +35,14 @@ export function ApprovalCard({ a, onDecide }: { a: Approval; onDecide: (id: stri
     });
   }
   return (
-    <><div className="row-collapse" data-open={!decision.pending}><div><article className="approval-card" aria-labelledby={`t-${a.id}`}>
+    <><div className="row-collapse" data-open={!decision.pending} data-decision={decision.pending ? (decision.label === 'Approval' ? 'approve' : 'return') : undefined}><div><article className="approval-card" aria-labelledby={`t-${a.id}`}>
       <header>
         <StepRing done={a.step - 1} total={a.steps} />
         <div className="approval-copy">
           <div className="approval-meta">{KIND[a.kind]} from {a.requester}{a.docNo && <> <span className="doc-no">{a.docNo}</span></>}</div>
           <h3 id={`t-${a.id}`}>{a.title}</h3>
         </div>
-        {a.amountUgx != null && <strong className="approval-amount">{ugx(a.amountUgx)}</strong>}
+        {a.amountUgx != null && <strong className="approval-amount"><span className="ccy">UGX</span> {ugx(a.amountUgx).replace(/^UGX /, '')}</strong>}
       </header>
       {rejecting ? (
         <div className="approval-reason">

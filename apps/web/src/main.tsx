@@ -35,6 +35,7 @@ import "./design/xelra-glass.css";
 import "./design/calm.css";
 import { GlassProvider } from "./design/GlassProvider";
 import { SectionScope } from "./design/SectionScope";
+import { CountUp, useRailPill } from "./design/Animate";
 import { bindPointerLight, morphFrom } from "./design/motion";
 import { LiquidSegmented } from "./design/LiquidSegmented";
 import { useRefraction } from "./design/refraction";
@@ -55,7 +56,11 @@ const SettingsWorkspace = lazy(() => import("./WorkspaceSettings"));
 const DocumentWorkspace = lazy(() => import("./DocumentWorkspace"));
 const FieldReportHistory = lazy(() => import("./FieldReportHistory"));
 const NotificationsCard = lazy(() => import("./BusinessWorkspace").then(m => ({ default: m.NotificationsCard })));
-const CompanyOverview = lazy(() => import("./BusinessWorkspace").then(m => ({ default: m.CompanyOverview })));
+const MorningBoard = lazy(() => import("./BusinessWorkspace").then(m => ({ default: m.MorningBoard })));
+const NeedsAttention = lazy(() => import("./BusinessWorkspace").then(m => ({ default: m.NeedsAttention })));
+const RequestsOverview = lazy(() => import("./RequestsOverview"));
+import MoreSettings, { settingsNav } from "./DirectorSettings";
+import { FieldFigures } from "./FieldReportHistory";
 
 const money = (n: number) =>
   new Intl.NumberFormat("en-UG", {
@@ -122,7 +127,7 @@ function App() {
     [palette, setPalette] = useState(false),
     [query, setQuery] = useState(""),
     [message, setMessage] = useState(""),
-    [theme, setTheme] = useState<"light" | "dark">("light");
+    [theme, setTheme] = useState<"light" | "dark">("dark");
   const [financeChartStyle, setFinanceChartStyle] = useState<WorkspacePreferences["financeChartStyle"]>("columns");
   const [avatarUrl, setAvatarUrl] = useState("");
   const [avatarStatus, setAvatarStatus] = useState("");
@@ -204,7 +209,7 @@ function App() {
         setPage("inbox");
       }
       void refresh(backend);
-    } else setTheme("light");
+    } else setTheme("dark");
   }, [backend]);
   useEffect(() => {
     const pop = () => setPage(location.pathname.split("/")[1] || "inbox");
@@ -255,7 +260,7 @@ function App() {
       setFinanceChartStyle(preferences.financeChartStyle);
       setSettingsStatus("");
     } catch (e) {
-      setTheme("light");
+      setTheme("dark");
       setFinanceChartStyle("columns");
       setSettingsStatus((e as Error).message);
     }
@@ -355,7 +360,7 @@ function App() {
   }
   // The side menu lists places only, and only the places this person can use.
   // Division pages are ordinary pages; they never change what the rest of the app shows.
-  // Only someone who sees both divisions (the Central Director) gets the "Showing" switch on the page.
+  // Division pages in the side menu are the way to focus on one division; there is no separate "Showing" switch.
   const managesPeople = can("people.read") || can("people.manage") || can("hr.manage");
   const managesFinance = can("finance.read") || can("finance.manage") || can("payroll.read");
   const navItems = [
@@ -470,6 +475,14 @@ function App() {
       setMessage("");
     }
   }
+  // A decision's confirmation shows for one second, then clears.
+  useEffect(() => {
+    if (message !== "Decision recorded." && message !== "Sent back with your reason.") return;
+    const timer = setTimeout(() => setMessage(""), 1000);
+    return () => clearTimeout(timer);
+  }, [message]);
+  const railNav = useRef<HTMLElement | null>(null);
+  const railPill = useRailPill(railNav, [page, sidebarCollapsed, navItems.length, data?.profile.id]);
   if (!backend)
     return (
       <div className="signin">
@@ -477,10 +490,11 @@ function App() {
           <SplitMark
             lens="combined"
             canSee={{ eng: true, amg: true }}
-            size={88}
+            size={120}
           />
-          <p className="eyebrow">Dreniak · Live the future</p>
-          <h1>Your work, decisions and documents in one place.</h1>
+          <p className="eyebrow">Dreniak Limited</p>
+          <h1 className="signin-title">XELRA</h1>
+          <p className="signin-lede">Live the Future.</p>
         </section>
         <section className="signin-form">
           <span className="wordmark">
@@ -626,34 +640,7 @@ function App() {
     icon: string;
     run: () => void;
   }[] = [];
-  if (data.profile.principal === "staff") {
-    dashboardActions.push(
-      {
-        label: "New field report",
-        description: "Capture a note from the field",
-        icon: "capture",
-        run: () => nav("capture"),
-      },
-      {
-        label: "Request leave",
-        description: "Record time away from work",
-        icon: "clock",
-        run: () => setForm("leave"),
-      },
-      {
-        label: "Claim expense",
-        description: "Submit an expense for review",
-        icon: "finance",
-        run: () => setForm("expense"),
-      },
-      {
-        label: "Raise requisition",
-        description: "Request a purchase",
-        icon: "add",
-        run: () => setForm("requisition"),
-      },
-    );
-  } else {
+  if (data.profile.principal !== "staff") {
     if (projects.length)
       dashboardActions.push({
         label: "View projects",
@@ -675,6 +662,26 @@ function App() {
       run: () => nav("help"),
     });
   }
+  const requestActions: { label: string; icon: string; kind: string }[] =
+    data.profile.principal === "staff"
+      ? [
+          { label: "Request leave", icon: "clock", kind: "leave" },
+          { label: "Claim expense", icon: "finance", kind: "expense" },
+          { label: "Raise requisition", icon: "add", kind: "requisition" },
+          { label: "Book vehicle or equipment", icon: "projects", kind: "booking" },
+          { label: "Site visit", icon: "capture", kind: "site-visit" },
+        ]
+      : [];
+  const canFieldReport = data.profile.principal === "staff" || data.profile.principal === "contractor";
+  const decide = async (id: string, approve: boolean, comment?: string) => {
+    try {
+      await backend.rpc("decide_request", { p_id: id, p_approve: approve, p_comment: comment || null });
+      setMessage(approve ? "Decision recorded." : "Sent back with your reason.");
+      await refresh();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const node = e.currentTarget;
@@ -782,6 +789,7 @@ function App() {
     settings: "Make your workspace feel right for the way you work.",
   };
   // Numbers appear once, where they are used. Only Projects keeps a summary row.
+  const calmGroup: Record<string, string> = { requests: "Work", projects: "Work", capture: "Work", people: "Company", finance: "Company", help: "Support", settings: "Support" };
   const heroStats: Record<string, HeroStat[]> = {
     projects: [
       { label: "Projects", value: projects.length },
@@ -817,7 +825,7 @@ function App() {
   );
   const sectionDivision = page === "engineering" ? "ENG" : page === "assets" ? "AMG" : lens === "eng" ? "ENG" : lens === "amg" ? "AMG" : "COR";
   return (
-    <SectionScope division={sectionDivision}>
+    <SectionScope division={sectionDivision} arcs={bothDivisions}>
     <div className={`app${sidebarCollapsed ? " sidebar-collapsed" : ""}${page === "settings" ? " settings-page" : ""}`}>
       <a className="skip" href="#main">
         Skip to content
@@ -863,7 +871,8 @@ function App() {
           <span className="rail-search-label">Search</span>
           <kbd>Ctrl K</kbd>
         </button>
-        <nav id="primary-navigation">
+        <nav id="primary-navigation" ref={railNav} className={railPill ? "has-pill" : undefined}>
+          {railPill && <span className={`rail-pill is-${railPill.tone}`} aria-hidden="true" style={{ transform: `translate(${railPill.left}px, ${railPill.top}px)`, width: railPill.width, height: railPill.height }} />}
           {navItems.map(([id, name, , group], index) => (
             <React.Fragment key={id}>
             {(index === 0 || navItems[index - 1][3] !== group) && <p className="nav-group-label" aria-hidden="true">{group}</p>}
@@ -877,7 +886,7 @@ function App() {
               </span>
               <span className="nav-label">{name}</span>
               {id === "inbox" && pending.length > 0 && (
-                <span className="count">{pending.length}</span>
+                <span className="count" key={pending.length}>{pending.length}</span>
               )}
               {id === "capture" && (queueCount > 0 || syncError) && (
                 <span className={`count${syncError ? " is-error" : ""}`} aria-label={syncError ? "Sync needs attention" : `${queueCount} waiting to sync`}>{syncError ? "!" : queueCount}</span>
@@ -966,28 +975,14 @@ function App() {
           className={page === "inbox" ? "home-page" : undefined}
           tabIndex={-1}
         >
-          {bothDivisions && lensPages.includes(page) && (
-            <div className="view-switch">
-              <span className="view-switch-label" aria-hidden="true">Showing</span>
-              <LiquidSegmented
-                label="Showing"
-                value={lens}
-                options={[
-                  { value: "combined", label: "Both divisions" },
-                  { value: "eng", label: "Engineering" },
-                  { value: "amg", label: "Asset Management" },
-                ]}
-                onChange={setLens}
-              />
-            </div>
-          )}
           {!["assets", "engineering", "documents"].includes(page) && (knownPages.includes(page) ? (
             <PageHero
               tone={heroTone}
-              eyebrow={page === "inbox" ? new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) : lens === "combined" ? "Dreniak" : lens === "eng" ? "Engineering" : "Asset Management"}
+              eyebrow={page === "inbox" ? new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) : calmGroup[page] || (lens === "combined" ? "Dreniak" : lens === "eng" ? "Engineering" : "Asset Management")}
               title={title}
-              subtitle={heroCopy[page]}
-              stats={heroStats[page] || []}
+              subtitle={page === "inbox" || calmGroup[page] ? undefined : heroCopy[page]}
+              className={page === "inbox" && bothDivisions ? "is-both" : calmGroup[page] ? "is-calm" : undefined}
+              stats={calmGroup[page] ? [] : heroStats[page] || []}
               onRefresh={() => void refresh()}
               refreshing={loading}
             />
@@ -1046,6 +1041,16 @@ function App() {
               </button>
             </section>
           )}
+          {page === "requests" && requestActions.length > 0 && (
+            <nav className="page-actions" aria-label="Start a request">
+              {requestActions.map((action) => (
+                <button key={action.kind} type="button" className="page-action" aria-pressed={form === action.kind} onClick={() => setForm(action.kind)}>
+                  <WorkspaceIcon name={action.icon} />
+                  <span>{action.label}</span>
+                </button>
+              ))}
+            </nav>
+          )}
           {form && (
             <section className="form-panel">
               <h2>
@@ -1057,7 +1062,11 @@ function App() {
                       ? "Ask IT for help"
                       : form === "register"
                         ? "Add a register entry"
-                        : "Raise a requisition"}
+                        : form === "booking"
+                          ? "Book a vehicle or equipment"
+                          : form === "site-visit"
+                            ? "Request a site visit"
+                            : "Raise a requisition"}
               </h2>
               <DraftForm
                 key={form}
@@ -1087,7 +1096,7 @@ function App() {
                   Title
                   <input name="title" maxLength={200} required />
                 </label>
-                {form === "leave" && (
+                {["leave", "booking", "site-visit"].includes(form) && (
                   <div className="form-grid">
                     <label>
                       First day
@@ -1137,140 +1146,137 @@ function App() {
               </DraftForm>
             </section>
           )}
-          {page === "inbox" && bothDivisions && lens === "combined" && (
-            <section className="division-panels" aria-label="Divisions at a glance">
-              {(["ENG", "AMG"] as const).map((division) => {
-                const own = data.projects.filter((p) => p.division === division);
-                const progress = own.length ? Math.round(own.reduce((n, p) => n + p.progress, 0) / own.length) : 0;
-                const budgetTotal = own.reduce((n, p) => n + (p.budget_ugx || 0), 0);
-                const waiting = pending.filter((r) => r.division === division).length;
-                const inReview = data.documents.filter((d) => d.division === division && d.status === "in_review").length;
-                const eng = division === "ENG";
-                return (
-                  <button
-                    key={division}
-                    type="button"
-                    className={`division-panel ${eng ? "is-eng" : "is-amg"}`}
-                    onClick={() => nav(eng ? "engineering" : "assets")}
-                  >
-                    <span className="division-panel-head">
-                      <span className={`division-mark ${eng ? "is-eng" : "is-amg"}`} aria-hidden="true" />
-                      <span className="division-panel-name">{eng ? "Engineering" : "Asset Management"}</span>
-                      <span className="division-panel-open" aria-hidden="true">Open →</span>
-                    </span>
-                    <span className="division-panel-stats">
-                      <span><b>{own.length}</b><small>{own.length === 1 ? "Live project" : "Live projects"}</small></span>
-                      <span><b>{waiting}</b><small>Waiting on you</small></span>
-                      <span><b>{inReview}</b><small>Documents in review</small></span>
-                    </span>
-                    <span className="division-panel-progress" role="img" aria-label={`Average progress ${progress}%`}>
-                      <span style={{ width: `${progress}%` }} />
-                    </span>
-                    <span className="division-panel-foot">Average progress {progress}%{budgetTotal ? ` · Budget ${ugxShort(budgetTotal)}` : ""}</span>
-                  </button>
-                );
-              })}
-            </section>
-          )}
-          {page === "inbox" && (
-            <div className="home-grid">
-              <div className="home-col">
-              <section className="home-card x-glass" aria-labelledby="home-waiting">
-                <header className="home-card-head">
-                  <h2 id="home-waiting">Waiting on you <span className="home-count">{pending.length}</span></h2>
-                  <button className="link-button" onClick={() => nav("requests")}>All requests</button>
-                </header>
-              <div className="approval-list">
-                {pending.length ? (
-                  pending.map((r) => (
-                    <ApprovalCard
-                      key={r.id}
-                      a={{
-                        id: r.id,
-                        kind: r.kind as Approval["kind"],
-                        title: r.payload.title,
-                        requester: r.requester_name,
-                        amountUgx: r.amount_ugx,
-                        submittedAt: new Date(r.created_at).toLocaleDateString(
-                          "en-GB",
-                        ),
-                        step: r.current_step,
-                        steps: r.steps,
-                        waitingOn: r.waiting_on,
-                      }}
-                      onDecide={async (id, approve, comment) => {
-                        try {
-                          await backend.rpc("decide_request", {
-                            p_id: id,
-                            p_approve: approve,
-                            p_comment: comment || null,
-                          });
-                          setMessage(
-                            approve
-                              ? "Decision recorded."
-                              : "Sent back with your reason.",
-                          );
-                          await refresh();
-                        } catch (e) {
-                          setError((e as Error).message);
-                        }
-                      }}
-                    />
-                  ))
-                ) : (
-                  <Empty
-                    title="Nothing waiting on you."
-                    text="New decisions will appear here when they need your attention."
-                  />
+          {page === "inbox" && (() => {
+            const activity = (
+              <HomeActivity backend={backend} myRequests={myRequests} myOpen={myOpen} onSeeAll={() => nav("requests")} compact={bothDivisions} />
+            );
+            const oldest = pending.length ? Math.floor((Date.now() - Math.min(...pending.map((r) => new Date(r.created_at).getTime()))) / 86400000) : null;
+            return (
+              <div className={`home-calm${bothDivisions ? " is-director" : ""}`}>
+                {bothDivisions && (
+                  <Suspense fallback={null}>
+                    <MorningBoard backend={backend} pending={pending.length} oldestDays={oldest} onOpenFinance={() => nav("finance")} />
+                  </Suspense>
                 )}
-              </div>
-              </section>
-              <section className="home-card x-glass" aria-labelledby="home-mine">
-                <header className="home-card-head">
-                  <h2 id="home-mine">My requests {myOpen > 0 && <span className="home-count">{myOpen} open</span>}</h2>
-                  <button className="link-button" onClick={() => nav("requests")}>See all</button>
-                </header>
-                {myRequests.length ? (
-                  <ul className="home-list">
-                    {myRequests.map((r) => {
-                      const done = r.status === "pending" ? Math.max(0, r.current_step - 1) : r.status === "approved" ? r.steps : 0;
+                <div className={`home-row-top${bothDivisions ? " has-pulse" : ""}`}>
+                  <section className="home-card home-focus x-glass" aria-labelledby="home-waiting">
+                    <header className="home-card-head">
+                      <h2 id="home-waiting" className={pending.length ? "home-badge" : undefined}>
+                        {pending.length ? "Needs your decision" : "Waiting on you"}
+                        {pending.length > 1 && <span className="home-count">{pending.length}</span>}
+                      </h2>
+                      <span className="home-card-tools">
+                        <button className="link-button home-link" onClick={() => nav("requests")}>All requests →</button>
+                      </span>
+                    </header>
+                    <div className="approval-list">
+                      {pending.length ? (
+                        pending.map((r) => (
+                          <ApprovalCard
+                            key={r.id}
+                            a={{
+                              id: r.id,
+                              kind: r.kind as Approval["kind"],
+                              title: r.payload.title,
+                              requester: r.requester_name,
+                              amountUgx: r.amount_ugx,
+                              submittedAt: new Date(r.created_at).toLocaleDateString("en-GB"),
+                              step: r.current_step,
+                              steps: r.steps,
+                              waitingOn: r.waiting_on,
+                            }}
+                            onDecide={async (id, approve, comment) => {
+                              try {
+                                await backend.rpc("decide_request", {
+                                  p_id: id,
+                                  p_approve: approve,
+                                  p_comment: comment || null,
+                                });
+                                setMessage(approve ? "Decision recorded." : "Sent back with your reason.");
+                                await refresh();
+                              } catch (e) {
+                                setError((e as Error).message);
+                              }
+                            }}
+                          />
+                        ))
+                      ) : (
+                        <Empty title="Nothing waiting on you." text="New decisions will appear here when they need your attention." />
+                      )}
+                    </div>
+                  </section>
+                  {bothDivisions
+                    ? <Suspense fallback={null}><NeedsAttention backend={backend} onOpenRequests={() => nav("requests")} onOpenRegisters={() => nav("people")} /></Suspense>
+                    : activity}
+                </div>
+                {bothDivisions && lens === "combined" && (
+                  <section className="division-panels is-calm" aria-label="Divisions at a glance">
+                    {(["ENG", "AMG"] as const).map((division) => {
+                      const own = data.projects.filter((p) => p.division === division);
+                      const progress = own.length ? Math.round(own.reduce((n, p) => n + p.progress, 0) / own.length) : 0;
+                      const budgetTotal = own.reduce((n, p) => n + (p.budget_ugx || 0), 0);
+                      const spentTotal = own.reduce((n, p) => n + (p.actual_ugx || 0), 0);
+                      const spentPct = budgetTotal ? Math.min(100, Math.round((spentTotal / budgetTotal) * 100)) : 0;
+                      const waiting = pending.filter((r) => r.division === division).length;
+                      const inReview = data.documents.filter((d) => d.division === division && d.status === "in_review").length;
+                      const eng = division === "ENG";
+                      const name = eng ? "Engineering" : "Asset Management";
+                      const circumference = 2 * Math.PI * 42;
                       return (
-                        <li key={r.id}>
-                          <div className="home-list-main">
-                            <strong>{r.payload.title}</strong>
-                            <small>{label(r.kind)} · {r.status === "pending" ? `Waiting on ${r.waiting_on}` : label(r.status)}</small>
-                          </div>
-                          <span className="home-progress" role="img" aria-label={`${done} of ${r.steps} approvals done`}>
-                            <span style={{ width: `${Math.round((done / Math.max(1, r.steps)) * 100)}%` }} />
+                        <button
+                          key={division}
+                          type="button"
+                          className={`division-panel ${eng ? "is-eng" : "is-amg"}`}
+                          onClick={() => nav(eng ? "engineering" : "assets")}
+                          aria-describedby={`division-${division}-summary`}
+                        >
+                          <svg className="division-ring" viewBox="0 0 104 104" aria-hidden="true">
+                            <circle className="division-ring-track" cx="52" cy="52" r="42" />
+                            <circle className="division-ring-fill" cx="52" cy="52" r="42" transform="rotate(-90 52 52)"
+                              strokeDasharray={`${(circumference * progress) / 100} ${circumference}`} />
+                            <text x="52" y="58" textAnchor="middle"><CountUp value={`${progress}%`} /></text>
+                          </svg>
+                          <span className="division-panel-body">
+                            <span className="division-panel-head">
+                              <span className="division-panel-name">{name}</span>
+                              <span className="division-panel-open" aria-hidden="true">→</span>
+                            </span>
+                            <span className="division-panel-project">
+                              {own.length === 1 ? `${own[0].code} · ${own[0].title}` : own.length ? `${own.length} live projects` : "No live projects"}
+                            </span>
+                            {budgetTotal > 0 && (
+                              <>
+                                <span className="division-spend" aria-hidden="true"><span style={{ width: `${spentPct}%` }} /></span>
+                                <span className="division-panel-foot">{ugxShort(spentTotal)} of {ugxShort(budgetTotal).replace(/^UGX /, "")} spent</span>
+                              </>
+                            )}
                           </span>
-                        </li>
+                          <span id={`division-${division}-summary`} hidden>
+                            {`${own.length} live project${own.length === 1 ? "" : "s"}, average progress ${progress}%, ${waiting} waiting on you, ${inReview} document${inReview === 1 ? "" : "s"} in review.`}
+                          </span>
+                        </button>
                       );
                     })}
-                  </ul>
-                ) : (
-                  <p className="home-empty">Requests you send will appear here with their progress.</p>
+                  </section>
                 )}
-              </section>
+                {bothDivisions && activity}
+                {dashboardActions.length > 0 && (
+                  <section className="home-card x-glass" aria-labelledby="quick-actions-heading">
+                    <header className="home-card-head"><h2 id="quick-actions-heading">Start something</h2></header>
+                    <div className="quick-action-grid">
+                      {dashboardActions.map((action) => (
+                        <button className="quick-action" key={action.label} title={action.description} onClick={action.run}>
+                          <span className="quick-action-icon" aria-hidden="true"><WorkspaceIcon name={action.icon} /></span>
+                          <span>{action.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </section>
+                )}
               </div>
-              <div className="home-col">
-              {dashboardActions.length > 0 && (
-                <section className="home-card x-glass" aria-labelledby="quick-actions-heading">
-                  <header className="home-card-head"><h2 id="quick-actions-heading">Start something</h2></header>
-                  <div className="quick-action-grid">
-                    {dashboardActions.map((action) => (
-                      <button className="quick-action" key={action.label} title={action.description} onClick={action.run}>
-                        <span className="quick-action-icon" aria-hidden="true"><WorkspaceIcon name={action.icon} /></span>
-                        <span>{action.label}</span>
-                      </button>
-                    ))}
-                  </div>
-                </section>
-              )}
-              <Suspense fallback={null}><NotificationsCard backend={backend} /></Suspense>
-              {bothDivisions && <Suspense fallback={null}><CompanyOverview backend={backend} /></Suspense>}
-              </div>
-            </div>
-          )}
+            );
+          })()}
+          {page === "requests" && <Suspense fallback={null}><RequestsOverview backend={backend} data={data} onDecide={decide} /></Suspense>}
           {page === "requests" && (
             <RequestWorkspace
               key={`${data.profile.id}-${lens}`}
@@ -1282,16 +1288,21 @@ function App() {
           )}
           {page === "projects" && <Suspense fallback={<p>Loading workspace?</p>}><BusinessWorkspace mode="projects" backend={backend} data={data} onChanged={() => void refresh()} /></Suspense>}
           {page === "engineering" && <Suspense fallback={<p>Loading Engineering…</p>}><EngineeringWorkspace
-            data={data} onOpenDocuments={() => nav("documents")} onOpenProjects={() => nav("projects")}
-            onNewFieldReport={() => nav("capture")} onRefresh={() => void refresh()} /></Suspense>}
+            backend={backend} data={data} onOpenDocuments={() => nav("documents")} onOpenProjects={() => nav("projects")}
+            onOpenRequests={() => nav("requests")} onOpenFieldReports={() => nav("capture")}
+            onNewFieldReport={() => nav("capture")} onDecide={decide} onRefresh={() => void refresh()} /></Suspense>}
           {page === "assets" && <Suspense fallback={<p>Loading Asset Management…</p>}><AssetWorkspace
-            backend={backend} data={data} onOpenDocuments={() => nav("documents")} onRefresh={() => void refresh()} /></Suspense>}
+            backend={backend} data={data} onOpenDocuments={() => nav("documents")} onOpenProjects={() => nav("projects")}
+            onOpenRequests={() => nav("requests")} onDecide={decide} onRefresh={() => void refresh()} /></Suspense>}
           {page === "documents" && <Suspense fallback={<p>Loading documents?</p>}><DocumentWorkspace
             key={`${data.profile.id}-${lens}`} backend={backend} profile={data.profile}
             division={lens === "combined" ? null : lens === "eng" ? "ENG" : "AMG"}
-            preview={preview} onChanged={() => void refresh()} tone={heroTone} /></Suspense>}
+            preview={preview} onChanged={() => void refresh()} tone={heroTone}
+            onNewFieldReport={canFieldReport ? () => nav("capture") : undefined} /></Suspense>}
           {page === "people" && <Suspense fallback={<p>Loading workspace?</p>}><BusinessWorkspace mode="people" backend={backend} data={data} onChanged={() => void refresh()} /></Suspense>}
           {page === "capture" && (
+            <div className="calm-page field-page">
+              <Suspense fallback={null}><FieldFigures key={queueCount} backend={backend} queueCount={queueCount} /></Suspense>
             <section className={`sync-strip x-glass${syncError ? " is-error" : queueCount ? " is-waiting" : ""}`} aria-label="Sync status">
               <span className="sync-strip-icon" aria-hidden="true">{syncError ? "!" : queueCount ? "◷" : "✓"}</span>
               <div className="sync-strip-copy">
@@ -1301,10 +1312,11 @@ function App() {
               {syncButton}
               <button type="button" className="primary" disabled={!queueCount || syncing} onClick={() => void sync()}>Sync now</button>
             </section>
-          )}
-          {page === "capture" && (
-            <section className="form-panel">
-              <h2>New site note</h2>
+              <div className="calm-row">
+                <Suspense fallback={<p>Loading synced reports…</p>}><FieldReportHistory key={`${data.profile.id}:${queueCount}`} backend={backend} profile={data.profile} preview={preview} divisionOf={(code) => data.projects.find((p) => p.code === code)?.division} /></Suspense>
+                <div className="calm-stack">
+            <section className="calm-panel is-quiet" aria-labelledby="field-new">
+              <h2 id="field-new">New site note</h2>
               {projects.length ? (
                 <form onSubmit={capture}>
                   <label>
@@ -1338,8 +1350,10 @@ function App() {
                 />
               )}
             </section>
+                </div>
+              </div>
+            </div>
           )}
-          {page === "capture" && <Suspense fallback={<p>Loading synced reports?</p>}><FieldReportHistory key={`${data.profile.id}:${queueCount}`} backend={backend} profile={data.profile} preview={preview} /></Suspense>}
           {page === "finance" && <Suspense fallback={<p>Loading finance workspace…</p>}><FinanceWorkspace backend={backend} data={data} chartStyle={financeChartStyle} /></Suspense>}
           {page === "settings" && <Suspense fallback={<p>Loading settings…</p>}>
             <SettingsWorkspace
@@ -1351,6 +1365,8 @@ function App() {
               onPreferencesChange={savePreferences}
               onAvatarChange={setAvatarUrl}
               onAvatarStatus={setAvatarStatus}
+              more={<MoreSettings backend={backend} data={data} />}
+              moreNav={settingsNav(data)}
             />
             {settingsStatus && <p role="status" className={settingsStatus.includes("could not") || settingsStatus.includes("invalid") ? "notice error" : "muted"}>{settingsStatus}</p>}
           </Suspense>}
@@ -1523,6 +1539,68 @@ function Health({ backend }: { backend: Backend }) {
                 : "Within capacity"}
         </p>
       ))}
+    </section>
+  );
+}
+function HomeActivity({ backend, myRequests, myOpen, onSeeAll, compact = false }: {
+  backend: Backend; myRequests: Snapshot["requests"]; myOpen: number; onSeeAll: () => void; compact?: boolean;
+}) {
+  const [tab, setTab] = useState<"all" | "mine" | "notes">("all");
+  const [open, setOpen] = useState(!compact);
+  const tabs: ["all" | "mine" | "notes", string][] = [["all", "All"], ["mine", "My requests"], ["notes", "Notifications"]];
+  const mine = myRequests.length ? (
+    <ul className="home-list">
+      {myRequests.map((r) => {
+        const done = r.status === "pending" ? Math.max(0, r.current_step - 1) : r.status === "approved" ? r.steps : 0;
+        return (
+          <li key={r.id}>
+            <div className="home-list-main">
+              <strong>{r.payload.title}</strong>
+              <small>{label(r.kind)} · {r.status === "pending" ? `Waiting on ${r.waiting_on}` : label(r.status)}</small>
+            </div>
+            <span className="home-progress" role="img" aria-label={`${done} of ${r.steps} approvals done`}>
+              <span style={{ width: `${Math.round((done / Math.max(1, r.steps)) * 100)}%` }} />
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  ) : null;
+  if (compact && !open) {
+    return (
+      <section className="home-activity-slim" aria-labelledby="home-activity">
+        <h2 id="home-activity">Activity</h2>
+        <span>{myOpen > 0 ? `${myOpen} of your requests ${myOpen === 1 ? "is" : "are"} open.` : "You're all caught up."}</span>
+        <button type="button" className="link-button" onClick={() => { setTab("mine"); setOpen(true); }}>My requests</button>
+        <button type="button" className="link-button" onClick={() => { setTab("notes"); setOpen(true); }}>Notifications</button>
+      </section>
+    );
+  }
+  return (
+    <section className="home-card home-activity x-glass" aria-labelledby="home-activity">
+      <header className="home-card-head">
+        <h2 id="home-activity">Activity {myOpen > 0 && <span className="home-count">{myOpen} open</span>}</h2>
+        {compact && <button type="button" className="link-button home-link" onClick={() => setOpen(false)}>Hide</button>}
+        <div className="home-tabs" role="group" aria-label="Show activity">
+          {tabs.map(([id, text]) => (
+            <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)}>{text}</button>
+          ))}
+        </div>
+      </header>
+      {tab !== "notes" && mine && (
+        <div className="home-activity-group">
+          {tab === "all" && <h3 className="home-subhead">My requests</h3>}
+          {mine}
+          <button className="link-button home-link" onClick={onSeeAll}>See all requests →</button>
+        </div>
+      )}
+      {tab === "mine" && !mine && <p className="home-empty">Requests you send will appear here with their progress.</p>}
+      {tab !== "mine" && (
+        <Suspense fallback={null}>
+          <NotificationsCard backend={backend} embedded heading={tab === "all" && Boolean(mine)}
+            emptyText={tab === "all" && !mine ? "You're all caught up. Requests you send and updates on your work will appear here." : "You are all caught up."} />
+        </Suspense>
+      )}
     </section>
   );
 }
