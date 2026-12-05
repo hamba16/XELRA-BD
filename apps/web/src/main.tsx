@@ -611,6 +611,7 @@ function App() {
   );
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  const greetingName = preview ? data.profile.name.replace(/^Sample /, "") : data.profile.name.split(" ")[0];
   const title =
     (
       {
@@ -1512,6 +1513,7 @@ function Health({ backend }: { backend: Backend }) {
   return (
     <section className="form-panel">
       <h2>Operations health</h2>
+      {backend !== live && <p className="notice">Illustrative sample status only. No backup, scheduler or provider checks ran.</p>}
       <ApprovalHealth backend={backend} />
       <p>Backup: {health.backup_ok ? "Recent success" : "Needs attention"}</p>
       <p>

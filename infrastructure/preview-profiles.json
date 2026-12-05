@@ -3,70 +3,164 @@
     "id": "preview-central-director",
     "name": "Sample Central Director",
     "principal": "staff",
-    "permissions": ["projects.read", "documents.read", "people.read", "approvals.read", "view.combined", "leave.read", "leave.approve", "expense.approve.central", "expense.depthead", "generic.approve", "records.read", "records.create", "payroll.read"],
-    "divisions": ["ENG", "AMG", "COR"]
+    "permissions": [
+      "projects.read",
+      "projects.manage",
+      "documents.read",
+      "documents.create",
+      "documents.manage",
+      "documents.release",
+      "people.read",
+      "people.manage",
+      "approvals.read",
+      "view.combined",
+      "leave.read",
+      "leave.approve",
+      "expense.approve.central",
+      "expense.depthead",
+      "generic.approve",
+      "records.read",
+      "records.create",
+      "records.manage",
+      "registers.manage",
+      "hr.read",
+      "hr.manage",
+      "checklists.manage",
+      "helpdesk.manage",
+      "suppliers.manage",
+      "finance.read",
+      "finance.manage",
+      "audit.read",
+      "audit.finding.approve",
+      "consent.approve",
+      "rbac.grant",
+      "payroll.approve.department",
+      "fieldreports.read"
+    ],
+    "divisions": [
+      "ENG",
+      "AMG",
+      "COR"
+    ]
   },
   {
     "id": "preview-engineering-director",
     "name": "Sample Engineering Director",
     "principal": "staff",
-    "permissions": ["projects.read", "documents.read", "approvals.read", "leave.read", "leave.approve", "expense.depthead"],
-    "divisions": ["ENG"]
+    "permissions": [
+      "projects.read",
+      "projects.manage",
+      "documents.read",
+      "documents.create",
+      "documents.manage",
+      "documents.release",
+      "approvals.read",
+      "leave.read",
+      "leave.approve",
+      "expense.depthead",
+      "audit.finding.approve",
+      "payroll.approve.department",
+      "fieldreports.read"
+    ],
+    "divisions": [
+      "ENG"
+    ]
   },
   {
     "id": "preview-staff",
     "name": "Sample Staff",
     "principal": "staff",
-    "permissions": ["leave.read"],
-    "divisions": ["ENG"]
+    "permissions": [
+      "leave.read",
+      "hr.read",
+      "checklists.read"
+    ],
+    "divisions": [
+      "ENG"
+    ]
   },
   {
     "id": "preview-finance-manager",
     "name": "Sample Finance Manager",
     "principal": "staff",
-    "permissions": ["pay.read", "payroll.read", "expense.approve.fm", "records.read", "records.create"],
-    "divisions": ["COR"]
+    "permissions": [
+      "pay.read",
+      "payroll.read",
+      "payroll.prepare",
+      "expense.approve.fm",
+      "records.read",
+      "records.create",
+      "records.manage",
+      "suppliers.manage",
+      "finance.read",
+      "finance.manage",
+      "journal.post"
+    ],
+    "divisions": [
+      "COR"
+    ]
   },
   {
     "id": "preview-finance-officer",
     "name": "Sample Finance Officer",
     "principal": "staff",
-    "permissions": ["expense.review"],
-    "divisions": ["COR"]
+    "permissions": [
+      "expense.review",
+      "finance.read",
+      "finance.manage"
+    ],
+    "divisions": [
+      "COR"
+    ]
   },
   {
     "id": "preview-it-admin",
     "name": "Sample IT Administrator",
     "principal": "it_admin",
-    "permissions": ["rbac.grant", "attendance.export", "ops.read"],
-    "divisions": ["COR"]
+    "permissions": [
+      "rbac.grant",
+      "attendance.export",
+      "ops.read",
+      "helpdesk.manage"
+    ],
+    "divisions": [
+      "COR"
+    ]
   },
   {
     "id": "preview-client",
     "name": "Sample Client",
     "principal": "client",
     "permissions": [],
-    "divisions": ["ENG"]
+    "divisions": [
+      "ENG"
+    ]
   },
   {
     "id": "preview-contractor",
     "name": "Sample Contractor",
     "principal": "contractor",
     "permissions": [],
-    "divisions": ["ENG"]
+    "divisions": [
+      "ENG"
+    ]
   },
   {
     "id": "preview-auditor",
     "name": "Sample Auditor",
     "principal": "auditor",
     "permissions": [],
-    "divisions": ["COR"]
+    "divisions": [
+      "COR"
+    ]
   },
   {
     "id": "preview-legal-consultant",
     "name": "Sample Legal Consultant",
     "principal": "staff",
     "permissions": [],
-    "divisions": ["COR"]
+    "divisions": [
+      "COR"
+    ]
   }
 ]

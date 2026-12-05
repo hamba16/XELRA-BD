@@ -91,6 +91,8 @@ function sampleDocuments(profile: Profile): DocumentRow[] {
 }
 
 export function createPreview(profile: Profile): Backend {
+  const curatedDemo = profile.id.startsWith("dev-") || profile.id.startsWith("preview-") || ["test-showcase", "test-it", "test-auditor"].includes(profile.id);
+  const financeApproval = profile.permissions.includes("expense.approve.fm");
   const canDecide = profile.permissions.some((p) =>
     [
       "expense.approve.central",
@@ -101,23 +103,23 @@ export function createPreview(profile: Profile): Backend {
   );
   const state: Snapshot = {
     profile,
-    requests: profile.permissions.includes("approvals.read")
+    requests: profile.principal === "staff"
       ? [
           {
-            id: "sample-expense",
-            kind: "expense",
-            division: "ENG",
-            requester: "sample-engineer",
-            requester_name: "Sample Engineer",
-            amount_ugx: 6500000,
-            payload: { title: "Roofing materials · P014" },
+            id: financeApproval ? "sample-finance-expense" : "sample-expense",
+            kind: canDecide ? "expense" : "leave",
+            division: profile.divisions.includes("ENG") ? "ENG" : "COR",
+            requester: canDecide ? "sample-engineer" : profile.id,
+            requester_name: canDecide ? "Sample Engineer" : profile.name,
+            amount_ugx: canDecide ? (financeApproval ? 180000 : 6500000) : undefined,
+            payload: { title: !canDecide ? "Annual leave · 14–15 December" : financeApproval ? "Field transport · P014" : "Roofing materials · P014" },
             status: "pending",
-            current_step: 2,
+            current_step: financeApproval ? 1 : canDecide ? 2 : 1,
             steps: 2,
             can_decide: canDecide,
             waiting_on: canDecide
               ? profile.name
-              : "Another authorised approver",
+              : "Sample Engineering Director",
             created_at: "2026-11-25T09:00:00Z",
           },
         ]
@@ -128,7 +130,9 @@ export function createPreview(profile: Profile): Backend {
             profile.permissions.includes("view.combined") ||
             profile.divisions.includes(p.division),
         )
-      : [],
+      : profile.principal === "auditor" && curatedDemo
+        ? sampleProjects.filter(project => project.code === "P014")
+        : [],
     documents: sampleDocuments(profile),
     people: [
       {
@@ -137,6 +141,13 @@ export function createPreview(profile: Profile): Backend {
         principal: profile.principal,
         status: "active",
       },
+      ...(curatedDemo ? [
+        { id: "sample-engineer", full_name: "Sample Engineer", principal: "staff", status: "active" },
+        { id: "sample-surveyor", full_name: "Sample Surveyor", principal: "staff", status: "active" },
+        { id: "sample-asset-manager", full_name: "Sample Asset Manager", principal: "staff", status: "active" },
+        { id: "sample-finance-manager", full_name: "Sample Finance Manager", principal: "staff", status: "active" },
+        { id: "sample-it-support", full_name: "Sample IT Support", principal: "it_admin", status: "active" },
+      ] : []),
     ],
     records: [],
   };
@@ -147,17 +158,17 @@ export function createPreview(profile: Profile): Backend {
       steps: [
         {
           number: 1,
-          type: "perm",
-          permission: "expense.approve.fm",
-          status: "approved",
-          decided_by: "Sample Finance Manager",
-          decided_at: request.created_at,
-          comment: "Supplier quote reviewed.",
+          type: request.kind === "leave" ? "manager" : "perm",
+          permission: request.kind === "leave" ? null : "expense.approve.fm",
+          status: request.kind === "leave" || financeApproval ? "waiting" : "approved",
+          decided_by: request.kind === "leave" || financeApproval ? null : "Sample Finance Manager",
+          decided_at: request.kind === "leave" || financeApproval ? null : request.created_at,
+          comment: request.kind === "leave" || financeApproval ? null : "Supplier quote reviewed.",
         },
         {
           number: 2,
           type: "perm",
-          permission: "expense.approve.central",
+          permission: request.kind === "leave" ? "leave.approve" : "expense.approve.central",
           status: "waiting",
           decided_by: null,
           decided_at: null,
@@ -177,15 +188,24 @@ export function createPreview(profile: Profile): Backend {
         {
           seq: ++sequence,
           at: request.created_at,
-          actor: "Sample Finance Manager",
-          action: "approval.decide",
-          step: 1,
-          result: "pending",
-          reason: "Supplier quote reviewed.",
+          actor: request.kind === "leave" || financeApproval ? request.requester_name : "Sample Finance Manager",
+          action: request.kind === "leave" || financeApproval ? "approval.route" : "approval.decide",
+          step: request.kind === "leave" || financeApproval ? null : 1,
+          result: request.kind === "leave" || financeApproval ? "pending" : "approved",
+          reason: request.kind === "leave" || financeApproval ? null : "Supplier quote reviewed.",
         },
       ],
     });
   const reports = new Map<string, string>();
+  if (curatedDemo && profile.principal === "staff" && state.projects.some(project => project.code === "P014")) {
+    const reportId = `sample-field-report-${profile.id}`;
+    reports.set(reportId, JSON.stringify({
+      p_client: reportId,
+      p_project: "P014",
+      p_captured: new Date(Date.now() - 86400000).toISOString(),
+      p_body: { note: "Synthetic site note: confirm drainage levels before the next concrete pour." },
+    }));
+  }
   const workflows = createWorkflowPreview(profile, state);
   const revisionParents = new Map<string, string>();
   const documentEvents = new Map<string, { at: string; actor: string; action: string }[]>();

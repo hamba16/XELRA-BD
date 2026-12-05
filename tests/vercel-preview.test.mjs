@@ -43,6 +43,15 @@ test('hosted profiles retain synthetic identities and restricted external and IT
       assert.ok(!profile.permissions.includes('records.read'));
     }
   }
+  const centralDirector = profiles.find(profile => profile.id === 'preview-central-director');
+  for (const permission of ['projects.manage', 'documents.manage', 'people.manage', 'registers.manage', 'hr.manage', 'checklists.manage', 'finance.read', 'finance.manage', 'audit.read']) {
+    assert.ok(centralDirector.permissions.includes(permission), `central director walkthrough includes ${permission}`);
+  }
+  assert.ok(!centralDirector.permissions.includes('payroll.read'), 'central director cannot read payroll without that grant');
+  const financeManager = profiles.find(profile => profile.id === 'preview-finance-manager');
+  for (const permission of ['payroll.read', 'payroll.prepare', 'finance.read', 'finance.manage', 'journal.post']) {
+    assert.ok(financeManager.permissions.includes(permission), `finance manager walkthrough includes ${permission}`);
+  }
   const legalConsultant = profiles.find(profile => profile.id === 'preview-legal-consultant');
   assert.ok(legalConsultant);
   assert.deepEqual(legalConsultant.permissions, []);
