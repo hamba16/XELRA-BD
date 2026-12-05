@@ -188,7 +188,7 @@ test("dark workspace pages and nested workflows retain contrast and mobile reflo
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 360, height: 960 });
   await login(page);
-  await page.getByRole('button', { name: 'Use dark theme' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   for (const route of routes.filter(route => route !== '__style')) {
     await navigate(page, route);
     const result = await new AxeBuilder({ page }).analyze();
@@ -206,9 +206,10 @@ test("dark workspace pages and nested workflows retain contrast and mobile reflo
   await page.getByRole('button', { name: 'Milestones', exact: true }).click();
   await page.getByRole('button', { name: 'Activity', exact: true }).click();
   await navigate(page, 'people');
+  await page.getByRole('group', { name: 'People' }).getByRole('button').first().click();
   await page.locator('.workflow-disclosure > summary').click();
   await expect(page.getByRole('form', { name: 'Add effective-dated contract' })).toBeVisible();
-  await navigate(page, 'help');
+  await navigate(page, 'people');
   await page.getByRole('button', { name: 'Registers', exact: true }).click();
   const register = page.getByLabel('Register', { exact: true });
   const values = await register.locator('option').evaluateAll(options => options.map(option => (option as HTMLOptionElement).value));
@@ -256,7 +257,7 @@ for (const width of [360, 768, 1440]) {
     }
     for (const [route, group, tabs] of [
       ["finance", "Finance workspace", ["Records", "Payroll", "Journals", "Reconciliation"]],
-      ["help", "Operations workspace", ["Registers", "Checklists", "Audit"]],
+      ["people", "Records", ["Registers", "Checklists"]],
     ] as const) {
       await navigate(page, route);
       for (const tab of tabs) {
