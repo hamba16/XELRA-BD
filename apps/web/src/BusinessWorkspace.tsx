@@ -3,23 +3,42 @@ import { live, type Backend, type Snapshot } from "./data";
 import { Action, DivisionField, LoadState, Records, RpcForm, Timeline, options, text, useRpc, type Field, type Row } from "./workflow-ui";
 import { parseCsv } from "../../../packages/lab/src/lib/finance";
 import { acknowledgementSla, type WorkingCalendar } from "../../../packages/lab/src/lib/working-calendar";
+import { CountUp } from "./design/Animate";
+import { Chip, DIVISION_NAME, DIVISION_TONE, FigureRow, Panel, Segmented, dayMonth, daysFromToday, ugxShort } from "./design/PageParts";
 
 type Props = { backend: Backend; data: Snapshot; onChanged: () => void };
 const titleField: Field = { name: "p_title", label: "Title", required: true };
 const descriptionField: Field = { name: "p_description", label: "Description", type: "textarea", required: true };
 const personOptions = (data: Snapshot) => data.people.map(p => ({ value: p.id, label: p.full_name }));
+const label = (value: string) => value ? value[0].toUpperCase() + value.slice(1).replaceAll("_", " ") : "";
 function Helpdesk(props: Props) {
   const { backend, data } = props, profile = data.profile;
-  const [offset, setOffset] = useState(0), [status, setStatus] = useState("all"), [selected, setSelected] = useState("");
+  const [offset, setOffset] = useState(0), [status, setStatus] = useState("all"), [selected, setSelected] = useState(""), [view, setView] = useState<"open" | "resolved" | "all">("open");
   const list = useRpc<Row[]>(backend, "ticket_page", { p_offset: offset, p_status: status });
-  return <div className="workflow-stack">
-    <RpcForm backend={backend} profile={profile} name="create_ticket" title="Ask IT for help" fields={[titleField, descriptionField, { name: "p_category", label: "Category", required: true }]}
-      build={v => ({ ...v, p_context: { page: location.pathname, browser: navigator.userAgent.slice(0, 500), version: "0.2.0" } })} onSaved={list.reload} submit="Send ticket" />
-    <label>Ticket status<select value={status} onChange={e => { setStatus(e.target.value); setOffset(0); }}>{options(["all", "open", "acknowledged", "in_progress", "resolved", "closed"]).map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>
-    <LoadState {...list} /><Records state={list} rows={list.data || []} columns={[["title", "Ticket"], ["status", "Status"], ["priority", "Priority"]]} onSelect={row => setSelected(String(row.id))} />
-    <div className="actions"><button disabled={!offset} onClick={() => setOffset(n => n - 50)}>Previous tickets</button><button disabled={(list.data?.length || 0) < 50} onClick={() => setOffset(n => n + 50)}>Next tickets</button></div>
-    {selected && <TicketDetail key={selected} {...props} id={selected} onChanged={list.reload} />}
-    {profile.permissions.includes("helpdesk.manage") && <details><summary>Support working calendar</summary><RpcForm backend={backend} profile={profile} name="set_support_calendar" title="Configure support working hours" fields={[
+  const rows = list.data || [];
+  const isOpen = (r: Row) => ["open", "acknowledged", "in_progress"].includes(String(r.status));
+  const shown = rows.filter(r => view === "all" || (view === "open" ? isOpen(r) : !isOpen(r)));
+  return <div className="calm-page">
+    <FigureRow items={[
+      { label: "Open tickets", value: list.error ? "—" : rows.filter(r => ["open", "acknowledged"].includes(String(r.status))).length },
+      { label: "In progress", value: list.error ? "—" : rows.filter(r => r.status === "in_progress").length },
+      { label: "Resolved", value: list.error ? "—" : rows.filter(r => ["resolved", "closed"].includes(String(r.status))).length },
+    ]} />
+    <div className="calm-row">
+      <Panel id="help-tickets" title={profile.permissions.includes("helpdesk.manage") ? "Tickets" : "My tickets"} action={<Segmented label="Show tickets" value={view} options={[["open", "Open"], ["resolved", "Resolved"], ["all", "All"]]} onChange={setView} />}>
+        <label>Ticket status<select value={status} onChange={e => { setStatus(e.target.value); setOffset(0); }}>{options(["all", "open", "acknowledged", "in_progress", "resolved", "closed"]).map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>
+        <LoadState {...list} />
+        {shown.length ? <Records state={list} rows={shown} columns={[["title", "Ticket"], ["status", "Status"], ["priority", "Priority"]]} onSelect={row => setSelected(String(row.id))} />
+          : !list.loading && !list.error && <p className="calm-empty">{view === "open" ? "No open tickets. Anything you raise with IT appears here until it is resolved." : "No tickets in this view."}</p>}
+        {(offset > 0 || rows.length >= 50) && <div className="actions"><button disabled={!offset} onClick={() => setOffset(n => n - 50)}>Previous tickets</button><button disabled={rows.length < 50} onClick={() => setOffset(n => n + 50)}>Next tickets</button></div>}
+      </Panel>
+      <Panel id="help-ask" title="Ask IT" quiet>
+        <RpcForm backend={backend} profile={profile} name="create_ticket" title="Ask IT for help" fields={[titleField, descriptionField, { name: "p_category", label: "Category", required: true }]}
+          build={v => ({ ...v, p_context: { page: location.pathname, browser: navigator.userAgent.slice(0, 500), version: "0.2.0" } })} onSaved={list.reload} submit="Send ticket" />
+      </Panel>
+    </div>
+    {selected && <Panel id="help-ticket" title="Ticket" action={<button type="button" className="calm-link" onClick={() => setSelected("")}>Close</button>}><TicketDetail key={selected} {...props} id={selected} onChanged={list.reload} /></Panel>}
+    {profile.permissions.includes("helpdesk.manage") && <Panel id="help-calendar" title="Support working calendar" quiet><details><summary>Configure support working hours</summary><RpcForm backend={backend} profile={profile} name="set_support_calendar" title="Configure support working hours" fields={[
       DivisionField(profile), { name: "zone", label: "IANA time zone", value: "Africa/Kampala", required: true },
       { name: "days", label: "Working weekdays (0 Sunday to 6 Saturday, comma separated)", required: true },
       { name: "start", label: "Start time (HH:MM)", required: true }, { name: "end", label: "End time (HH:MM)", required: true },
@@ -29,7 +48,7 @@ function Helpdesk(props: Props) {
       const minute = (s: string) => { if (!/^\d{2}:\d{2}$/.test(s)) throw Error("Use HH:MM times."); const [h, m] = s.split(":").map(Number); if (h > 23 || m > 59) throw Error("Use a valid clock time."); return h * 60 + m; };
       const calendar: WorkingCalendar = { timeZone: v.zone, weekdays: Object.fromEntries(v.days.split(",").map(s => [s.trim(), [[minute(v.start), minute(v.end)]]])), workingDayMinutes: Number(v.minutes), holidays: v.holidays.split(/\r?\n/).map(s => s.trim()).filter(Boolean) };
       acknowledgementSla(1, new Date(), new Date(), calendar); return { p_division: v.p_division, p_calendar: calendar };
-    }} onSaved={() => { list.reload(); setSelected(""); }} /></details>}
+    }} onSaved={() => { list.reload(); setSelected(""); }} /></details></Panel>}
   </div>;
 }
 function TicketDetail({ backend, data, id, onChanged }: Props & { id: string }) {
@@ -53,16 +72,58 @@ function TicketDetail({ backend, data, id, onChanged }: Props & { id: string }) 
 }
 function Projects(props: Props) {
   const { backend, data } = props, profile = data.profile;
-  const [selected, setSelected] = useState(data.projects[0]?.code || ""), [newProject, setNewProject] = useState(false);
+  const [selected, setSelected] = useState(data.projects[0]?.code || ""), [newProject, setNewProject] = useState(false), [tab, setTab] = useState<"active" | "done">("active");
   const manage = profile.permissions.includes("projects.manage");
-  return <div className="workflow-stack">
-    <ProjectCards data={data} selected={selected} onSelect={setSelected} />
-    {manage && <button onClick={() => setNewProject(v => !v)}>{newProject ? "Close project form" : "Create project"}</button>}
-    {newProject && <RpcForm backend={backend} profile={profile} name="save_project" title="New project" fields={[
-      { name: "p_code", label: "Project code", required: true }, DivisionField(profile), titleField,
-      { name: "p_budget", label: "Budget (UGX)", type: "number", min: 0, required: true },
-    ]} build={v => ({ ...v, p_budget: Number(v.p_budget), p_actual: 0, p_progress: 0, p_status: "planned", p_version: 0 })} onSaved={props.onChanged} />}
-    {selected && <ProjectDetail key={selected} {...props} code={selected} />}
+  const health = (p: Snapshot["projects"][number]) => {
+    const spent = p.budget_ugx ? p.actual_ugx / p.budget_ugx * 100 : 0;
+    return !p.budget_ugx ? { key: "neutral" as const, text: "No budget" } : spent <= p.progress + 5 ? { key: "ok" as const, text: "On track" } : spent <= p.progress + 15 ? { key: "warn" as const, text: "Watch" } : { key: "bad" as const, text: "Over spend" };
+  };
+  const live = data.projects.filter(p => p.progress < 100), done = data.projects.filter(p => p.progress >= 100);
+  const shown = tab === "active" ? live : done;
+  const budget = live.reduce((n, p) => n + (p.budget_ugx || 0), 0), spent = live.reduce((n, p) => n + (p.actual_ugx || 0), 0);
+  const atRisk = live.filter(p => ["warn", "bad"].includes(health(p).key)).length;
+  const chosen = data.projects.find(p => p.code === selected);
+  return <div className="calm-page">
+    <FigureRow items={[
+      { label: "Live projects", value: live.length },
+      { label: "Budget", value: budget ? ugxShort(budget) : "—" },
+      { label: "Spent", value: budget ? `${Math.round(spent / budget * 100)}%` : "—" },
+      { label: "At risk", value: atRisk, alert: atRisk > 0 },
+    ]} />
+    <div className="calm-row">
+      <Panel id="projects-register" title="Project register" action={<Segmented label="Project stage" value={tab} options={[["active", "In progress"], ["done", "Completed and rated"]]} onChange={setTab} />}>
+        {shown.length ? <div className="calm-table" role="group" aria-label="Projects">
+          <div className="calm-tr is-head projects-grid" aria-hidden="true"><span>Project</span><span className="calm-hide-narrow">Progress</span><span className="calm-hide-narrow">Spend</span><span>Health</span></div>
+          {shown.map(p => {
+            const h = health(p), pct = p.budget_ugx ? Math.min(100, Math.round(p.actual_ugx / p.budget_ugx * 100)) : 0, tone = DIVISION_TONE[p.division] || "neutral";
+            return <button key={p.code} type="button" className="calm-tr projects-grid" aria-pressed={selected === p.code} onClick={() => setSelected(p.code)}>
+              <span className="calm-name"><strong><span className={`code is-${tone}`}>{p.code}</span> {p.title}</strong><small>{DIVISION_NAME[p.division] || p.division}</small></span>
+              <span className="calm-hide-narrow calm-bar-cell"><small>{p.progress}%</small><span className={`calm-bar is-${tone}`} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, p.progress)} aria-label={`${p.code} progress`}><i style={{ width: `${Math.min(100, p.progress)}%` }} /></span></span>
+              <span className="calm-hide-narrow calm-bar-cell"><small>{pct}%</small><span className="calm-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={`${p.code} budget spent`}><i style={{ width: `${pct}%` }} /></span></span>
+              <span><Chip tone={h.key}>{h.text}</Chip></span>
+            </button>;
+          })}
+        </div> : <p className="calm-empty">{tab === "active" ? "No projects in progress in this view." : "No completed projects yet. Completed projects show their final cost and rating here."}</p>}
+      </Panel>
+      <div className="calm-stack">
+        {chosen && <Panel id="projects-glance" title={`${chosen.code} at a glance`} quiet>
+          <ul className="calm-list">
+            <li><span><strong>Budget</strong></span><span className="calm-meta">{chosen.budget_ugx ? ugxShort(chosen.budget_ugx) : "—"}</span></li>
+            <li><span><strong>Recorded cost</strong></span><span className="calm-meta">{ugxShort(chosen.actual_ugx || 0)}</span></li>
+            <li><span><strong>Budget remaining</strong></span><span className="calm-meta">{chosen.budget_ugx ? ugxShort(chosen.budget_ugx - (chosen.actual_ugx || 0)) : "—"}</span></li>
+            <li><span><strong>Health</strong></span><Chip tone={health(chosen).key}>{health(chosen).text}</Chip></li>
+          </ul>
+        </Panel>}
+        {manage && <Panel id="projects-new" title="New project" quiet action={<button type="button" className="calm-link" onClick={() => setNewProject(v => !v)}>{newProject ? "Close" : "Create project"}</button>}>
+          {newProject ? <RpcForm backend={backend} profile={profile} name="save_project" title="New project" fields={[
+            { name: "p_code", label: "Project code", required: true }, DivisionField(profile), titleField,
+            { name: "p_budget", label: "Budget (UGX)", type: "number", min: 0, required: true },
+          ]} build={v => ({ ...v, p_budget: Number(v.p_budget), p_actual: 0, p_progress: 0, p_status: "planned", p_version: 0 })} onSaved={() => { setNewProject(false); props.onChanged(); }} />
+            : <p className="calm-empty">Start a project with its code, division and budget. Milestones, team and discussion follow.</p>}
+        </Panel>}
+      </div>
+    </div>
+    {selected && <Panel id="projects-detail" title="Project details"><ProjectDetail key={selected} {...props} code={selected} /></Panel>}
   </div>;
 }
 const DIVISION_LABEL: Record<string, string> = { ENG: "Engineering", AMG: "Asset Management", COR: "Company" };
@@ -133,22 +194,114 @@ function AuditorFindings({ backend, data, code }: Props & { code: string }) {
       build={v => ({ ...v, p_project: code })} onSaved={list.reload} submit="Submit for review" />}
   </section>;
 }
-function People({ backend, data }: Props) {
+function People(props: Props) {
+  const { data } = props, profile = data.profile, manage = profile.permissions.includes("hr.manage");
+  const [person, setPerson] = useState(() => manage ? new URLSearchParams(location.search).get("person") || "" : profile.id);
+  if (!manage) return <div className="calm-page"><PersonRecord {...props} person={profile.id} /></div>;
+  return <PeopleOverview {...props} selected={person} onSelect={setPerson} />;
+}
+const PRINCIPAL_LABEL: Record<string, string> = { staff: "Staff", client: "Client", contractor: "Contractor", auditor: "Auditor", it_admin: "IT Administrator" };
+function PeopleOverview(props: Props & { selected: string; onSelect: (id: string) => void }) {
+  const { backend, data, selected, onSelect } = props, profile = data.profile;
+  const [search, setSearch] = useState(""), [records, setRecords] = useState<"" | "registers" | "checklists">("");
+  const mine = useRpc<{ leave_calendar: Row[] }>(backend, "people_workspace", { p_person: profile.id });
+  const timesheets = useRpc<Row[]>(backend, "timesheet_page");
+  const certificates = useRpc<Row[]>(backend, "register_page", { p_module: "certifications", p_search: "", p_offset: 0 });
+  const appraisals = useRpc<Row[]>(backend, "register_page", { p_module: "appraisals", p_search: "", p_offset: 0 });
+  const recruitment = useRpc<Row[]>(backend, "register_page", { p_module: "recruitment", p_search: "", p_offset: 0 });
+  const checklists = useRpc<{ runs: (Row & { items: Row[] })[] }>(backend, "checklist_workspace");
+  const today = new Date(new Date().toDateString()).getTime(), day = 86400000;
+  const covers = (row: Row, from: number, to: number) => { const s = new Date(`${row.starts}T00:00:00`).getTime(), e = new Date(`${row.ends}T00:00:00`).getTime(); return s <= to && e >= from; };
+  const leave = (mine.data?.leave_calendar || []).filter(r => r.status !== "rejected" && r.status !== "cancelled");
+  const awayToday = leave.filter(r => covers(r, today, today));
+  const thisWeek = leave.filter(r => covers(r, today, today + 6 * day));
+  const expiring = (certificates.data || []).filter(c => { const d = daysFromToday(c.expires_on); return d !== null && d <= 60; });
+  const appraisalsDue = (appraisals.data || []).filter(a => { const d = daysFromToday(a.expires_on); return d !== null && d <= 90; });
+  const pendingTimesheets = (timesheets.data || []).filter(t => t.approval_status === "pending");
+  const pendingLeave = data.requests.filter(r => r.kind === "leave" && r.status === "pending");
+  const openRuns = (checklists.data?.runs || []).filter(r => r.status === "open");
+  const people = data.people.filter(p => p.full_name.toLowerCase().includes(search.trim().toLowerCase()));
+  const chosen = data.people.find(p => p.id === selected);
+  const expiryChip = (value: unknown) => { const d = daysFromToday(value); return d === null ? <Chip>No expiry</Chip> : d < 0 ? <Chip tone="bad">Expired</Chip> : d <= 60 ? <Chip tone="warn">{d} days</Chip> : <Chip tone="ok">Valid</Chip>; };
+  return <div className="calm-page">
+    <FigureRow items={[
+      { label: "Active people", value: data.people.filter(p => p.status === "active").length },
+      { label: "Away today", value: mine.error ? "—" : awayToday.length },
+      { label: "Certificates expiring", value: certificates.error ? "—" : expiring.length, alert: expiring.length > 0 },
+      { label: "Appraisals due", value: appraisals.error ? "—" : appraisalsDue.length },
+    ]} />
+    <div className="calm-row">
+      <Panel id="people-directory" title="Directory" action={<label className="calm-search">Search<input type="search" value={search} maxLength={100} onChange={e => setSearch(e.target.value)} placeholder="Name" /></label>}>
+        <div className="calm-table" role="group" aria-label="People">
+          <div className="calm-tr is-head people-grid" aria-hidden="true"><span>Person</span><span>Role</span><span>Status</span></div>
+          {people.map(p => <button key={p.id} type="button" className="calm-tr people-grid" aria-pressed={selected === p.id} onClick={() => onSelect(selected === p.id ? "" : p.id)}>
+            <span className="calm-name"><strong>{p.full_name}</strong>{p.id === profile.id && <small>You</small>}</span>
+            <span className="calm-muted">{PRINCIPAL_LABEL[p.principal] || p.principal}</span>
+            <span><Chip tone={p.status === "active" ? "ok" : p.status === "suspended" ? "warn" : "neutral"}>{label(p.status)}</Chip></span>
+          </button>)}
+          {!people.length && <p className="calm-empty">No one matches that name.</p>}
+        </div>
+        <p className="calm-empty">Open a person to see their contract, leave, attendance and timesheets in one place.</p>
+      </Panel>
+      <div className="calm-stack">
+        <Panel id="people-week" title="This week">
+          {mine.error ? <p className="calm-empty">The leave calendar is not available to your profile.</p>
+            : thisWeek.length ? <ul className="calm-list">{thisWeek.map((r, i) => <li key={String(r.id || i)}><span><strong>{text(r.title)}</strong><small>{label(String(r.status || ""))}</small></span><span className="calm-meta">{dayMonth(String(r.starts))} – {dayMonth(String(r.ends))}</span></li>)}</ul>
+            : !mine.loading && <p className="calm-empty">No one is away this week.</p>}
+        </Panel>
+        <Panel id="people-waiting" title="Waiting on HR" quiet>
+          <ul className="calm-list">
+            <li><span><strong>Timesheets to approve</strong></span><span className="calm-meta">{timesheets.error ? "—" : pendingTimesheets.length}</span></li>
+            <li><span><strong>Leave requests</strong></span><span className="calm-meta">{pendingLeave.length}</span></li>
+          </ul>
+        </Panel>
+      </div>
+    </div>
+    {chosen && <Panel id="people-record" title={chosen.full_name} action={<button type="button" className="calm-link" onClick={() => onSelect("")}>Close</button>}>
+      <PersonRecord {...props} person={chosen.id} embedded />
+    </Panel>}
+    <div className="calm-trio">
+      <Panel id="people-checklists" title="Onboarding and offboarding" quiet action={<button type="button" className="calm-link" onClick={() => setRecords("checklists")}>All checklists →</button>}>
+        {checklists.error ? <p className="calm-empty">Checklists are not available to your profile.</p>
+          : openRuns.length ? <ul className="calm-list">{openRuns.slice(0, 4).map(r => <li key={String(r.id)}><span><strong>{text(r.subject)}</strong><small>{text(r.title)}{r.due_on ? ` · due ${dayMonth(String(r.due_on))}` : ""}</small></span><span className="calm-meta">{r.items.filter(i => i.done).length} of {r.items.length}</span></li>)}</ul>
+          : !checklists.loading && <p className="calm-empty">No open checklists.</p>}
+      </Panel>
+      <Panel id="people-certificates" title="Training and certifications" quiet action={<button type="button" className="calm-link" onClick={() => setRecords("registers")}>All certificates →</button>}>
+        {certificates.error ? <p className="calm-empty">The certifications register is not available to your profile.</p>
+          : certificates.data?.length ? <ul className="calm-list">{[...certificates.data].sort((a, b) => String(a.expires_on || "9999").localeCompare(String(b.expires_on || "9999"))).slice(0, 4).map(c => <li key={String(c.id)}><span><strong>{text(c.title)}</strong>{c.expires_on ? <small>Expires {dayMonth(String(c.expires_on))}</small> : null}</span>{expiryChip(c.expires_on)}</li>)}</ul>
+          : !certificates.loading && <p className="calm-empty">No certificates recorded yet.</p>}
+      </Panel>
+      <Panel id="people-recruitment" title="Recruitment" quiet action={<button type="button" className="calm-link" onClick={() => setRecords("registers")}>All roles →</button>}>
+        {recruitment.error ? <p className="calm-empty">Recruitment is not available to your profile.</p>
+          : recruitment.data?.length ? <ul className="calm-list">{recruitment.data.slice(0, 4).map(r => <li key={String(r.id)}><span><strong>{text(r.title)}</strong></span><Chip>{label(String(r.status))}</Chip></li>)}</ul>
+          : !recruitment.loading && <p className="calm-empty">No open roles.</p>}
+      </Panel>
+    </div>
+    <Panel id="people-records" title="Records and checklists" quiet action={<Segmented label="Records" value={records} options={[["registers", "Registers"], ["checklists", "Checklists"]]} onChange={v => setRecords(records === v ? "" : v)} />}>
+      {records === "registers" ? <Registers {...props} /> : records === "checklists" ? <Checklists {...props} />
+        : <p className="calm-empty">Contracts, appraisals, benefits, equipment issued, certifications and recruitment are kept as registers. Onboarding, offboarding and staff audits run as checklists.</p>}
+    </Panel>
+  </div>;
+}
+function PersonRecord({ backend, data, person, embedded = false }: Props & { person: string; embedded?: boolean }) {
   const profile = data.profile, manage = profile.permissions.includes("hr.manage");
-  const [person, setPerson] = useState(() => manage ? new URLSearchParams(location.search).get('person') || profile.id : profile.id);
   const workspace = useRpc<{ person: Row; contracts: Row[]; balances: Row[]; leave_history: Row[]; attendance: Row[]; leave_calendar: Row[] }>(backend, "people_workspace", { p_person: person });
-  return <div className="workflow-stack">
-    {manage && <label>Employee<select value={person} onChange={e => setPerson(e.target.value)}>{personOptions(data).map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>}
-    <LoadState {...workspace} />{workspace.data && <>
-      <h3>{text(workspace.data.person?.full_name)}</h3>
-      <h3>Contracts</h3><Records state={workspace} rows={workspace.data.contracts} columns={[["title", "Contract"], ["starts", "Effective from"], ["ends", "Effective to"]]} />
-      <h3>Recorded leave balance</h3><Records state={workspace} rows={workspace.data.balances} columns={[["kind", "Leave type"], ["units", "Recorded units"]]} />
-      <h3>Leave calendar</h3><Records state={workspace} rows={workspace.data.leave_calendar} columns={[["title", "Request"], ["starts", "From"], ["ends", "To"], ["status", "Status"]]} />
-      <h3>Leave history</h3><Records state={workspace} rows={workspace.data.leave_history} columns={[["kind", "Type"], ["units", "Adjustment"], ["reason", "Reason"]]} />
-      <h3>Attendance</h3><Records state={workspace} rows={workspace.data.attendance} columns={[["kind", "Event"], ["at", "Recorded at"]]} />
-      {person === profile.id && profile.principal === "staff" && <div className="actions">{["login", "logout"].map(kind => <Action key={kind} backend={backend} name="capture_attendance" args={{ p_client: crypto.randomUUID(), p_event: kind }} onDone={workspace.reload}>Record {kind}</Action>)}</div>}
-    </>}
-    {profile.principal === "staff" && person === profile.id && <Timesheets backend={backend} data={data} onChanged={workspace.reload} />}
+  const w = workspace.data;
+  const body = <>
+    <LoadState {...workspace} />
+    {w && <div className="calm-row is-even">
+      <Panel id={`person-contracts-${person}`} title="Contracts" quiet><Records state={workspace} rows={w.contracts} columns={[["title", "Contract"], ["starts", "Effective from"], ["ends", "Effective to"]]} /></Panel>
+      <Panel id={`person-leave-${person}`} title="Leave" quiet>
+        <Records state={workspace} rows={w.balances} columns={[["kind", "Leave type"], ["units", "Recorded units"]]} label="Recorded leave balance" />
+        <Records state={workspace} rows={w.leave_calendar} columns={[["title", "Request"], ["starts", "From"], ["ends", "To"], ["status", "Status"]]} label="Leave calendar" />
+        <Records state={workspace} rows={w.leave_history} columns={[["kind", "Type"], ["units", "Adjustment"], ["reason", "Reason"]]} label="Leave history" />
+      </Panel>
+      <Panel id={`person-attendance-${person}`} title="Attendance" quiet>
+        <Records state={workspace} rows={w.attendance} columns={[["kind", "Event"], ["at", "Recorded at"]]} />
+        {person === profile.id && profile.principal === "staff" && <div className="actions">{["login", "logout"].map(kind => <Action key={kind} backend={backend} name="capture_attendance" args={{ p_client: crypto.randomUUID(), p_event: kind }} onDone={workspace.reload}>Record {kind}</Action>)}</div>}
+      </Panel>
+      {profile.principal === "staff" && person === profile.id && <Panel id={`person-time-${person}`} title="Timesheets" quiet><Timesheets backend={backend} data={data} onChanged={workspace.reload} /></Panel>}
+    </div>}
     {manage && <details className="workflow-disclosure"><summary>Manage employment and leave</summary><div className="workflow-stack">
       <RpcForm key={`contract:${person}`} backend={backend} profile={profile} name="add_contract" title="Add effective-dated contract" initialKey={person} fields={[DivisionField(profile), titleField, { name: "p_starts", label: "Start date", type: "date", required: true }, { name: "p_ends", label: "End date", type: "date" }]}
         build={v => ({ ...v, p_person: person, p_ends: v.p_ends || null })} onSaved={workspace.reload} />
@@ -157,7 +310,16 @@ function People({ backend, data }: Props) {
       {person !== profile.id && <RpcForm key={`status:${person}`} backend={backend} profile={profile} name="change_person_status" title="Employee status" initialKey={person} fields={[{ name: "p_status", label: "New status", options: options(["active", "suspended", "offboarded"]), required: true }, { name: "p_reason", label: "Reason", type: "textarea", required: true }]}
         build={v => ({ ...v, p_person: person })} onSaved={workspace.reload} />}
     </div></details>}
-  </div>;
+  </>;
+  if (embedded) return <div className="calm-page">{body}</div>;
+  return <>
+    <FigureRow items={[
+      { label: "Contracts", value: w ? w.contracts.length : "—" },
+      { label: "Leave entries", value: w ? w.leave_calendar.length : "—" },
+      { label: "Attendance events", value: w ? w.attendance.length : "—" },
+    ]} />
+    {body}
+  </>;
 }
 function Timesheets({ backend, data }: Props) {
   const list = useRpc<Row[]>(backend, "timesheet_page");
@@ -235,6 +397,103 @@ export function NotificationHistory({ backend }: { backend: Backend }) {
     {!list.loading && !list.error && !list.data?.length && <p>No notifications yet. Updates about your work will appear here.</p>}
   </details>;
 }
+const sentence = (value: unknown) => text(value).replaceAll(/[._]/g, " ").replace(/^./, c => c.toUpperCase());
+export function NotificationsCard({ backend, embedded = false, heading = false, emptyText = "You are all caught up." }: {
+  backend: Backend; embedded?: boolean; heading?: boolean; emptyText?: string;
+}) {
+  const list = useRpc<Row[]>(backend, "notification_page");
+  const rows = (list.data || []).slice(0, 5);
+  const Wrap = embedded ? "div" : "section";
+  return <Wrap className={embedded ? "home-activity-group" : "home-card x-glass"} aria-labelledby={embedded ? undefined : "home-notifications"}>
+    {embedded ? heading && rows.length > 0 && <h3 className="home-subhead">Notifications</h3>
+      : <header className="home-card-head"><h2 id="home-notifications">Notifications</h2></header>}
+    <LoadState {...list} />
+    {rows.length ? <ul className="home-list">{rows.map(row => <li key={String(row.id)}>
+      <span className={`home-dot${row.read_at ? "" : " is-unread"}`} aria-hidden="true" />
+      <div className="home-list-main"><strong>{sentence(row.event)}</strong><small>{row.read_at ? "Read" : "Unread"}{row.failed_at ? " · Delivery failed" : ""}</small></div>
+      {!row.read_at && <Action backend={backend} name="read_notification" args={{ p_id: row.id }} onDone={list.reload}>Mark read</Action>}
+    </li>)}</ul> : !list.loading && !list.error && <p className="home-empty">{emptyText}</p>}
+  </Wrap>;
+}
+export function CompanyOverview({ backend }: { backend: Backend }) {
+  const summary = useRpc<{ projects: Row[]; headcount: Row[]; pending_on_me: number; my_open_checklists: number; cash_state: string }>(backend, "dashboard");
+  const d = summary.data;
+  const health: Record<string, number> = {};
+  for (const project of d?.projects || []) { const key = text(project.health) || "unknown"; health[key] = (health[key] || 0) + 1; }
+  const people = (d?.headcount || []).reduce((n, row) => n + Number(row.people || 0), 0);
+  const cashUnset = !d?.cash_state || /not configured|no opening/i.test(d.cash_state);
+  return <section className="home-card home-pulse x-glass" aria-labelledby="home-company">
+    <header className="home-card-head"><h2 id="home-company">Company pulse</h2></header>
+    <LoadState {...summary} />
+    {d && <dl className="pulse-list">
+      <div><dt>Project health</dt><dd>{Object.keys(health).length ? Object.entries(health).map(([key, count]) =>
+        <span key={key} className={`pulse-health is-${key}`}><i aria-hidden="true" />{sentence(key)} · {count} project{count === 1 ? "" : "s"}</span>) : "No projects yet"}</dd></div>
+      <div><dt>Active people</dt><dd>{people}</dd></div>
+      <div><dt>Open checklists</dt><dd>{d.my_open_checklists}</dd></div>
+      <div><dt>Cash position</dt><dd className={cashUnset ? "is-muted" : undefined} title={cashUnset ? sentence(d.cash_state || "") : undefined}>{cashUnset ? "Not set up yet" : sentence(d.cash_state)}</dd></div>
+    </dl>}
+  </section>;
+}
+/** Project health by colour; the words stay for screen readers and the tooltip. */
+const HEALTH_ORDER: [string, string][] = [["green", "on track"], ["amber", "need attention"], ["red", "at risk"]];
+/** The Central Director's morning board: cash position, project health, approvals waiting, headcount (Master Plan section 6). */
+export function MorningBoard({ backend, pending, oldestDays, onOpenFinance }: {
+  backend: Backend; pending: number; oldestDays: number | null; onOpenFinance: () => void;
+}) {
+  const summary = useRpc<{ projects: Row[]; headcount: Row[]; cash_state: string }>(backend, "dashboard");
+  const d = summary.data;
+  const health: Record<string, number> = {};
+  for (const project of d?.projects || []) { const key = text(project.health) || "unknown"; health[key] = (health[key] || 0) + 1; }
+  const people = (d?.headcount || []).reduce((n, row) => n + Number(row.people || 0), 0);
+  const cashUnset = !d?.cash_state || /not configured|no opening/i.test(d.cash_state);
+  return <section className="morning-board" aria-label="Morning board">
+    <div className="morning-tile"><p>Cash position</p>
+      {d ? cashUnset ? <><strong className="is-muted">Not set up yet</strong><button type="button" className="link-button morning-link" onClick={onOpenFinance}>Add opening balance →</button></>
+        : <strong className="is-text">{sentence(d.cash_state)}</strong> : <strong className="is-muted">{summary.error ? "Unavailable" : "…"}</strong>}
+    </div>
+    <div className="morning-tile"><p>Project health</p>
+      {d ? <strong className="health-dots" title={HEALTH_ORDER.map(([key, word]) => `${health[key] || 0} ${word}`).join(" · ")}>
+          {HEALTH_ORDER.some(([key]) => health[key]) ? HEALTH_ORDER.filter(([key]) => health[key]).map(([key, word]) =>
+            <span key={key} className={`health-dot tone-${key}`}><i aria-hidden="true" /><CountUp value={health[key]} /><span className="visually-hidden"> {word}</span></span>)
+            : <span>0<span className="visually-hidden"> projects</span></span>}
+        </strong>
+        : <strong className="is-muted">{summary.error ? "Unavailable" : "…"}</strong>}
+    </div>
+    <div className={`morning-tile${pending ? " is-alert" : ""}`}><p>Approvals waiting</p>
+      <strong><CountUp value={pending} /></strong>
+    </div>
+    <div className="morning-tile"><p>Active people</p>
+      {d ? <><strong><CountUp value={people} /></strong></> : <strong className="is-muted">{summary.error ? "Unavailable" : "…"}</strong>}
+    </div>
+  </section>;
+}
+/** What the Central Director should look at today: stuck requests, certificates about to expire, hosting meters. */
+export function NeedsAttention({ backend, onOpenRequests, onOpenRegisters }: { backend: Backend; onOpenRequests: () => void; onOpenRegisters: () => void }) {
+  const attention = useRpc<{ orphaned_count: number }>(backend, "approval_attention");
+  const certificates = useRpc<Row[]>(backend, "register_page", { p_module: "certifications", p_search: "", p_offset: 0 });
+  const health = useRpc<{ meters: { kind: string; ratio: number; warning: boolean; critical: boolean; stale: boolean }[] }>(backend, "health");
+  const soon = Date.now() + 14 * 86400000;
+  const expiring = (certificates.data || []).filter(c => c.expires_on && new Date(String(c.expires_on)).getTime() <= soon).length;
+  const stuck = attention.data?.orphaned_count || 0;
+  const meter = [...(health.data?.meters || [])].sort((a, b) => b.ratio - a.ratio)[0];
+  return <section className="home-card needs-attention x-glass" aria-labelledby="home-attention">
+    <header className="home-card-head"><h2 id="home-attention">Needs attention</h2></header>
+    <ul className="attention-list">
+      <li className={attention.error ? "is-muted" : stuck ? "is-warn" : "is-ok"}><i aria-hidden="true" />
+        <span>{attention.error ? "Approval routing is not available to your profile" : stuck ? `${stuck} request${stuck === 1 ? " has" : "s have"} no eligible approver` : "Every request has an approver"}</span>
+        {stuck > 0 && <button type="button" className="link-button" onClick={onOpenRequests}>Fix →</button>}
+      </li>
+      <li className={certificates.error ? "is-muted" : expiring ? "is-warn" : "is-ok"}><i aria-hidden="true" />
+        <span>Certificates expiring within 14 days</span>
+        {expiring > 0 ? <button type="button" className="link-button" onClick={onOpenRegisters}>{expiring} · View</button> : <small>{certificates.error ? "Not available" : "None"}</small>}
+      </li>
+      <li className={!meter ? "is-muted" : meter.critical ? "is-alert" : meter.warning || meter.stale ? "is-warn" : "is-ok"}><i aria-hidden="true" />
+        <span>Free hosting plan{meter ? `: ${meter.kind.replaceAll("_", " ")}` : ""}</span>
+        <small>{meter ? `${Math.round(meter.ratio * 100)}%${meter.stale ? " · stale" : ""}` : "Shown to the IT Administrator"}</small>
+      </li>
+    </ul>
+  </section>;
+}
 export function OperationalOverview({ backend }: { backend: Backend }) {
   const summary = useRpc<{ projects: Row[]; headcount: Row[]; pending_on_me: number; my_open_checklists: number; cash_state: string }>(backend, "dashboard");
   return <details className="workflow-notifications" open><summary>Operational overview</summary><LoadState {...summary} />{summary.data && <>
@@ -285,13 +544,12 @@ function AuditEvents({ backend, after, onNext }: { backend: Backend; after: numb
   return <><LoadState {...events} /><Records state={events} rows={events.data || []} columns={[["seq", "Event"], ["at", "Time"], ["action", "Action"], ["entity", "Record type"]]} />
     <div className="actions"><button onClick={() => onNext(0)} disabled={!after}>First events</button><button disabled={(events.data?.length || 0) < 50} onClick={() => onNext(Number(events.data?.at(-1)?.seq))}>Next events</button></div></>;
 }
+/** The audit trail, shown in Settings › Company controls and on the IT Administrator's page. */
+export function AuditPanel(props: Props) { return <Audit {...props} />; }
 export default function BusinessWorkspace(props: Props & { mode: string }) {
-  const [tab, setTab] = useState("helpdesk");
   if (props.mode === "projects") return <Projects {...props} />;
   if (props.mode === "people") return <People {...props} />;
   if (props.mode === "admin") return <Audit {...props} />;
-  const tabs = ["helpdesk", "registers", "checklists", ...(props.data.profile.permissions.includes("audit.read") || props.data.profile.permissions.includes("ops.read") ? ["audit"] : [])];
-  return <div className="workflow-stack"><div className="actions" role="group" aria-label="Operations workspace">{tabs.map(t => <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>{t[0].toUpperCase() + t.slice(1)}</button>)}</div>
-    {tab === "helpdesk" ? <Helpdesk {...props} /> : tab === "registers" ? <Registers {...props} /> : tab === "checklists" ? <Checklists {...props} /> : <Audit {...props} />}
-  </div>;
+  // Helpdesk is tickets only; registers and checklists live under People, the audit trail under Settings.
+  return <Helpdesk {...props} />;
 }

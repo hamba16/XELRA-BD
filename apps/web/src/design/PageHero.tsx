@@ -7,17 +7,19 @@ import type { ReactNode } from "react";
 export type HeroTone = "company" | "engineering" | "asset";
 export interface HeroStat { label: string; value: ReactNode; hint?: string }
 
-export function PageHero({ tone, eyebrow, title, subtitle, stats = [], onRefresh, refreshing = false, className = "", children }: {
+export function PageHero({ tone, eyebrow, title, subtitle, stats = [], onRefresh, refreshing = false, className = "", quiet = false, children }: {
   tone: HeroTone; eyebrow: string; title: string; subtitle?: string; stats?: HeroStat[];
   onRefresh?: () => void; refreshing?: boolean; className?: string; children?: ReactNode;
+  /** Figures only: the page title stays for screen readers but no heading or description is shown. */
+  quiet?: boolean;
 }) {
-  return <section className={`x-hero is-${tone}${stats.length ? "" : " no-stats"} ${className}`.trim()} aria-label={`${title} overview`}>
-    <div className="x-hero-copy">
+  return <section className={`x-hero is-${tone}${stats.length ? "" : " no-stats"}${quiet ? " is-quiet" : ""} ${className}`.trim()} aria-label={`${title} overview`}>
+    {quiet ? <h1 className="visually-hidden">{title}</h1> : <div className="x-hero-copy">
       <p className="eyebrow">{eyebrow}</p>
       <h1>{title}</h1>
       {subtitle && <p className="x-hero-sub">{subtitle}</p>}
       {children}
-    </div>
+    </div>}
     {stats.length > 0 && <dl className="x-hero-stats">
       {stats.map(s => <div key={s.label}><dt>{s.label}</dt><dd><span className="x-hero-value">{s.value}</span>{s.hint && <small>{s.hint}</small>}</dd></div>)}
     </dl>}

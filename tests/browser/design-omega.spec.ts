@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { writeFileSync, mkdirSync } from 'node:fs';
-// The supplied browser probe is intentionally unmodified.
+// The browser probe's rules were updated for the calm redesign (glass surfaces, type scale, attention colour).
 // @ts-expect-error Browser-only JavaScript probe has no declaration file.
 import { measure } from '../../scripts/design-omega-probe.mjs';
 

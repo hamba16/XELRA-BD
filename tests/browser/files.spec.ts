@@ -14,7 +14,7 @@ test('document filters, keyboard access and create drafts survive navigation', a
   await page.getByRole('button', { name: 'New document', exact: true }).click();
   await page.getByLabel('Title', { exact: true }).fill('Saved inspection draft');
   await page.getByRole('combobox', { name: 'Document status', exact: true }).selectOption('released');
-  await page.getByRole('button', { name: /^Inbox(?: \d+)?$/ }).first().click();
+  await page.getByRole('button', { name: /^Home(?: \d+)?$/ }).first().click();
   await page.getByRole('button', { name: 'Documents', exact: true }).click();
   await expect(page.getByLabel('Title', { exact: true })).toHaveValue('Saved inspection draft');
   await expect(page.getByRole('combobox', { name: 'Document status', exact: true })).toHaveValue('released');

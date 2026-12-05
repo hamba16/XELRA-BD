@@ -12,11 +12,8 @@ test("helpdesk discussion and lifecycle preserve drafts and work at a narrow vie
   await login(page); await page.getByRole("button", { name: "Helpdesk", exact: true }).click();
   const form = page.locator("form").filter({ has: page.getByRole("heading", { name: "Ask IT for help" }) });
   await form.getByLabel("Title", { exact: true }).fill("Link unavailable"); await form.getByLabel("Description", { exact: true }).fill("The project document link fails."); await form.getByLabel("Category", { exact: true }).fill("Access");
-  await page.getByRole("button", { name: /^Inbox(?: \d+)?$/ }).first().click();
-  await page
-    .locator(".rail nav")
-    .getByRole("button", { name: "Helpdesk", exact: true })
-    .click();
+  await page.getByRole("button", { name: /^Home(?: \d+)?$/ }).first().click();
+  await page.getByRole("button", { name: "Helpdesk", exact: true }).click();
   await expect(form.getByLabel("Title", { exact: true })).toHaveValue("Link unavailable");
   await form.getByRole("button", { name: "Send ticket" }).click();
   await page.getByRole("button", { name: "Link unavailable", exact: true }).click();
@@ -31,7 +28,7 @@ test("helpdesk discussion and lifecycle preserve drafts and work at a narrow vie
   const axe = await new AxeBuilder({ page }).analyze(); expect(axe.violations.filter(v => ["serious", "critical"].includes(v.impact || ""))).toEqual([]);
 });
 test("checklist templates produce completable runs and registers keep lifecycle edits", async ({ page }) => {
-  await login(page); await page.getByRole("button", { name: "Helpdesk", exact: true }).click(); await page.getByRole("button", { name: "Checklists", exact: true }).click();
+  await login(page); await page.getByRole("button", { name: "People", exact: true }).click(); await page.getByRole("button", { name: "Checklists", exact: true }).click();
   await page.getByLabel("Title", { exact: true }).fill("Induction tasks"); await page.getByLabel("Tasks — one per line").fill("Confirm contact\nRecord equipment");
   await page.locator("form").filter({ has: page.getByRole("heading", { name: "Create checklist template" }) }).getByRole("button", { name: "Save changes", exact: true }).click();
   const start = page.locator("form").filter({ has: page.getByRole("heading", { name: "Start checklist run" }) });
