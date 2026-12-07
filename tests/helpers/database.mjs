@@ -23,9 +23,28 @@ export async function database({ storage = false } = {}) {
     }
     const rows = async (sql, args) => (await db.query(sql, args)).rows;
     const value = async (sql, args) => Object.values((await rows(sql, args))[0])[0];
-    const as = async (user, fn) => {
+    const as = async (user, fn, claimOptions = {}) => {
+      await db.query("insert into auth.users(id) values($1) on conflict do nothing", [user]);
+      await db.query(
+        "insert into rbac.supabase_identities(auth_user_id,person_id) values($1,$2) on conflict(auth_user_id) do update set person_id=excluded.person_id",
+        [user, user],
+      );
       await db.exec('set role authenticated');
       await db.query("select set_config('request.jwt.claim.sub',$1,false)", [user]);
+      const claims = {
+        iss: claimOptions.issuer || 'http://127.0.0.1:54321/auth/v1',
+        sub: user,
+        aud: 'authenticated',
+        role: 'authenticated',
+        iat: claimOptions.iat ?? Math.floor(Date.now() / 1000),
+      };
+      if (claimOptions.sessionId !== null &&
+        Object.prototype.hasOwnProperty.call(claimOptions, 'sessionId')) {
+        claims.session_id = claimOptions.sessionId;
+      } else if (!Object.prototype.hasOwnProperty.call(claimOptions, 'sessionId')) {
+        claims.session_id = id(9001);
+      }
+      await db.query("select set_config('request.jwt.claims',$1,false)", [JSON.stringify(claims)]);
       try { return await fn(); } finally { await db.exec('reset role'); }
     };
     for (const [n, role, division, principal] of [[1,'central_director','COR','staff'],[2,'staff','ENG','staff'],[3,'staff','AMG','staff'],[4,'it_admin','COR','it_admin'],[5,'client','ENG','client'],[6,'finance_manager','COR','staff'],[7,'hr_lead','COR','staff'],[8,'director_eng','ENG','staff'],[9,'auditor','COR','auditor'],[10,'contractor','ENG','contractor']]) {

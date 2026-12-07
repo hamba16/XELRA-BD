@@ -1,5 +1,7 @@
 # Verified build state — 29 November 2026
 
+**Update — 7 December 2026:** A forward-only View as impersonation migration and PGlite coverage were added locally. The feature is disabled, the IT wall is unchanged, and hosted acceptance is not done.
+
 ## Update — 5 December 2026
 
 The active user decision is Vercel-only for the frontend, with Cloudflare Worker/R2 retained for backend functionality. Hosted Preview deployments and the alternate static-host release workflow are retired; custom-domain and DNS work is paused. Development samples now load only in local Vite development, and the production bundle rejects their markers in every build. This decision supersedes the older hosting recommendation below without changing the remaining blueprint requirements.

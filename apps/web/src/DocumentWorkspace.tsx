@@ -46,7 +46,8 @@ export default function DocumentWorkspace({ backend, profile, division, sampleMo
   backend: Backend; profile: Profile; division: Division | null; sampleMode: boolean; onChanged: () => void; tone?: HeroTone;
   onNewFieldReport?: () => void;
 }) {
-  const preference = `xelra-documents:${profile.id}:${division || 'all'}`;
+  const profileKey = profile.real_person_id || profile.id;
+  const preference = `xelra-documents:${profileKey}:${division || 'all'}`;
   const [filters, setFilters] = useState(() => {
     try {
       const saved = JSON.parse(store.get(preference) || '{}') as { search?: string; status?: string; library?: string };
@@ -55,7 +56,7 @@ export default function DocumentWorkspace({ backend, profile, division, sampleMo
   });
   const [search, setSearch] = useState(filters.search), [offset, setOffset] = useState(0), [selected, setSelected] = useState(''), [error, setError] = useState(''), [message, setMessage] = useState('');
   const [view, setView] = useState<'list' | 'grid'>(() => store.get(`${preference}:view`) === 'grid' ? 'grid' : 'list');
-  const composeKey = `xelra-documents-compose:${profile.id}`;
+  const composeKey = `xelra-documents-compose:${profileKey}`;
   const [composing, setComposing] = useState(() => { try { return sessionStorage.getItem(composeKey) === '1'; } catch { return false; } });
   useEffect(() => { try { sessionStorage.setItem(composeKey, composing ? '1' : '0'); } catch { /* tab storage unavailable */ } }, [composeKey, composing]);
   useEffect(() => { const timer = setTimeout(() => { setFilters(f => ({ ...f, search })); setOffset(0); }, 250); return () => clearTimeout(timer); }, [search]);
@@ -77,18 +78,19 @@ export default function DocumentWorkspace({ backend, profile, division, sampleMo
     if (l.project) return f.projects.find(p => p.code === l.project)?.count || 0;
     return f.total;
   };
-  const canCreate = profile.permissions.includes('documents.create');
+  const canCreate = profile.permissions.includes('documents.create') && !profile.impersonation?.active;
   const items = list.data?.items || [];
+  const readOnly = Boolean(profile.impersonation?.active);
 
   const actions = (d: DocumentRow): ReactNode => <>
     <button data-document-open type="button" onClick={() => setSelected(d.id)}>View history</button>
     {!sampleMode && d.has_file && <button type="button" onClick={() => void downloadFile(d.id).catch((e: Error) => setError(e.message))}>Download</button>}
-    {sampleMode && d.can_manage && <LocalDocumentFile backend={backend} profile={profile} document={d} onSaved={refresh} />}
-    {!sampleMode && d.can_manage && d.status === 'draft' && <DocumentUpload profile={profile} document={d} onSaved={refresh} />}
-    {d.can_manage && d.status === 'draft' && <Action backend={backend} name="submit_document" args={{ p_id: d.id }} onDone={refresh}>Submit for review</Action>}
-    {d.can_release && d.status === 'in_review' && <Action backend={backend} name="release_document" args={{ p_id: d.id }} onDone={refresh}>Release</Action>}
-    {d.can_manage && d.status === 'released' && <Action backend={backend} name="create_document_revision" args={{ p_id: d.id }} onDone={refresh}>Create revision</Action>}
-    {d.can_manage && ['draft', 'in_review'].includes(d.status) && <Action backend={backend} name="withdraw_document" args={{ p_id: d.id }} onDone={refresh}>Withdraw</Action>}
+    {!readOnly && sampleMode && d.can_manage && <LocalDocumentFile backend={backend} profile={profile} document={d} onSaved={refresh} />}
+    {!readOnly && !sampleMode && d.can_manage && d.status === 'draft' && <DocumentUpload profile={profile} document={d} onSaved={refresh} />}
+    {!readOnly && d.can_manage && d.status === 'draft' && <Action backend={backend} name="submit_document" args={{ p_id: d.id }} onDone={refresh}>Submit for review</Action>}
+    {!readOnly && d.can_release && d.status === 'in_review' && <Action backend={backend} name="release_document" args={{ p_id: d.id }} onDone={refresh}>Release</Action>}
+    {!readOnly && d.can_manage && d.status === 'released' && <Action backend={backend} name="create_document_revision" args={{ p_id: d.id }} onDone={refresh}>Create revision</Action>}
+    {!readOnly && d.can_manage && ['draft', 'in_review'].includes(d.status) && <Action backend={backend} name="withdraw_document" args={{ p_id: d.id }} onDone={refresh}>Withdraw</Action>}
   </>;
 
   const projectFolders = facets.data?.projects.length || 0;

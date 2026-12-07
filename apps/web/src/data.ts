@@ -8,6 +8,15 @@ export interface Profile {
   principal: string;
   permissions: string[];
   divisions: Division[];
+  real_person_id?: string;
+  impersonation?: {
+    active: boolean;
+    target_person_id?: string | null;
+    target_name?: string | null;
+    expires_at?: string | null;
+    seconds_remaining?: number;
+  };
+  can_impersonate?: boolean;
 }
 export interface RequestRow {
   id: string;
@@ -110,6 +119,12 @@ export interface Backend {
   rpc(name: string, args: Record<string, unknown>): Promise<unknown>;
   signOut(): Promise<void>;
 }
+export class ReadOnlyImpersonationError extends Error {
+  constructor(message = "Read-only while viewing as another user.") {
+    super(message);
+    this.name = "ReadOnlyImpersonationError";
+  }
+}
 const url = import.meta.env.VITE_SUPABASE_URL;
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 export const configured = Boolean(url && key && !url.includes("PROJECT_REF"));
@@ -163,9 +178,14 @@ export async function removeProfileImage(profileId: string): Promise<void> {
 }
 async function checked<T>(result: {
   data: T;
-  error: { message: string } | null;
+  error: { message: string; code?: string } | null;
 }): Promise<NonNullable<T>> {
-  if (result.error) throw Error(result.error.message);
+  if (result.error) {
+    if (result.error.code === "42501" &&
+      /read-only while viewing as another user/i.test(result.error.message))
+      throw new ReadOnlyImpersonationError();
+    throw Error(result.error.message);
+  }
   if (result.data == null)
     throw Error(
       "Your account has no active XELRA profile. Contact your administrator.",

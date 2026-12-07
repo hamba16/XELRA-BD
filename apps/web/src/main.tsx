@@ -116,6 +116,12 @@ function App() {
     [message, setMessage] = useState(""),
     [theme, setTheme] = useState<"light" | "dark">("dark");
   const [financeChartStyle, setFinanceChartStyle] = useState<WorkspacePreferences["financeChartStyle"]>("columns");
+  const [impersonationOpen, setImpersonationOpen] = useState(false);
+  const [impersonationReason, setImpersonationReason] = useState("");
+  const [impersonationTarget, setImpersonationTarget] = useState("");
+  const [impersonationCandidates, setImpersonationCandidates] = useState<Array<{ id: string; full_name: string; principal: string }>>([]);
+  const [impersonationStatus, setImpersonationStatus] = useState("");
+  const impersonationDialog = useRef<HTMLDialogElement>(null);
   const [avatarUrl, setAvatarUrl] = useState("");
   const [avatarStatus, setAvatarStatus] = useState("");
   const [settingsStatus, setSettingsStatus] = useState("");
@@ -246,7 +252,7 @@ function App() {
   useEffect(() => {
     if (!data) return;
     try {
-      const preferences = readWorkspacePreferences(data.profile.id);
+      const preferences = readWorkspacePreferences(data.profile.real_person_id || data.profile.id);
       setTheme(preferences.theme);
       setFinanceChartStyle(preferences.financeChartStyle);
       setSettingsStatus("");
@@ -255,7 +261,7 @@ function App() {
       setFinanceChartStyle("columns");
       setSettingsStatus((e as Error).message);
     }
-  }, [data?.profile.id]);
+  }, [data?.profile.id, data?.profile.real_person_id]);
   useEffect(() => {
     let active = true;
     if (!backend || backend !== live || !data?.profile.id) {
@@ -274,26 +280,31 @@ function App() {
     return () => { active = false; };
   }, [backend, data?.profile.id]);
   const store = useMemo(
-    () => (data ? new BrowserStore(data.profile.id) : null),
-    [data?.profile.id],
+    () => (data ? new BrowserStore(data.profile.real_person_id || data.profile.id) : null),
+    [data?.profile.id, data?.profile.real_person_id],
   );
   const outbox = useMemo(
     () =>
       store && backend
         ? new Outbox(store, async (job) => {
             const localTransport = backend !== live ? { upload: async (file: StoredFile) => {
-              const saved = await new LocalFileStore(data!.profile.id).put(file.id, new File([file.blob], file.name, { type: file.type }));
+              const saved = await new LocalFileStore(data!.profile.real_person_id || data!.profile.id).put(file.id, new File([file.blob], file.name, { type: file.type }));
               return { id: file.id, key: `photos/local/${file.id}`, sha256: saved.sha256 };
             }} : { upload: (file: StoredFile, context: { report: string; project: string }) =>
-              liveFileDelivery(data!.profile.id).upload(file, { purpose: "field", record: context.report, project: context.project }) };
+              liveFileDelivery(data!.profile.real_person_id || data!.profile.id).upload(file, { purpose: "field", record: context.report, project: context.project }) };
             return sendFieldJob(job, localTransport, args => backend === live
-              ? liveProfileRpc(data!.profile.id, "sync_field_report", args) : backend.rpc("sync_field_report", args));
+              ? liveProfileRpc(data!.profile.real_person_id || data!.profile.id, "sync_field_report", args) : backend.rpc("sync_field_report", args));
           })
         : null,
     [store, backend],
   );
   async function sync() {
     if (!outbox) return;
+    if (data?.profile.impersonation?.active) {
+      setSyncError("Read-only while viewing as another user.");
+      setSyncing(false);
+      return;
+    }
     setSyncing(true);
     try {
       const result = await outbox.flush();
@@ -341,7 +352,7 @@ function App() {
   function savePreferences(preferences: WorkspacePreferences) {
     if (!data) return;
     try {
-      writeWorkspacePreferences(data.profile.id, preferences);
+      writeWorkspacePreferences(data.profile.real_person_id || data.profile.id, preferences);
       setTheme(preferences.theme);
       setFinanceChartStyle(preferences.financeChartStyle);
       setSettingsStatus("Preferences saved for this profile on this browser.");
@@ -374,6 +385,16 @@ function App() {
       (id === "projects" && Boolean(data?.projects.length))),
   );
   const bothDivisions = canSee.eng && canSee.amg;
+  useEffect(() => {
+    if (!backend || !data?.profile.can_impersonate) {
+      setImpersonationCandidates([]);
+      return;
+    }
+    void backend.rpc("impersonation_candidates", {})
+      .then((rows) => setImpersonationCandidates(rows as Array<{ id: string; full_name: string; principal: string }>)
+      )
+      .catch((e) => setImpersonationStatus((e as Error).message));
+  }, [backend, data?.profile.id, data?.profile.can_impersonate]);
   function go(id: string) {
     nav(id);
   }
@@ -400,6 +421,13 @@ function App() {
           setPalette(false);
         },
       });
+  if (data?.profile.can_impersonate && !data.profile.impersonation?.active)
+    commands.push({
+      id: "view-as",
+      label: "View as...",
+      group: "Admin",
+      run: () => setImpersonationOpen(true),
+    });
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
@@ -517,6 +545,55 @@ function App() {
       setMessage("");
     }
   }
+  async function beginImpersonation() {
+    if (!backend || !impersonationTarget || impersonationReason.trim().length < 10) {
+      setImpersonationStatus("Choose a person and enter at least 10 characters.");
+      return;
+    }
+    try {
+      await backend.rpc("begin_impersonation", {
+        p_target: impersonationTarget,
+        p_reason: impersonationReason.trim(),
+        p_minutes: 30,
+      });
+      setImpersonationOpen(false);
+      setImpersonationReason("");
+      setImpersonationStatus("");
+      await refresh();
+    } catch (e) {
+      setImpersonationStatus((e as Error).message);
+    }
+  }
+  async function endImpersonation() {
+    if (!backend) return;
+    try {
+      await backend.rpc("end_impersonation", {});
+      setImpersonationStatus("");
+      await refresh();
+    } catch (e) {
+      setImpersonationStatus((e as Error).message);
+    }
+  }
+  useEffect(() => {
+    if (impersonationOpen) {
+      if (!impersonationDialog.current?.open) impersonationDialog.current?.showModal();
+    } else if (impersonationDialog.current?.open) {
+      impersonationDialog.current.close();
+    }
+  }, [impersonationOpen]);
+  useEffect(() => {
+    const expiresAt = data?.profile.impersonation?.expires_at;
+    if (!expiresAt || !data?.profile.impersonation?.active) return;
+    const expires = new Date(expiresAt).getTime();
+    const delay = Math.max(0, expires - Date.now());
+    const timer = window.setTimeout(() => { void refresh(); }, delay + 250);
+    const onFocus = () => { void refresh(); };
+    window.addEventListener("focus", onFocus);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("focus", onFocus);
+    };
+  }, [data?.profile.impersonation?.active, data?.profile.impersonation?.expires_at]);
   // A decision's confirmation shows for one second, then clears.
   useEffect(() => {
     if (message !== "Decision recorded." && message !== "Sent back with your reason.") return;
@@ -776,6 +853,10 @@ function App() {
   };
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (data?.profile.impersonation?.active) {
+      setError("Read-only while viewing as another user.");
+      return;
+    }
     const node = e.currentTarget;
     const f = new FormData(node);
     setLoading(true);
@@ -814,6 +895,10 @@ function App() {
   }
   async function capture(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (data?.profile.impersonation?.active) {
+      setError("Read-only while viewing as another user.");
+      return;
+    }
     if (capturing) return;
     const node = e.currentTarget,
       f = new FormData(node);
@@ -918,10 +1003,21 @@ function App() {
   const sectionDivision = page === "engineering" ? "ENG" : page === "assets" ? "AMG" : lens === "eng" ? "ENG" : lens === "amg" ? "AMG" : "COR";
   return (
     <SectionScope division={sectionDivision} arcs={bothDivisions}>
-    <div className={`app${sidebarCollapsed ? " sidebar-collapsed" : ""}${page === "settings" ? " settings-page" : ""}`}>
+    <div className={`app${sidebarCollapsed ? " sidebar-collapsed" : ""}${page === "settings" ? " settings-page" : ""}`} data-impersonating={data.profile.impersonation?.active ? "true" : "false"}>
       <a className="skip" href="#main">
         Skip to content
       </a>
+      {data.profile.impersonation?.active && (
+        <div className="impersonation-banner" role="status" aria-live="polite">
+          <strong>Viewing as {data.profile.impersonation.target_name || data.profile.name}</strong>
+          <span>
+            {data.profile.impersonation.expires_at
+              ? `Expires ${new Date(data.profile.impersonation.expires_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
+              : "Read-only session"}
+          </span>
+          <button type="button" onClick={() => void endImpersonation()}>Exit</button>
+        </div>
+      )}
       <aside className="rail lg chrome-rail">
         <SidebarDrafting />
         <div className="rail-brand-row">
@@ -1164,7 +1260,7 @@ function App() {
               </h2>
               <DraftForm
                 key={form}
-                draftKey={`xelra-draft-${data.profile.id}-${form}`}
+                draftKey={`xelra-draft-${data.profile.real_person_id || data.profile.id}-${form}`}
                 onSubmit={submit}
               >
                 {selection}
@@ -1430,7 +1526,7 @@ function App() {
                   <label>Site photos (optional, up to six)<input name="photos" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" multiple /></label>
                   <small>Photos stay on this device until private storage and report delivery are both confirmed.</small>
                   <div className="actions">
-                    <button className="primary" disabled={capturing}>{capturing ? "Saving photos and report?" : "Save on this device"}</button>
+                    <button className="primary" disabled={capturing || Boolean(data.profile.impersonation?.active)}>{capturing ? "Saving photos and report?" : "Save on this device"}</button>
                   </div>
                   <p className="muted">
                     Keep this app installed and sync regularly. Your browser may
@@ -1553,6 +1649,40 @@ function App() {
           {!rank(commands, query).length && <p>No matching actions.</p>}
         </div>
       </dialog>
+      {data.profile.can_impersonate && (
+        <dialog
+          ref={impersonationDialog}
+          className="impersonation-dialog"
+          aria-label="View as another person"
+          onCancel={() => setImpersonationOpen(false)}
+          onClick={(event) => {
+            if (event.target === impersonationDialog.current) setImpersonationOpen(false);
+          }}
+        >
+          <form onSubmit={(event) => { event.preventDefault(); void beginImpersonation(); }}>
+            <h2>View as another person</h2>
+            <p className="muted">This session is read-only and lasts up to 30 minutes.</p>
+            <label>
+              Person
+              <select value={impersonationTarget} onChange={(event) => setImpersonationTarget(event.target.value)} required>
+                <option value="">Choose a person</option>
+                {impersonationCandidates.map((person) => (
+                  <option key={person.id} value={person.id}>{person.full_name}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Reason
+              <textarea minLength={10} required value={impersonationReason} onChange={(event) => setImpersonationReason(event.target.value)} />
+            </label>
+            {impersonationStatus && <p className="notice error" role="alert">{impersonationStatus}</p>}
+            <div className="actions">
+              <button type="button" onClick={() => setImpersonationOpen(false)}>Cancel</button>
+              <button className="primary" type="submit" disabled={impersonationReason.trim().length < 10 || !impersonationTarget}>Start viewing</button>
+            </div>
+          </form>
+        </dialog>
+      )}
     </div>
     </SectionScope>
   );

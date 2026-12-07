@@ -2420,6 +2420,57 @@ html[data-theme="dark"] .dashboard-division-list li[data-division="AMG"]{ --divi
 .app-canvas .division-home .summary-card { display: grid; }
 @media (max-width: 900px) { .mobile-product { display: block; } .topbar .lens-identity { display: none; } }
 }
+/* View-as impersonation shell */
+.impersonation-banner {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-notice);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--hairline);
+  background: var(--surface-solid);
+  color: var(--text);
+  box-shadow: 0 4px 18px rgb(11 12 13 / 8%);
+}
+.impersonation-banner strong { overflow-wrap: anywhere; }
+.impersonation-banner span { color: var(--text-muted); font-size: var(--t-12); white-space: nowrap; }
+.impersonation-banner button { min-height: 36px; }
+.impersonation-dialog {
+  width: min(520px, calc(100vw - 24px));
+  padding: 20px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-card);
+  background: var(--surface-solid);
+  color: var(--text);
+}
+.impersonation-dialog form { display: grid; gap: 14px; }
+.impersonation-dialog label { display: grid; gap: 6px; }
+.impersonation-dialog textarea { min-height: 96px; }
+.impersonation-dialog .actions { justify-content: flex-end; }
+.app[data-impersonating="true"] button.primary,
+.app[data-impersonating="true"] .primary,
+.app[data-impersonating="true"] button[type="submit"] {
+  opacity: .55;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+.app[data-impersonating="true"] .impersonation-banner button,
+.app[data-impersonating="true"] .impersonation-dialog button {
+  opacity: 1;
+  cursor: pointer;
+}
+@media (max-width: 600px) {
+  .impersonation-banner {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+  .impersonation-banner span { grid-column: 1 / -1; grid-row: 2; }
+  .impersonation-banner button { grid-column: 2; grid-row: 1; }
+}
 @layer accessibility {
   :focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
   .rail :focus-visible, .mobile-nav :focus-visible { outline-color: var(--rail-text); }

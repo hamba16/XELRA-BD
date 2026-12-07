@@ -67,6 +67,7 @@ This inventory compares the integrated [XELRA blueprint](../XELRA_BLUEPRINT.md) 
 | Step-up for sensitive actions | Untouched | No elevation record or step-up UI |
 | Suspended/offboarded identity revocation | Complete — local | Permission joins and lab test |
 | IT session revoke | Untouched | No Edge Function/admin workflow |
+| View as read-only impersonation | In progress — local | PGlite migration/tests exist; feature switch remains off and hosted JWT/RLS acceptance is undone |
 | MFA/rate limit | Untouched | Supabase Auth MFA and rate-limit controls remain unconfigured and unverified |
 | Development switcher isolation | Complete — local | Synthetic-only preview, build-marker and signature-separation tests |
 

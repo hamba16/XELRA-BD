@@ -8,10 +8,17 @@ test('Supabase Auth users require a protected mapping to inherit XELRA permissio
   const issuer = 'https://projectref.supabase.co/auth/v1';
   const mappedUser = id(101);
   const unmappedUser = id(102);
-  const asUser = async (userId, fn, tokenIssuer = issuer, subject = userId) => {
+  const asUser = async (userId, fn, tokenIssuer = issuer, subject = userId, claimOptions = {}) => {
     await db.query("select set_config('request.jwt.claim.sub',$1,false)", [subject]);
+    const claims = { iss: tokenIssuer, sub: subject, aud: 'authenticated', role: 'authenticated' };
+    if (claimOptions.sessionId !== null &&
+      Object.prototype.hasOwnProperty.call(claimOptions, 'sessionId')) {
+      claims.session_id = claimOptions.sessionId;
+    } else if (!Object.prototype.hasOwnProperty.call(claimOptions, 'sessionId')) {
+      claims.session_id = id(9001);
+    }
     await db.query("select set_config('request.jwt.claims',$1,false)", [
-      JSON.stringify({ iss: tokenIssuer, sub: subject, aud: 'authenticated', role: 'authenticated' }),
+      JSON.stringify(claims),
     ]);
     await db.exec('set role authenticated');
     try { return await fn(); } finally { await db.exec('reset role'); }
@@ -61,7 +68,9 @@ test('Supabase Auth users require a protected mapping to inherit XELRA permissio
       await value(`select count(*)::int from pg_proc p
         join pg_namespace n on n.oid=p.pronamespace
         where n.nspname in ('org','rbac','work','docs','hr','fin','payroll','approvals','audit','api','ops','notifications','private')
-          and p.prokind='f' and p.oid<>'rbac.actor_id()'::regprocedure
+          and p.prokind='f'
+          and p.oid<>'rbac.actor_id()'::regprocedure
+          and p.oid<>'rbac.real_actor_id()'::regprocedure
           and position('auth.uid()' in pg_get_functiondef(p.oid))>0`),
       0,
     );
