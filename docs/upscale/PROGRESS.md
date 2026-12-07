@@ -1,14 +1,14 @@
 # XELRA Upscale V3 progress
 
-## Current record — 2026-12-04
+## Current record — 2026-12-05
 
-Refreshed production-source baseline: `XELRA/main` at `eb61c94`. Local `main` matches it. Local `upscale/v3` was cut from this exact commit with no upstream; local `archive/ui-upscale` tags `957de82`. The remote preview branch is absent and was not recreated.
+Production source: remote `main` at `6f16b8c`. Active branch: `upscale/v3` at `8a75859`, also present remotely, diverged from main by 3 commits ahead / 4 behind. `redesign/clear-structure` and `ui-upscale` still need review before branch retirement. The old remote Preview branch is absent.
 
-WP0 clean-worktree checks: npm install, typecheck, build, `npm test`, infrastructure checks and normal palette check passed. Full browser suite has 45 passed and two failures. Omega is 10,018/264. Strict palette reports 47 literals outside the design directory. Release-header generation is blocked on real public origin configuration; hosted checks and deployment were not attempted.
+The current user decision is Vercel-only for the frontend, with Cloudflare Worker/R2 retained for backend file functionality; custom-domain and DNS work are paused. Synthetic sample profiles are local Vite development only. These source changes are uncommitted and have not been deployed.
 
-The Omega value is an additive count of rule hits over 264 route/profile/theme/viewport renderings. It is not 10,018 unique defects or a WCAG result. The test still correctly fails its configured zero threshold. Counter classification and current acceptance status are in `GATES.md`.
+5 Dec verification: `npm test` (59 Node, 6 Python, 61 lab DB plus ancillary checks), app/lab typecheck, production build, infrastructure checks, Vercel deployment-boundary tests, and Worker file tests passed. The build measured 248,170 gzip JS bytes against the 256,000-byte limit and emitted a large-chunk advisory. Browser tests passed 45/46; Omega remains at 8,627 across 264 renderings, failing its zero threshold. This is a heuristic rule-hit sum, not a WCAG score or count of unique defects.
 
-No product code has changed on V3. Corrected state/gate documentation is the last WP0 action before product implementation.
+The live Vercel deployment still follows `main`; V3 is not merged. The main branch's latest CI run failed the CSS-entry test that passes locally on V3. Hosted Supabase has not applied the document-portal migration and reports `api.documents` without `security_invoker=true`; local remediation and RLS tests pass, but hosted migration history is unchanged because the CLI is not linked. Hosted Auth0/Supabase/R2 acceptance, backup/restore, Worker Cron and domain setup remain open.
 
 ## V3 work packages
 
@@ -19,7 +19,7 @@ No product code has changed on V3. Corrected state/gate documentation is the las
 - [ ] WP4. Deliver the data-backed dashboard, filters, scope labels and honest onboarding states without changing authority boundaries.
 - [ ] WP5. Apply shared patterns across Overview, Collection, Detail, Workflow and Reader page families.
 - [ ] WP6. Polish section art, glass restraint, short motion, reduced-motion parity and responsive keyboard behavior.
-- [ ] WP7. Run all gates, add branch-purpose/parity checks, compare preview and production builds, and provide evidence. No push to `main` until gates are green.
+- [ ] WP7. Run all gates, add branch-purpose/parity checks, compare local and production builds without hosted Preview deployments, and provide evidence. No push to `main` until gates are green.
 
 ## Historical Instrument Grade work (superseded; not current V3 evidence)
 

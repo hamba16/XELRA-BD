@@ -22,8 +22,8 @@ export function FieldFigures({ backend, queueCount }: { backend: Backend; queueC
   ]} />;
 }
 
-export default function FieldReportHistory({ backend, profile, preview, divisionOf = () => undefined }: {
-  backend: Backend; profile: Profile; preview: boolean; divisionOf?: (project: string) => string | undefined;
+export default function FieldReportHistory({ backend, profile, sampleMode, divisionOf = () => undefined }: {
+  backend: Backend; profile: Profile; sampleMode: boolean; divisionOf?: (project: string) => string | undefined;
 }) {
   const [offset, setOffset] = useState(0), [error, setError] = useState('');
   const list = useRpc<{ items: Report[]; has_more: boolean }>(backend, 'field_report_page', { p_offset: offset });
@@ -40,7 +40,7 @@ export default function FieldReportHistory({ backend, profile, preview, division
         {report.photos.length > 0 && <span className="actions">{report.photos.map(photo => <button key={photo.id} onClick={async () => {
           setError('');
           try {
-            if (preview) {
+            if (sampleMode) {
               const saved = await new LocalFileStore(profile.id).get(photo.id);
               if (!saved) throw Error('This sample photo is not saved in this browser profile.');
               downloadLocal(saved);

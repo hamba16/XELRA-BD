@@ -10,7 +10,6 @@ test("XELRA brand, ink actions and decision-first dashboard survive themes and l
   await page.screenshot({ path: '.validation/brand/signin-desktop.png' });
   const signInScan = await new AxeBuilder({ page }).analyze();
   expect(signInScan.violations.filter(v => ['serious', 'critical'].includes(v.impact || ''))).toEqual([]);
-  await page.getByRole('button', { name: 'Authorised access only.' }).click({ clickCount: 3 });
   await page.getByRole('button', { name: 'Log in', exact: true }).click();
   await expect(page.getByRole('region', { name: /Good .* overview/ })).toBeVisible();
   await expect(page.locator('main')).toBeFocused();
@@ -64,7 +63,6 @@ test("brand and dashboard reflow at 320px with reduced motion and forced colours
   await page.goto('/');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: '.validation/brand/signin-mobile.png', fullPage: true });
-  await page.getByRole('button', { name: 'Authorised access only.' }).click({ clickCount: 3 });
   await page.getByRole('button', { name: 'Log in', exact: true }).click();
   await expect(page.getByRole('region', { name: /Good .* overview/ })).toBeVisible();
   await expect(page.locator('.mobile-nav')).toBeVisible();

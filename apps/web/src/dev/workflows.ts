@@ -2,12 +2,12 @@
 import type { Profile, Snapshot } from "../data";
 type Row = Record<string, unknown>;
 const names = new Set(["create_ticket", "ticket_page", "ticket_detail", "reply_ticket", "update_ticket", "save_project", "project_detail", "save_milestone", "people_workspace", "add_contract", "adjust_leave", "capture_attendance", "change_person_status", "register_page", "create_record", "record_detail", "update_record", "assign_asset", "return_asset", "checklist_workspace", "create_checklist_template", "start_checklist", "check_checklist_item", "complete_checklist", "notification_page", "read_notification", "verify_audit", "audit_page", "financial_page", "save_financial_record", "submit_financial_record", "reopen_financial_record", "journal_page", "save_account", "post_journal", "payroll_workspace", "create_payroll_period", "save_payroll_line", "submit_payroll_period", "lock_payroll_period"]);
-export function createWorkflowPreview(profile: Profile, snapshot: Snapshot) {
+export function createWorkflowSamples(profile: Profile, snapshot: Snapshot) {
   for (const name of ["audit_finding_page", "submit_audit_finding", "dashboard", "health", "set_support_calendar", "assign_project_member", "project_thread", "post_project_message", "timesheet_page", "save_timesheet", "submit_timesheet", "export_audit_archive", "verify_audit_archive"]) names.add(name);
   const tables = new Map<string, Row[]>();
   const table = (name: string) => { if (!tables.has(name)) tables.set(name, []); return tables.get(name)!; };
   const can = (permission: string) => profile.permissions.includes(permission);
-  const curatedDemo = profile.id.startsWith("dev-") || profile.id.startsWith("preview-") || ["test-showcase", "test-it", "test-auditor"].includes(profile.id);
+  const curatedDemo = profile.id.startsWith("dev-") || ["test-showcase", "test-it", "test-auditor"].includes(profile.id);
   // Synthetic Asset Management portfolio so the module has something to show in the walkthrough.
   const day = (offset: number) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
   const at = (offset: number, time = "09:00") => `${day(offset)}T${time}:00.000Z`;

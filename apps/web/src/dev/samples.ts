@@ -7,10 +7,10 @@ import type {
   Profile,
   RequestDetail,
 } from "../data";
-import { createWorkflowPreview } from "./workflows";
+import { createWorkflowSamples } from "./workflows";
 export const marker = "__XELRA_DEV_SWITCHER__";
 const defaultProfile: Profile = {
-  id: "preview-director",
+  id: "dev-director",
   name: "Sample Director",
   principal: "staff",
   permissions: [
@@ -90,8 +90,8 @@ function sampleDocuments(profile: Profile): DocumentRow[] {
     });
 }
 
-export function createPreview(profile: Profile): Backend {
-  const curatedDemo = profile.id.startsWith("dev-") || profile.id.startsWith("preview-") || ["test-showcase", "test-it", "test-auditor"].includes(profile.id);
+export function createSampleBackend(profile: Profile): Backend {
+  const curatedDemo = profile.id.startsWith("dev-") || ["test-showcase", "test-it", "test-auditor"].includes(profile.id);
   const financeApproval = profile.permissions.includes("expense.approve.fm");
   const canDecide = profile.permissions.some((p) =>
     [
@@ -206,7 +206,7 @@ export function createPreview(profile: Profile): Backend {
       p_body: { note: "Synthetic site note: confirm drainage levels before the next concrete pour." },
     }));
   }
-  const workflows = createWorkflowPreview(profile, state);
+  const workflows = createWorkflowSamples(profile, state);
   const revisionParents = new Map<string, string>();
   const documentEvents = new Map<string, { at: string; actor: string; action: string }[]>();
   const logDocument = (id: string, action: string) => documentEvents.set(id, [...(documentEvents.get(id) || []), { at: new Date().toISOString(), actor: profile.name, action }]);
@@ -534,4 +534,3 @@ export function createPreview(profile: Profile): Backend {
   };
 }
 
-export const preview = createPreview(defaultProfile);

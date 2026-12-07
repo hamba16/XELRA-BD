@@ -1,5 +1,13 @@
 # Verified build state — 29 November 2026
 
+## Update — 5 December 2026
+
+The active user decision is Vercel-only for the frontend, with Cloudflare Worker/R2 retained for backend functionality. Hosted Preview deployments and the alternate static-host release workflow are retired; custom-domain and DNS work is paused. Development samples now load only in local Vite development, and the production bundle rejects their markers in every build. This decision supersedes the older hosting recommendation below without changing the remaining blueprint requirements.
+
+Local verification on `upscale/v3` (`8a75859`): 59 Node, 6 Python, 61 lab database and ancillary tests passed; app/lab typecheck, production build and `infra:check` passed. The build measured 248,170 gzip JavaScript bytes against the 256,000-byte limit, with development markers absent and a large-chunk advisory. The browser suite passed 45/46; Omega failed at 8,627 across 264 renderings. These are local results only; the source changes are uncommitted and undeployed.
+
+The live `main` deployment remains on Vercel. Branch consolidation is open: `upscale/v3` is 3 commits ahead and 4 behind `main`, and two older UI branches remain. The latest main CI failure is the CSS-entry check that passes on V3. Hosted Supabase has 17 migrations applied; the repository's `20261202090000_document_portal` migration is not present remotely, so the live document-library RPCs are absent. Hosted `api.documents` also lacks its `security_invoker` option despite a forced-RLS policy on `docs.files`. A forward-only fix and allowed/denied PGlite regression are prepared locally, but not hosted: the Supabase CLI is not linked and local Supabase/Postgres lint is unavailable because Docker/`TEST_DATABASE_URL` is absent. The Cloudflare Worker has no production Cron triggers; backup restore and object recovery are unaccepted. The Vercel custom domain is deliberately deferred.
+
 **Provider update:** [30 November Phase Zero bootstrap](batches/phase-zero-provider-bootstrap.md) records actual remote state/GitHub changes and the unapplied application plan. Hosted phase acceptance remains open.
 
 This assessment supersedes the 26 November inventory for current implementation scope. It compares the complete source blueprint, its integrated amendments, implementation/UI records, infrastructure context/runbook/validation, current application/Worker/migration sources and executable checks. The earlier inventory materially understated the code added on 27 November.

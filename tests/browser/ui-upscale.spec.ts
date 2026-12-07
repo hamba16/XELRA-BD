@@ -6,7 +6,6 @@ const routes = ["inbox", "projects", "engineering", "assets", "people", "documen
 
 async function login(page: Page) {
   await page.goto("/");
-  await page.getByRole("button", { name: "Authorised access only." }).click({ clickCount: 3 });
   await page.getByRole("button", { name: "Log in", exact: true }).click();
   await expect(page.locator("main")).toBeVisible();
 }

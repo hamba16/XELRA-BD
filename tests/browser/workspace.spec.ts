@@ -5,50 +5,35 @@ async function loginAs(
   profile = "test-director",
 ) {
   await page.goto("/");
-  await page
-    .getByRole("button", { name: "Authorised access only." })
-    .click({ clickCount: 3 });
   await page.getByLabel("Development profile").selectOption(profile);
   await page.getByRole("button", { name: "Log in" }).click();
 }
 test("development login selects separate synthetic profiles without live auth", async ({
   page,
 }) => {
-  const supabaseRequests: string[] = [];
+  const externalRequests: string[] = [];
   page.on("request", (request) => {
-    if (/\.(supabase\.co|auth0\.com)/.test(request.url()))
-      supabaseRequests.push(request.url());
+    if (/^https?:/.test(request.url()) && !request.url().startsWith("http://127.0.0.1:3001"))
+      externalRequests.push(new URL(request.url()).origin);
   });
   await page.goto("/");
-  await expect(
-    page.getByRole("button", { name: "Sign in with your Dreniak account" }),
-  ).toBeVisible();
+  const chooser = page.getByLabel("Development profile");
+  await expect(chooser).toBeVisible();
+  await expect(chooser).toHaveAccessibleName("Development profile");
+  await expect(page.getByRole("button", { name: "Authorised access only." })).toHaveCount(0);
   await expect(page.getByRole("alert")).toHaveCount(0);
-  const secretButton = page.getByRole("button", {
-    name: "Authorised access only.",
-  });
-  await secretButton.click();
-  await expect(page.getByLabel("Development profile")).toHaveCount(0);
-  await page.reload();
-  await secretButton.click({ clickCount: 2 });
-  await expect(page.getByLabel("Development profile")).toHaveCount(0);
-  await page.reload();
-  await page.getByRole("button", { name: "Authorised access only." }).click({
-    clickCount: 3,
-  });
   await expect(
     page.getByText(
       "Development-only profile switcher. It uses synthetic local data and does not authenticate with Supabase or access real records.",
     ),
   ).toBeVisible();
-  const chooser = page.getByLabel("Development profile");
-  await expect(chooser).toHaveAccessibleName("Development profile");
   const axe = await new AxeBuilder({ page }).analyze();
   expect(
     axe.violations.filter((v) =>
       ["critical", "serious"].includes(v.impact || ""),
     ),
   ).toEqual([]);
+  await expect(page.getByRole("button", { name: "Continue with Auth0" })).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Sign in with your Dreniak account" }),
   ).toHaveCount(0);
@@ -59,20 +44,12 @@ test("development login selects separate synthetic profiles without live auth", 
   await expect(chooser).toHaveValue("test-staff");
   await page.getByRole("button", { name: "Log in" }).click();
   await expect(page.locator(".rail-bottom strong")).toHaveText("Sample Staff");
-  expect(supabaseRequests).toEqual([]);
+  expect(externalRequests).toEqual([]);
   await expect(
     page.getByRole("button", { name: "Projects", exact: true }),
   ).toHaveCount(0);
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Return to sign in" })).toBeVisible();
-  await page.getByRole("button", { name: "Return to sign in" }).click();
-  await expect(
-    page.getByRole("button", { name: "Sign in with your Dreniak account" }),
-  ).toBeVisible();
-  await page
-    .getByRole("button", { name: "Authorised access only." })
-    .click({ clickCount: 3 });
-  await page.getByLabel("Development profile").selectOption("test-director");
+  await chooser.selectOption("test-director");
   await page.getByRole("button", { name: "Log in" }).click();
   await expect(page.locator(".rail-bottom strong")).toHaveText(
     "Sample Director",
@@ -81,46 +58,10 @@ test("development login selects separate synthetic profiles without live auth", 
     page.getByRole("button", { name: "Projects", exact: true }),
   ).toBeVisible();
 });
-for (const activation of ["click", "Enter", "Space", "tap"] as const) {
-  test(`preview profile trigger accepts three separate ${activation} activations`, async ({ browser }) => {
-    const context = await browser.newContext({ hasTouch: activation === "tap" });
-    const page = await context.newPage();
-    try {
-      await page.clock.install();
-      await page.goto("/");
-      const pausedAt = await page.evaluate(() => Date.now() + 1000);
-      await page.clock.pauseAt(pausedAt);
-      const trigger = page.getByRole("button", { name: "Authorised access only." });
-      const chooser = page.getByLabel("Development profile");
-      const activate = () => activation === "click"
-        ? trigger.click()
-        : activation === "tap"
-          ? trigger.tap()
-          : trigger.press(activation);
-      await activate();
-      await page.clock.fastForward(2100);
-      await activate();
-      await page.clock.fastForward(600);
-      await activate();
-      await expect(chooser).toHaveCount(0);
-      await page.clock.fastForward(600);
-      await activate();
-      await expect(chooser).toHaveValue("test-director");
-      await page.getByRole("button", { name: "Return to sign in" }).click();
-      await activate();
-      await expect(chooser).toHaveCount(0);
-    } finally {
-      await context.close();
-    }
-  });
-}
 test("button labels stay legible in disabled, dark, and enlarged-text states", async ({
   page,
 }) => {
   await page.goto("/");
-  await page
-    .getByRole("button", { name: "Authorised access only." })
-    .click({ clickCount: 3 });
   const login = page.getByRole("button", { name: "Log in" });
   await login.evaluate((button) => button.setAttribute("disabled", ""));
   await expect(login).toBeDisabled();
@@ -695,7 +636,7 @@ test("settings preferences customize the finance dashboard and stay profile-scop
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Profile", exact: true })).toBeVisible();
   await expect(page.getByLabel("Upload profile photo")).toBeDisabled();
-  await expect(page.getByText(/disabled in the synthetic preview/)).toBeVisible();
+  await expect(page.getByText(/disabled in local sample mode/)).toBeVisible();
   await page.setViewportSize({ width: 375, height: 812 });
   await expect(page.locator(".mobile-nav")).toBeVisible();
   await expect(page.locator(".mobile-nav").getByRole("button", { name: "Profile" })).toHaveAttribute("aria-current", "page");

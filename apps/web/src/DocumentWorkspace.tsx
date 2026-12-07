@@ -42,8 +42,8 @@ function TypeBadge({ type }: { type: string }) {
   return <span className={`doc-type doc-type-${type.toLowerCase()}`} aria-hidden="true">{type}</span>;
 }
 
-export default function DocumentWorkspace({ backend, profile, division, preview, onChanged, tone = 'company', onNewFieldReport }: {
-  backend: Backend; profile: Profile; division: Division | null; preview: boolean; onChanged: () => void; tone?: HeroTone;
+export default function DocumentWorkspace({ backend, profile, division, sampleMode, onChanged, tone = 'company', onNewFieldReport }: {
+  backend: Backend; profile: Profile; division: Division | null; sampleMode: boolean; onChanged: () => void; tone?: HeroTone;
   onNewFieldReport?: () => void;
 }) {
   const preference = `xelra-documents:${profile.id}:${division || 'all'}`;
@@ -82,9 +82,9 @@ export default function DocumentWorkspace({ backend, profile, division, preview,
 
   const actions = (d: DocumentRow): ReactNode => <>
     <button data-document-open type="button" onClick={() => setSelected(d.id)}>View history</button>
-    {!preview && d.has_file && <button type="button" onClick={() => void downloadFile(d.id).catch((e: Error) => setError(e.message))}>Download</button>}
-    {preview && d.can_manage && <LocalDocumentFile backend={backend} profile={profile} document={d} onSaved={refresh} />}
-    {!preview && d.can_manage && d.status === 'draft' && <DocumentUpload profile={profile} document={d} onSaved={refresh} />}
+    {!sampleMode && d.has_file && <button type="button" onClick={() => void downloadFile(d.id).catch((e: Error) => setError(e.message))}>Download</button>}
+    {sampleMode && d.can_manage && <LocalDocumentFile backend={backend} profile={profile} document={d} onSaved={refresh} />}
+    {!sampleMode && d.can_manage && d.status === 'draft' && <DocumentUpload profile={profile} document={d} onSaved={refresh} />}
     {d.can_manage && d.status === 'draft' && <Action backend={backend} name="submit_document" args={{ p_id: d.id }} onDone={refresh}>Submit for review</Action>}
     {d.can_release && d.status === 'in_review' && <Action backend={backend} name="release_document" args={{ p_id: d.id }} onDone={refresh}>Release</Action>}
     {d.can_manage && d.status === 'released' && <Action backend={backend} name="create_document_revision" args={{ p_id: d.id }} onDone={refresh}>Create revision</Action>}
@@ -165,7 +165,7 @@ export default function DocumentWorkspace({ backend, profile, division, preview,
               </p>
               <div className="actions">
                 <button data-document-open type="button" onClick={() => setSelected(d.id)}>Open</button>
-                {!preview && d.has_file && <button type="button" onClick={() => void downloadFile(d.id).catch((e: Error) => setError(e.message))}>Download</button>}
+                {!sampleMode && d.has_file && <button type="button" onClick={() => void downloadFile(d.id).catch((e: Error) => setError(e.message))}>Download</button>}
                 {d.can_manage && d.status === 'draft' && <Action backend={backend} name="submit_document" args={{ p_id: d.id }} onDone={refresh}>Submit for review</Action>}
                 {d.can_release && d.status === 'in_review' && <Action backend={backend} name="release_document" args={{ p_id: d.id }} onDone={refresh}>Release</Action>}
               </div>

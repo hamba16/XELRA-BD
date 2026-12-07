@@ -11,6 +11,7 @@ Treat the supplied enhanced blueprint as the product authority:
 - `docs/IMPLEMENTATION.md` defines implemented behaviour and remaining acceptance boundaries.
 - `docs/UI_REVIEW.md` records the current UI evidence and known verification gaps.
 - `infrastructure/CONTEXT.md`, `infrastructure/RUNBOOK.md`, and `infrastructure/VALIDATION.md` define infrastructure and operations constraints.
+- `docs/decisions/2026-12-05-vercel-only.md` records the active Vercel-only frontend decision, local-only samples, Cloudflare Worker/R2 role, and paused custom-domain work.
 
 This repository is not feature-complete. Do not present local simulations or passing prototype tests as production certification.
 
@@ -32,7 +33,7 @@ This repository is not feature-complete. Do not present local simulations or pas
 - `apps/web/src/data.ts`: Supabase client, public backend interface, snapshot types, RPC calls, live table reads, and private file download.
 - `apps/web/src/RequestWorkspace.tsx`: request list/detail, approval decisions, withdrawal, filters, pagination, keyboard navigation, and approval health.
 - `apps/web/src/style.css`: application-specific responsive styling.
-- `apps/web/src/dev/preview.ts` and `apps/web/src/dev/profiles.ts`: synthetic local/backend preview only.
+- `apps/web/src/dev/samples.ts` and `apps/web/src/dev/profiles.ts`: synthetic local development only.
 - `apps/web/src/queue.ts`: per-profile IndexedDB field-report store.
 - `packages/lab/`: integrated executable lab: reusable UI, offline queue, reconciliation, branding, worker helpers, benchmarks and simulations.
 - `supabase/migrations/`: ordered PostgreSQL migrations. Base schema, operations, enhanced spine, and approval lifecycle all live here.
@@ -129,7 +130,8 @@ The `supabase/tests` suite requires local Docker/Supabase and is not a hosted he
 - File delivery checks the caller token and RPC authorization; it must not become a public bucket proxy.
 - Operations scripts must fail closed on missing or stale readings, alert delivery failure, invalid host state, and unverified backup evidence.
 - Static release files require exact CSP/headers, immutable fingerprinted assets, revalidation for HTML, no-store release identity, and genuine custom 404 behavior.
-- Cloudflare is primary; Netlify is a static-only budget-limited fallback. Keep fallback enablement and infrastructure flags disabled until acceptance.
+- Vercel is the sole frontend deployment from `main`; do not create hosted Preview deployments or publish the frontend to Cloudflare Pages or Netlify.
+- Cloudflare remains available for the authenticated file Worker and private R2 buckets. Keep Worker operations schedules disabled until alert delivery and backup evidence are accepted. Custom-domain and DNS work is paused.
 - Terraform plans and provider applies require explicit reviewed credentials and saved plans. Never silently apply Terraform or change DNS.
 - Backup plaintext belongs only on ephemeral runner storage and must be removed; upload ciphertext/checksum and verify read-back. Never publish dumps or secrets.
 

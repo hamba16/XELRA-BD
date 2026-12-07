@@ -10,7 +10,6 @@ preview_urls = false
 [vars]
 MAIL_ENABLED = "false"
 APP_ORIGIN = "https://xelra-eight.vercel.app"
-ADDITIONAL_APP_ORIGINS = '["https://xelra.netlify.app"]'
 SUPABASE_URL = "https://rbtuoavhxyflxzdexhke.supabase.co"
 
 [[r2_buckets]]
