@@ -18,6 +18,7 @@
 - Browser suite: 45 passed, 1 failed. The Omega visual gate measured 8,627 across 264 renderings; this is a repeated heuristic rule-hit sum, not a WCAG score or unique defect count.
 
 ## Historical WP0 baseline (2026-12-04)
+## WP0 baseline
 
 - Clean detached worktree `E:\XELRA-WP0-MAIN` tested refreshed `main` at `eb61c94` with Node `v24.13.0` and npm `11.6.2`.
 - `npm ci --ignore-scripts`, `npm run typecheck`, `npm run build`, `npm test`, `npm run infra:check`, and `npm run check:palette` passed.
@@ -28,3 +29,4 @@
 - The refreshed main Omega score is 10,018 across 264 renderings; it is a repeated element-hit sum, not a count of unique defects. See `GATES.md`.
 
 The baseline measurements below predate the live branch updates above. Keep this state file at or below 60 lines.
+WP0 is complete. Begin WP1 on this branch only after reviewing the corrected gate ledger. Keep `STATE.md` at or below 60 lines.

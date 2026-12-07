@@ -3,32 +3,54 @@ import { downloadFile, type Backend, type Profile } from './data';
 import { LoadState, useRpc } from './workflow-ui';
 import { LocalFileStore, downloadLocal } from './local-files';
 import { EmptyState } from './design/EmptyState';
+import { Chip, DIVISION_TONE, FigureRow, dayMonth } from './design/PageParts';
 interface Report {
   id: string; project: string; captured_at: string; note: string;
   photos: { id: string; name: string; size: number; sha256: string }[];
 }
-export default function FieldReportHistory({ backend, profile, sampleMode }: { backend: Backend; profile: Profile; sampleMode: boolean }) {
+const WEEK = 7 * 86400000;
+
+/** The four figures at the top of Field reports: what came in from site, and what is still on this device. */
+export function FieldFigures({ backend, queueCount }: { backend: Backend; queueCount: number }) {
+  const list = useRpc<{ items: Report[]; has_more: boolean }>(backend, 'field_report_page', { p_offset: 0 });
+  const recent = (list.data?.items || []).filter(r => Date.now() - new Date(r.captured_at).getTime() < WEEK);
+  return <FigureRow items={[
+    { label: 'Reports this week', value: list.error ? '—' : recent.length },
+    { label: 'Photos this week', value: list.error ? '—' : recent.reduce((n, r) => n + r.photos.length, 0) },
+    { label: 'Projects reporting', value: list.error ? '—' : new Set(recent.map(r => r.project)).size },
+    { label: 'Saved on this device', value: queueCount, alert: queueCount > 0 },
+  ]} />;
+}
+
+export default function FieldReportHistory({ backend, profile, sampleMode, divisionOf = () => undefined }: {
+  backend: Backend; profile: Profile; sampleMode: boolean; divisionOf?: (project: string) => string | undefined;
+}) {
   const [offset, setOffset] = useState(0), [error, setError] = useState('');
   const list = useRpc<{ items: Report[]; has_more: boolean }>(backend, 'field_report_page', { p_offset: offset });
-  return <section className="workflow-stack" aria-label="Synced field reports">
-    <h2>Synced field reports</h2><LoadState {...list} />
+  return <section className="calm-panel field-history" aria-label="Synced field reports">
+    <header className="calm-panel-head"><h2>From site</h2><button type="button" className="calm-link" onClick={list.reload}>Refresh synced reports</button></header>
+    <LoadState {...list} />
     {error && <p role="alert" className="error">{error}</p>}
-    <button onClick={list.reload}>Refresh synced reports</button>
     {!list.loading && !list.error && !list.data?.items.length && <EmptyState title="No synced field reports" body="Reports appear here after Sync now confirms their delivery." action={{ label: 'Review site note', onClick: () => { const field = document.querySelector<HTMLTextAreaElement>('textarea[name="note"]'); field?.scrollIntoView({ block: 'center' }); field?.focus(); } }} />}
-    {list.data?.items.map(report => <article key={report.id} className="form-panel">
-      <h3>{report.project} · {new Date(report.captured_at).toLocaleString('en-GB')}</h3>
-      <p>{report.note}</p><div className="actions">{report.photos.map(photo => <button key={photo.id} onClick={async () => {
-        setError('');
-        try {
-          if (sampleMode) {
-            const saved = await new LocalFileStore(profile.id).get(photo.id);
-            if (!saved) throw Error('This sample photo is not saved in this browser profile.');
-            downloadLocal(saved);
-          } else await downloadFile(photo.id, 'field', photo.name);
-        } catch (e) { setError((e as Error).message); }
-      }}>Download {photo.name}</button>)}</div>
-    </article>)}
-    <div className="actions"><button disabled={list.loading || !offset} onClick={() => setOffset(n => n - 50)}>Newer reports</button>
-      <button disabled={list.loading || !list.data?.has_more} onClick={() => setOffset(n => n + 50)}>Older reports</button></div>
+    {!!list.data?.items.length && <ul className="calm-list field-list">{list.data.items.map(report => <li key={report.id}><article className="field-item">
+      <span>
+        <strong>{(report.note || 'Site note').split(/\r?\n/)[0].slice(0, 120)}</strong>
+        <small>{dayMonth(report.captured_at)} · {new Date(report.captured_at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}{report.photos.length ? ` · ${report.photos.length} photo${report.photos.length === 1 ? '' : 's'}` : ''}</small>
+        {report.note && report.note.length > 120 && <small className="field-note">{report.note}</small>}
+        {report.photos.length > 0 && <span className="actions">{report.photos.map(photo => <button key={photo.id} onClick={async () => {
+          setError('');
+          try {
+            if (sampleMode) {
+              const saved = await new LocalFileStore(profile.id).get(photo.id);
+              if (!saved) throw Error('This sample photo is not saved in this browser profile.');
+              downloadLocal(saved);
+            } else await downloadFile(photo.id, 'field', photo.name);
+          } catch (e) { setError((e as Error).message); }
+        }}>Download {photo.name}</button>)}</span>}
+      </span>
+      <Chip tone={DIVISION_TONE[divisionOf(report.project) || ''] || 'neutral'}>{report.project}</Chip>
+    </article></li>)}</ul>}
+    {(offset > 0 || list.data?.has_more) && <div className="actions"><button disabled={list.loading || !offset} onClick={() => setOffset(n => n - 50)}>Newer reports</button>
+      <button disabled={list.loading || !list.data?.has_more} onClick={() => setOffset(n => n + 50)}>Older reports</button></div>}
   </section>;
 }

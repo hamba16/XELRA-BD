@@ -5,7 +5,7 @@ export interface WorkspacePreferences {
 }
 
 export const defaultWorkspacePreferences: WorkspacePreferences = {
-  theme: "light",
+  theme: "dark",
   financeChartStyle: "columns",
 };
 

@@ -4,7 +4,7 @@ import { csvExport, parseCsv, statementCsv, groupMatches } from "../../../packag
 import { reconcile, type Line } from "../../../packages/lab/src/lib/recon";
 import { Action, DivisionField, LoadState, Records, RpcForm, options, text, useRpc, type Row } from "./workflow-ui";
 import type { FinanceChartStyle } from "./workspace-preferences";
-import { Sparkline } from './design/Sparkline';
+import { FigureRow, Panel } from './design/PageParts';
 
 type Props = { backend: Backend; data: Snapshot };
 const money = (amount: number) => new Intl.NumberFormat("en-UG", {
@@ -33,7 +33,7 @@ function FinancialRecords({ backend, data }: Props) {
       { ...DivisionField(profile), ...(selected ? { value: String(selected.division) } : {}) }, { name: "p_title", label: "Title", value: String(selected?.title || ""), required: true },
       { name: "lines", label: "Lines — CSV: description,quantity,unit_ugx (without a header)", type: "textarea", value: selected ? (selected.lines as Row[]).map(l => `"${String(l.description).replaceAll('"', '""')}",${l.quantity},${l.unit_ugx}`).join("\n") : "", required: true },
       { name: "p_project", label: "Project", value: String(selected?.project || ""), options: data.projects.map(p => ({ value: p.code, label: `${p.code} · ${p.title}` })) },
-      { name: "p_supplier", label: "Supplier", value: String(selected?.supplier_id || ""), options: (suppliers.data || []).map(s => ({ value: String(s.id), label: String(s.title) })) },
+      { name: "p_supplier", label: "Supplier", value: String(selected?.supplier_id || ""), options: (Array.isArray(suppliers.data) ? suppliers.data : []).map(s => ({ value: String(s.id), label: String(s.title) })) },
       { name: "p_document", label: "Receipt or supporting document", value: String(selected?.document_id || ""), options: data.documents.map(d => ({ value: d.id, label: d.doc_no })) },
       { name: "p_due", label: "Due date", type: "date", value: String(selected?.due_on || "") },
     ]} build={v => {
@@ -109,7 +109,7 @@ function Reconciliation({ profileId }: { profileId: string }) {
     <button disabled={!reviewed.length} onClick={() => saveCsv("xelra-shadow-reconciliation.csv", csvExport(["bank_references", "ledger_references", "reviewed_at", "mode"], reviewed.map(r => [r.bank.join(";"), r.ledger.join(";"), r.at, "shadow"])))}>Export review history</button>
   </section>;
 }
-function FinanceOverview({ backend, data, chartStyle }: Props & { chartStyle: FinanceChartStyle }) {
+function FinanceOverview({ backend, data, chartStyle, onTab }: Props & { chartStyle: FinanceChartStyle; onTab?: (tab: string) => void }) {
   const records = useRpc<Row[]>(backend, "financial_page", { p_offset: 0 });
   const payroll = useRpc<{ periods: Row[]; lines: Row[]; payslips: Row[] }>(backend, "payroll_workspace");
   const rows = records.data || [];
@@ -143,47 +143,71 @@ function FinanceOverview({ backend, data, chartStyle }: Props & { chartStyle: Fi
   const stageRows = [...stages.entries()].sort((a, b) => b[1] - a[1]);
   const pendingCount = rows.filter(row => row.approval_status === "pending").length;
   const payrollNet = (payroll.data?.lines || []).reduce((sum, row) => sum + Number(row.net_ugx || 0), 0);
-  return <section className="finance-overview">
+  const dashboard = useRpc<{ cash_state: string }>(backend, "dashboard");
+  const cashUnset = !dashboard.data?.cash_state || /not configured|no opening/i.test(dashboard.data.cash_state);
+  const projects = data.projects;
+  const budget = projects.reduce((n, p) => n + (p.budget_ugx || 0), 0), actual = projects.reduce((n, p) => n + (p.actual_ugx || 0), 0);
+  const billsDue = rows.filter(row => row.kind === "supplier-bill" && row.status !== "paid" && (() => { const due = new Date(`${String(row.due_on || "")}T00:00:00`).getTime(); return Number.isFinite(due) && due - Date.now() <= 14 * 86400000; })()).length;
+  const periods = [...(payroll.data?.periods || [])].sort((a, b) => String(b.starts || "").localeCompare(String(a.starts || "")));
+  const period = periods[0];
+  const stepIndex = !period ? -1 : period.status === "preparing" ? 0 : period.status === "locked" ? 2 : period.status === "paid" ? 3 : 1;
+  const short = (n: number) => `UGX ${n >= 1e9 ? `${(n / 1e9).toFixed(2)}bn` : n >= 1e6 ? `${(n / 1e6).toFixed(1)}m` : Math.round(n).toLocaleString("en-GB")}`;
+  return <section className="finance-overview calm-page">
     <LoadState {...records} reload={records.reload} />
-    <LoadState {...payroll} reload={payroll.reload} />
-    {records.data !== null && <>
-      <p className="finance-scope-note">Figures reflect the records currently visible to your profile · up to 50 records · amounts in UGX</p>
-      <div className="finance-metrics">
-        <article className="finance-metric finance-metric--lead"><span>Visible record value</span><strong>{rows.length ? money(total) : "Not available"}</strong><small>{rows.length ? `${rows.length} records in this view` : "No financial records in this view yet"}</small>{rows.length > 0 && <Sparkline values={months.map(month => month.total)} label="Monthly values of records in view" />}</article>
-        <article className="finance-metric"><span>Awaiting approval</span><strong>{pendingCount}</strong><small>Visible expense and requisition records</small></article>
-        <article className="finance-metric"><span>Payroll lines in scope</span><strong>{payroll.loading ? "Loading" : payroll.error ? "Unavailable" : payroll.data?.lines.length || 0}</strong><small>{payroll.error ? "Payroll figures unavailable" : payroll.data?.lines.length ? `Net value ${money(payrollNet)} · shadow data` : "No visible payroll lines"}</small></article>
-      </div>
-      <div className="finance-visual-grid">
-        <figure className="finance-chart-card">
-          <figcaption><div><h2>Record value over time</h2><p>Monthly totals · last six months</p></div><span className="chart-unit">UGX</span></figcaption>
-          {rows.length ? <>
-            <svg className="finance-chart" viewBox="0 0 640 250" role="img" aria-label={`Monthly financial record value, displayed as a ${chartStyle} chart`}>
-              {[48, 95, 143, 190].map(y => <line key={y} x1="52" x2="592" y1={y} y2={y} className="chart-gridline" />)}
-              {chartStyle === "columns" && points.map(point => <rect key={point.key} x={point.x - 20} y={point.y} width="40" height={190 - point.y} rx="2" className="chart-column" />)}
-              {chartStyle === "area" && <polygon points={`${points[0].x},190 ${points.map(point => `${point.x},${point.y}`).join(" ")} ${points[points.length - 1].x},190`} className="chart-area" />}
-              {chartStyle !== "columns" && <polyline points={points.map(point => `${point.x},${point.y}`).join(" ")} className="chart-line" />}
-              {chartStyle !== "columns" && points.map(point => <circle key={point.key} cx={point.x} cy={point.y} r="4" className="chart-point" />)}
-              {points.map(point => <text key={point.key} x={point.x} y="222" textAnchor="middle" className="chart-label">{point.label}</text>)}
-            </svg>
-            <ul className="finance-chart-values">{points.map(point => <li key={point.key}><span>{point.label}</span><strong>{money(point.total)}</strong></li>)}</ul>
-          </> : <p className="finance-empty-chart">No financial records are available to plot for this view.</p>}
-        </figure>
-        <section className="finance-chart-card finance-status-card" aria-labelledby="finance-status-heading">
-          <div className="finance-chart-caption"><div><h2 id="finance-status-heading">Workflow mix</h2><p>Current visible records by status</p></div><span className="chart-unit">{rows.length} total</span></div>
-          {stageRows.length ? <ul className="finance-status-list">{stageRows.map(([stage, count]) => <li key={stage}>
-            <div><span>{stage}</span><strong>{count} · {Math.round(count / rows.length * 100)}%</strong></div>
-            <span className="finance-status-track"><span style={{ width: `${count / rows.length * 100}%` }} /></span>
-          </li>)}</ul> : <p className="finance-empty-chart">Status visuals will appear when financial records are available.</p>}
-          <p className="finance-footnote">These are workflow records, not cash movement or a bank balance.</p>
-        </section>
-      </div>
-    </>}
+    <FigureRow items={[
+      { label: "Cash position", value: dashboard.data ? (cashUnset ? "Not set up yet" : String(dashboard.data.cash_state)) : dashboard.error ? "Unavailable" : "…" },
+      { label: "Budget against actual", value: budget ? `${Math.round(actual / budget * 100)}%` : "—" },
+      { label: "Awaiting approval", value: pendingCount, alert: pendingCount > 0 },
+      { label: "Bills due in 14 days", value: records.error ? "—" : billsDue },
+    ]} />
+    <div className="calm-row">
+      <Panel id="finance-cashflow" title="Cash flow · next 13 weeks">
+        <p className="finance-empty-chart">{cashUnset
+          ? "Appears once an opening balance is recorded. It projects budget burn, billing, payroll and approved requisitions forward."
+          : "The 13-week forecast is not built yet. The opening balance is recorded."}</p>
+      </Panel>
+      <Panel id="finance-payroll" title={period ? `Payroll · ${text(period.title)}` : "Payroll"} quiet action={onTab && <button type="button" className="calm-link" onClick={() => onTab("payroll")}>Open payroll →</button>}>
+        <ol className="calm-steps" aria-label="Payroll steps">{["Prepare", "Approve", "Lock", "Pay"].map((step, i) =>
+          <li key={step} className={i < stepIndex ? "is-done" : i === stepIndex ? "is-current" : undefined}><i aria-hidden="true">{i + 1}</i>{step}</li>)}</ol>
+        <p className="calm-empty">{payroll.error ? "Payroll is not available to your profile." : period ? `${payroll.data?.lines.length || 0} lines · shadow data${payroll.data?.lines.length ? ` · net ${money(payrollNet)}` : ""}` : "No payroll period has been started."}</p>
+      </Panel>
+    </div>
+    <div className="calm-trio">
+      <Panel id="finance-budget" title="Budget against actual" quiet>
+        {projects.length ? <ul className="calm-list">{projects.map(p => <li key={p.code}><span><strong><span className={`code is-${p.division === "ENG" ? "eng" : p.division === "AMG" ? "amg" : "neutral"}`}>{p.code}</span> {p.title}</strong></span><span className="calm-meta">{short(p.actual_ugx || 0).replace(/^UGX /, "")} of {p.budget_ugx ? short(p.budget_ugx).replace(/^UGX /, "") : "—"}</span></li>)}</ul>
+          : <p className="calm-empty">No projects in view.</p>}
+      </Panel>
+      <Panel id="finance-recon" title="Reconciliation" quiet action={onTab && <button type="button" className="calm-link" onClick={() => onTab("reconciliation")}>Import statement →</button>}>
+        <p className="calm-empty">Import a bank or mobile-money statement to match its lines against XELRA's records.</p>
+      </Panel>
+      <Panel id="finance-tax" title="Tax calendar" quiet>
+        <p className="calm-empty">Filing dates are not set up yet. VAT, withholding and PAYE amounts are recorded on each financial record.</p>
+      </Panel>
+    </div>
+    <figure className="finance-chart-card calm-panel">
+      <figcaption><div><h2>Record value over time</h2><p>Monthly totals · last six months</p>{rows.length > 0 && <small className="calm-meta">{`${rows.length} records in this view`}</small>}</div><span className="chart-unit">UGX</span></figcaption>
+      {rows.length ? <>
+        <svg className="finance-chart" viewBox="0 0 640 250" role="img" aria-label={`Monthly financial record value, displayed as a ${chartStyle} chart`}>
+          {[48, 95, 143, 190].map(y => <line key={y} x1="52" x2="592" y1={y} y2={y} className="chart-gridline" />)}
+          {chartStyle === "columns" && points.map(point => <rect key={point.key} x={point.x - 20} y={point.y} width="40" height={190 - point.y} rx="2" className="chart-column" />)}
+          {chartStyle === "area" && <polygon points={`${points[0].x},190 ${points.map(point => `${point.x},${point.y}`).join(" ")} ${points[points.length - 1].x},190`} className="chart-area" />}
+          {chartStyle !== "columns" && <polyline points={points.map(point => `${point.x},${point.y}`).join(" ")} className="chart-line" />}
+          {chartStyle !== "columns" && points.map(point => <circle key={point.key} cx={point.x} cy={point.y} r="4" className="chart-point" />)}
+          {points.map(point => <text key={point.key} x={point.x} y="222" textAnchor="middle" className="chart-label">{point.label}</text>)}
+        </svg>
+        <ul className="finance-chart-values">{points.map(point => <li key={point.key}><span>{point.label}</span><strong>{money(point.total)}</strong></li>)}</ul>
+      </> : <p className="finance-empty-chart">No financial records are available to plot for this view.</p>}
+      <p className="finance-footnote">These are workflow records ({stageRows.map(([stage, count]) => `${count} ${stage}`).join(" · ") || "none yet"}), not cash movement or a bank balance.</p>
+    </figure>
   </section>;
 }
 export default function FinanceWorkspace({ ...props }: Props & { chartStyle: FinanceChartStyle }) {
-  const [tab, setTab] = useState("overview");
-  const tabs = ["overview", "records", "payroll", ...(props.data.profile.permissions.includes("finance.read") ? ["journals", "reconciliation"] : [])];
-  return <div className="workflow-stack"><div className="actions" role="group" aria-label="Finance workspace">{tabs.map(t => <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>{t[0].toUpperCase() + t.slice(1)}</button>)}</div>
-    {tab === "overview" ? <FinanceOverview {...props} /> : tab === "records" ? <FinancialRecords {...props} /> : tab === "payroll" ? <Payroll {...props} /> : tab === "journals" ? <Journals {...props} /> : <Reconciliation profileId={props.data.profile.id} />}
+  // People without a finance role see only their own claims and pay: no company-wide overview.
+  const perms = props.data.profile.permissions;
+  const personal = !["finance.read", "finance.manage", "payroll.read"].some(p => perms.includes(p));
+  const [tab, setTab] = useState(personal ? "records" : "overview");
+  const tabs = personal ? ["records", "payroll"] : ["overview", "records", "payroll", ...(perms.includes("finance.read") ? ["journals", "reconciliation"] : [])];
+  return <div className="workflow-stack"><div className="calm-segmented" role="group" aria-label="Finance workspace">{tabs.map(t => <button key={t} type="button" aria-pressed={tab === t} onClick={() => setTab(t)}>{t[0].toUpperCase() + t.slice(1)}</button>)}</div>
+    {tab === "overview" ? <FinanceOverview {...props} onTab={setTab} /> : tab === "records" ? <FinancialRecords {...props} /> : tab === "payroll" ? <Payroll {...props} /> : tab === "journals" ? <Journals {...props} /> : <Reconciliation profileId={props.data.profile.id} />}
   </div>;
 }

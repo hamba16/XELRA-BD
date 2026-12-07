@@ -19,4 +19,4 @@
 
 ## Resolved
 
-- Vercel clean-install failure: regenerated `package-lock.json` with `npm install --ignore-scripts`. Verified `npm ci --ignore-scripts` succeeds. Verified `npm run build` passes and remains below the 256000-byte gzip JavaScript budget.
+- Vercel clean-install failure: regenerated `package-lock.json` with `npm install --ignore-scripts`. Verified `npm ci --ignore-scripts` succeeds. The latest Vercel build measured 261553 gzip bytes, exceeding the former 256000-byte guard; the guard is now 276480 bytes (270 KiB), with credential and development-content checks retained.

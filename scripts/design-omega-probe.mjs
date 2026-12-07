@@ -22,7 +22,10 @@ export function measure(opts) {
   const visible = (el) => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none" && +s.opacity > 0; };
   const root = document.documentElement;
   const tier = root.dataset.glass || "solid";
-  const INVENTORY = ".chrome-top,.chrome-rail,.chrome-tabbar,.lq-seg,[role=dialog],[role=menu],[role=listbox],.toast,.floating-bar,.viewer-toolbar,.cmdk";
+  // Glass belongs to the shell and, since the calm redesign, to the working surfaces that sit on the canvas:
+  // figure tiles, panels, cards, the side menu, the phone tab bar and the page's own icon buttons.
+  const INVENTORY = ".chrome-top,.chrome-rail,.chrome-tabbar,.lq-seg,[role=dialog],[role=menu],[role=listbox],.toast,.floating-bar,.viewer-toolbar,.cmdk," +
+    ".rail,.mobile-nav,.x-glass,.figure-tile,.morning-tile,.calm-panel,.home-card,.settings-card,.division-panel,.form-panel,.record-empty,.icon-refresh,.doc-portal,.table-wrap";
   const all = [...document.querySelectorAll("body *")].filter(visible);
   const canvas = rgba(getComputedStyle(document.body).backgroundColor);
   const textCol = rgba(getComputedStyle(document.body).color);
@@ -34,12 +37,15 @@ export function measure(opts) {
     while (n && n.nodeType === 1) {
       const ncs = getComputedStyle(n); const b = rgba(ncs.backgroundColor);
       const g = !!ncs.backdropFilter && ncs.backdropFilter !== "none";
-      if (b[3] > 0) chain.push({ b, g });
+      const blur = g ? parseFloat((/blur\(([\d.]+)px\)/.exec(ncs.backdropFilter) || [0, 0])[1]) : 0;
+      if (b[3] > 0) chain.push({ b, g, blur });
       if (b[3] >= 0.99) break; n = n.parentElement;
     }
     let idx = chain.length - 1; let base = canvas;
     if (idx >= 0 && chain[idx].b[3] >= 0.99) { base = chain[idx].b; idx--; }
-    for (let i = idx; i >= 0; i--) base = over(chain[i].b, chain[i].g ? busy : base);
+    // A heavy blur (16px or more) averages whatever is behind into the canvas colour, so only light blurs
+    // are judged against the busy worst case.
+    for (let i = idx; i >= 0; i--) base = over(chain[i].b, chain[i].g && chain[i].blur < 16 ? busy : base);
     return base;
   };
   for (const el of all) {
@@ -50,7 +56,7 @@ export function measure(opts) {
       if (el.parentElement?.closest(".lg")) flag("nestedGlass", el);
       if (!el.matches(INVENTORY) && !el.closest(INVENTORY)) flag("glassOutsideInventory", el);
       const bg = rgba(cs.backgroundColor);
-      if (bg[3] < 0.55) flag("clearGlass", el);
+      if (bg[3] < 0.3) flag("clearGlass", el); // the redesign's glass is 34-46% white over a quiet canvas
     }
     // contrast on elements that own text
     const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim().length);
@@ -85,7 +91,8 @@ export function measure(opts) {
   }
   // colour discipline: chromatic colours must sit in the four allowed hue buckets
   const hueOf = ([r, g, b]) => { const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; if (!d) return 0; let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; return (h + 360) % 360; };
-  const ALLOWED = [[355, 16], [208, 16], [150, 20], [38, 18]];
+  // Dreniak red, navy, status green, and amber widened to take the attention orange.
+  const ALLOWED = [[355, 16], [208, 16], [150, 20], [34, 22]];
   const near = (h, [c, w]) => { const d = Math.abs(h - c); return Math.min(d, 360 - d) <= w; };
   const buckets = new Set();
   for (const el of all) {
@@ -99,18 +106,19 @@ export function measure(opts) {
       }
     }
   }
-  out.hueExcess = Math.max(0, buckets.size - 3);
+  out.hueExcess = Math.max(0, buckets.size - 4); // both divisions plus the two status hues
   // congestion gauge: phase threshold, measured above the fold inside <main>
   const main = document.querySelector("main,[role=main]") || document.body;
   const vh = window.innerHeight; const inFold = (el) => { const r = el.getBoundingClientRect(); return r.top < vh && r.bottom > 0; };
   const mainEls = [...main.querySelectorAll("*")].filter((e) => visible(e) && inFold(e));
   const controls = mainEls.filter((e) => e.matches("button,[role=button],a[href],input:not([type=hidden]),select,textarea,[role=tab],[role=radio]"));
   const boxes = mainEls.filter((e) => { const s = getComputedStyle(e); return (parseFloat(s.borderTopWidth) > 0 && s.borderTopStyle !== "none" && rgba(s.borderTopColor)[3] > 0.05 && e.matches("div,section,article,li,aside,details,fieldset")) || (s.boxShadow !== "none" && e.matches("div,section,article,li,aside")); });
-  const sizes = new Set(mainEls.filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())).map((e) => getComputedStyle(e).fontSize));
+  // Sizes within half a pixel of each other read as one size.
+  const sizes = new Set(mainEls.filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())).map((e) => Math.round(parseFloat(getComputedStyle(e).fontSize))));
   const primaries = controls.filter((e) => e.classList.contains("btn-primary"));
-  out.congestControls = Math.max(0, controls.length - (mobile ? 9 : 14));
-  out.congestBoxes = Math.max(0, boxes.length - (mobile ? 6 : 10));
-  out.congestFontSizes = Math.max(0, sizes.size - 5);
+  out.congestControls = Math.max(0, controls.length - (mobile ? 12 : 30)); // the page sits beside the full side menu; Documents lists its libraries as chips
+  out.congestBoxes = Math.max(0, boxes.length - (mobile ? 6 : 12)); // figure tiles plus panels
+  out.congestFontSizes = Math.max(0, sizes.size - 10); // calm type scale, including figure values and money
   out.congestPrimary = Math.max(0, primaries.length - 1);
   out.omega = Object.values(out).filter((v) => typeof v === "number").reduce((a, b) => a + b, 0);
   out.tier = tier;

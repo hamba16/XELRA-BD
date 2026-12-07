@@ -6,28 +6,32 @@ test("XELRA brand, ink actions and decision-first dashboard survive themes and l
   await page.goto("/");
   await expect(page.locator('.wordmark')).toContainText('XELRA');
   await expect(page.locator('.brand-panel > svg')).toBeVisible();
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('working day');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('XELRA');
   await page.screenshot({ path: '.validation/brand/signin-desktop.png' });
   const signInScan = await new AxeBuilder({ page }).analyze();
   expect(signInScan.violations.filter(v => ['serious', 'critical'].includes(v.impact || ''))).toEqual([]);
   await page.getByRole('button', { name: 'Log in', exact: true }).click();
   await expect(page.getByRole('region', { name: /Good .* overview/ })).toBeVisible();
   await expect(page.locator('main')).toBeFocused();
-  const hero = await page.locator('.x-hero-stats').boundingBox();
-  const decisions = await page.getByRole('region', { name: 'Decisions' }).boundingBox();
-  const actions = await page.getByRole('complementary', { name: 'Shortcuts and updates' }).boundingBox();
-  const context = await page.getByRole('region', { name: 'Projects by division' }).boundingBox();
+  // The plan's morning board first, then the decision with what needs attention beside it, then divisions, then activity.
+  const hero = await page.locator('.x-hero').boundingBox();
+  const board = await page.getByRole('region', { name: 'Morning board' }).boundingBox();
+  expect(board!.y).toBeGreaterThan(hero!.y);
+  const decisions = await page.locator('.home-focus').boundingBox();
+  const pulse = await page.getByRole('region', { name: 'Needs attention' }).boundingBox();
+  const context = await page.getByRole('region', { name: 'Divisions at a glance' }).boundingBox();
+  const activity = await page.getByRole('region', { name: /^Activity/ }).boundingBox();
   expect(decisions!.y).toBeGreaterThan(hero!.y);
-  expect(Math.abs(decisions!.y - actions!.y)).toBeLessThan(2);
+  expect(Math.abs(decisions!.y - pulse!.y)).toBeLessThan(2);
   expect(context!.y).toBeGreaterThan(decisions!.y);
-  await expect(page.getByRole('progressbar', { name: /P014 completion/ })).toHaveAttribute('max', '100');
+  expect(activity!.y).toBeGreaterThan(context!.y);
   await page.screenshot({ path: '.validation/brand/dashboard-desktop.png', fullPage: true });
-  for (const theme of ['light', 'dark']) {
-    if (theme === 'dark') await page.locator('.rail nav').getByRole('button', { name: 'Dark mode' }).click();
-    for (const lens of ['Engineering', 'Asset Management', 'My view']) {
+  for (const theme of ['dark', 'light']) {
+    if (theme === 'light') await page.getByRole('button', { name: 'Use light theme' }).click();
+    for (const lens of ['Engineering', 'Asset Management', 'Home']) {
       const navigation = page.locator('.rail nav');
       await navigation.getByRole('button', { name: new RegExp(`^${lens}`) }).click();
-      await navigation.getByRole('button', { name: /^Inbox/ }).click();
+      await navigation.getByRole('button', { name: /^Requests/ }).click();
       await page.getByRole('button', { name: /Request leave/ }).click();
       const primary = page.getByRole('button', { name: 'Submit', exact: true });
       const colours = await primary.evaluate(button => {
@@ -37,7 +41,8 @@ test("XELRA brand, ink actions and decision-first dashboard survive themes and l
         const action = getComputedStyle(probe).color; probe.remove();
         return { actual: css.backgroundColor, image: css.backgroundImage, action };
       });
-      expect(colours.actual === colours.action || colours.image !== "none").toBe(true);
+      // Main actions are one flat ink fill (paper in dark mode; see workspace.spec), or the theme's action colour.
+      expect(colours.actual === colours.action || ["rgb(11, 12, 13)", "rgb(241, 238, 232)"].includes(colours.actual) || colours.image !== "none").toBe(true);
       await page.getByRole('button', { name: 'Close draft' }).click();
     }
   }
@@ -48,7 +53,7 @@ test("XELRA brand, ink actions and decision-first dashboard survive themes and l
   await expect(commandInput).toBeFocused();
   await commandInput.fill('Documents');
   await page.getByRole('dialog').getByRole('button', { name: 'Documents Go to' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Document centre');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Documents');
   await expect(page.locator('main')).toBeFocused();
 });
 

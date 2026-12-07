@@ -1,4 +1,68 @@
 /* Shell presentation rules consume shared semantic tokens from packages/lab/src/ui/tokens.css. */
+/* XELRA glass layer, loaded last.
+   One source of truth for colour, glass and shell layout. Earlier layers (style.css, workspace-theme,
+   matte, glass) still provide component structure; this file decides how things look.
+
+   Ideas:
+   1. Glass needs something behind it. The canvas is a soft brand "aurora": Dreniak red and indigo
+      light blooms over warm paper. Engineering leans red with ruled lines (the straight half of the
+      mark); Asset Management leans indigo with arcs (the curved half). Both divisions together show both.
+   2. Every working surface is frosted glass: translucent fill, background blur, a bright top edge
+      and a soft, deep shadow, with iOS-style radii.
+   3. Colour carries meaning again: division colour for identity and primary actions, green/amber/red
+      for status (always with text, never colour alone).
+   4. The shell floats: sidebar and top bar are inset glass panels, so the page breathes. */
+
+/* Tokens live in root-tokens.css, imported just before this sheet. */
+
+[data-section="engineering"] {
+  --x-accent: var(--x-red);
+  --x-accent-2: var(--x-red-2);
+  --x-accent-text: var(--x-red);
+  --x-accent-soft: rgb(153 25 35 / 9%);
+}
+[data-section="asset"] {
+  --x-accent: var(--x-indigo);
+  --x-accent-2: var(--x-indigo-2);
+  --x-accent-text: var(--x-indigo);
+  --x-accent-soft: rgb(13 50 81 / 9%);
+}
+
+[data-theme="dark"] {
+  --x-canvas: #0c0e12;
+  --x-text: #f1eee8;
+  --x-text-2: #c2c6cc;
+  --x-text-3: #9aa0a8;
+  --x-glass: rgb(30 33 39 / 56%);
+  --x-glass-strong: rgb(36 40 47 / 76%);
+  --x-glass-sunk: rgb(255 255 255 / 5%);
+  --x-glass-edge: rgb(255 255 255 / 14%);
+  --x-glass-line: rgb(255 255 255 / 10%);
+  --x-shadow: 0 1px 1px rgb(0 0 0 / 30%), 0 12px 32px -8px rgb(0 0 0 / 55%);
+  --x-shadow-lift: 0 2px 4px rgb(0 0 0 / 35%), 0 20px 44px -10px rgb(0 0 0 / 60%);
+  --x-ok: #5fd39a; --x-ok-bg: rgb(95 211 154 / 14%);
+  --x-warn: #f2b65a; --x-warn-bg: rgb(242 182 90 / 14%);
+  --x-danger: #ff7b85; --x-danger-bg: rgb(255 123 133 / 14%);
+  --x-info: #8cc0ef; --x-info-bg: rgb(140 192 239 / 14%);
+  --x-accent: #f1eee8;
+  --x-accent-2: #d8d3ca;
+  --x-accent-on: #0c0e12;
+  --x-accent-text: #f1eee8;
+  --x-accent-soft: rgb(255 255 255 / 8%);
+}
+[data-theme="dark"] [data-section="engineering"],
+[data-theme="dark"][data-section="engineering"] { --x-accent: #a82a35; --x-accent-2: #c03a45; --x-accent-on: #fff; --x-accent-text: #ff8f97; --x-accent-soft: rgb(210 64 75 / 18%); }
+[data-theme="dark"] [data-section="asset"],
+[data-theme="dark"][data-section="asset"] { --x-accent: #24598c; --x-accent-2: #2f6aa3; --x-accent-on: #fff; --x-accent-text: #9cc7ef; --x-accent-soft: rgb(61 123 181 / 20%); }
+
+/* Solid tier: reduced transparency, high contrast, forced colours or no blur support. */
+[data-glass="solid"] {
+  --x-glass: #fbf9f5;
+  --x-glass-strong: #ffffff;
+  --x-glass-sunk: #f4f1ea;
+  --x-glass-blur: 0px;
+}
+[data-theme="dark"][data-glass="solid"] { --x-glass: #1b1e23; --x-glass-strong: #22262c; --x-glass-sunk: #15181c; }
 
 /* ---------- Canvas: the light behind the glass ---------- */
 html, body { background: var(--x-canvas); }
@@ -546,7 +610,6 @@ html, body { background: var(--x-canvas); }
 .app-canvas .status.good { background: var(--x-ok-bg); color: var(--x-ok); }
 .app-canvas .status.fair, .app-canvas .status.due { background: var(--x-warn-bg); color: var(--x-warn); }
 .app-canvas .status.poor { background: rgb(217 102 59 / 15%); color: #a3441d; }
-[data-theme="dark"] .app-canvas .status.poor { color: #ffb49a; }
 .app-canvas .status.critical, .app-canvas .status.overdue { background: var(--x-danger-bg); color: var(--x-danger); }
 
 .app-canvas .amg-grid, .app-canvas .eng-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--x-gap); align-items: start; }
