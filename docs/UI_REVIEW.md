@@ -18,7 +18,7 @@ Visual direction: the desktop rail uses a restrained blueprint grid and drafting
 
 Browser flows cover approval, request submission, draft restoration, division filtering, command navigation, offline save and reconnect sync. Empty states do not invent production figures. Errors preserve drafts. The synthetic walkthrough is excluded from production.
 
-Finance now has a scope-labelled overview with real, permission-filtered record/payroll figures, workflow bars, and six-month charts. Chart style and theme are profile-scoped browser preferences. Settings is available to every profile. Live profile photos use a private, owner-only Storage bucket; synthetic preview uploads remain disabled.
+Finance now has a scope-labelled overview with real, permission-filtered record/payroll figures, workflow bars, and six-month charts. Chart style and theme are profile-scoped browser preferences. Settings is available to every profile. Live profile photos use a private, owner-only Storage bucket; uploads remain disabled in local synthetic sample mode.
 
 Not verified: physical Safari storage eviction, real Entra/OTP/MFA sessions, screen-reader speech, OS forced colours, browser zoom at 200% or 400%, live private-bucket upload/read/delete, measured mobile network Core Web Vitals or every role/data volume. Photo upload requires the forward migration and configured Supabase Storage. Secondary metadata sizing and imported inline styles remain refinements.
 

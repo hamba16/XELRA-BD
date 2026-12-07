@@ -89,8 +89,6 @@ html, body { background: var(--x-canvas); }
 .app-canvas .approval-list > *,
 .app-canvas dialog {
   background: var(--x-glass);
-  -webkit-backdrop-filter: blur(var(--x-glass-blur)) saturate(var(--x-glass-sat));
-  backdrop-filter: blur(var(--x-glass-blur)) saturate(var(--x-glass-sat));
   border: 1px solid var(--x-glass-line);
   border-radius: var(--x-r-card);
   box-shadow: inset 0 1px 0 var(--x-glass-edge), var(--x-shadow);
@@ -251,8 +249,8 @@ html, body { background: var(--x-canvas); }
 .app-canvas .page-heading h1 { font-size: clamp(1.75rem, 2.4vw, 2.35rem); letter-spacing: -.03em; line-height: 1.1; color: var(--x-text); margin: 6px 0 6px; font-weight: 650; }
 .app-canvas .page-heading .muted { color: var(--x-text-2); margin: 0; }
 .app-canvas .eyebrow { color: var(--x-accent-text); font: 650 .72rem/1 var(--font-ui, system-ui); letter-spacing: .14em; text-transform: uppercase; }
-.app-canvas .preview-strip { color: var(--x-text-3); border: 0; padding: 0 6px; margin-top: 10px; font-size: .8rem; }
-.app-canvas .preview-strip + * { margin-top: 12px; }
+.app-canvas .sample-strip { color: var(--x-text-3); border: 0; padding: 0 6px; margin-top: 10px; font-size: .8rem; }
+.app-canvas .sample-strip + * { margin-top: 12px; }
 
 /* ---------- Text, headings ---------- */
 .app-canvas h2, .app-canvas h3 { color: var(--x-text); letter-spacing: -.015em; }
@@ -706,19 +704,19 @@ button.primary:focus-visible, .btn-primary:focus-visible { color: var(--x-accent
 .app-canvas .x-hero.no-stats { grid-template-columns: 1fr; }
 .app-canvas .x-hero::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 .app-canvas .x-hero::after { content: ""; position: absolute; z-index: -1; pointer-events: none; width: 340px; height: 340px; right: -90px; top: -150px; border-radius: 50%; background: radial-gradient(circle, rgb(255 255 255 / 22%), transparent 65%); }
-.app-canvas .x-hero.is-company { background: linear-gradient(125deg, #14171d 0%, #0d3251 42%, #5b1f3c 72%, #991923 100%); }
+.app-canvas .x-hero.is-company { background-color: #14171d; background-image: linear-gradient(125deg, #14171d 0%, #0d3251 42%, #5b1f3c 72%, #991923 100%); }
 .app-canvas .x-hero.is-company::before {
   background:
     repeating-radial-gradient(circle at 106% -12%, transparent 0 38px, rgb(255 255 255 / 8%) 38px 39px),
     repeating-linear-gradient(90deg, rgb(255 255 255 / 5%) 0 1px, transparent 1px 36px);
   -webkit-mask-image: linear-gradient(110deg, transparent 25%, #000 80%); mask-image: linear-gradient(110deg, transparent 25%, #000 80%);
 }
-.app-canvas .x-hero.is-engineering { background: linear-gradient(135deg, #6e0f17 0%, #991923 50%, #c94a3c 100%); border-radius: 10px 10px 26px 10px; }
+.app-canvas .x-hero.is-engineering { background-color: #6e0f17; background-image: linear-gradient(135deg, #6e0f17 0%, #991923 50%, #a63d32 100%); border-radius: 10px 10px 26px 10px; }
 .app-canvas .x-hero.is-engineering::before {
   background: repeating-linear-gradient(90deg, rgb(255 255 255 / 8%) 0 1px, transparent 1px 36px), repeating-linear-gradient(0deg, rgb(255 255 255 / 6%) 0 1px, transparent 1px 36px);
   -webkit-mask-image: linear-gradient(120deg, transparent 30%, #000); mask-image: linear-gradient(120deg, transparent 30%, #000);
 }
-.app-canvas .x-hero.is-asset { background: linear-gradient(135deg, #0d3251 0%, #1d5a8c 55%, #2f8aa6 100%); }
+.app-canvas .x-hero.is-asset { background-color: #0d3251; background-image: linear-gradient(135deg, #0d3251 0%, #1d5a8c 55%, #216b87 100%); }
 .app-canvas .x-hero.is-asset::before { background: repeating-radial-gradient(circle at 105% -10%, transparent 0 38px, rgb(255 255 255 / 9%) 38px 39px); }
 .app-canvas .x-hero .eyebrow { color: rgb(255 255 255 / 80%); }
 .app-canvas .x-hero h1 { color: #fff; font-size: clamp(1.6rem, 2.4vw, 2.25rem); line-height: 1.12; letter-spacing: -.03em; margin: 8px 0 6px; font-weight: 650; }
@@ -726,8 +724,7 @@ button.primary:focus-visible, .btn-primary:focus-visible { color: var(--x-accent
 .app-canvas .x-hero-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; }
 .app-canvas .x-hero-stats:has(> div:nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .app-canvas .x-hero-stats div {
-  padding: 12px 14px; border-radius: 16px; background: rgb(255 255 255 / 14%);
-  -webkit-backdrop-filter: blur(14px) saturate(160%); backdrop-filter: blur(14px) saturate(160%);
+  padding: 12px 14px; border-radius: 16px; background: rgb(9 22 34 / 92%);
   border: 1px solid rgb(255 255 255 / 22%); box-shadow: inset 0 1px 0 rgb(255 255 255 / 30%);
   min-width: 0;
 }
@@ -736,13 +733,12 @@ button.primary:focus-visible, .btn-primary:focus-visible { color: var(--x-accent
 .app-canvas .x-hero-stats dd { margin: 2px 0 0; font-size: 1.4rem; font-weight: 650; letter-spacing: -.02em; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .app-canvas .x-hero-stats small { display: block; font-size: .72rem; color: rgb(255 255 255 / 76%); margin-top: 1px; }
 .app-canvas .x-hero .icon-refresh {
-  position: absolute; top: 16px; right: 16px; width: 38px; height: 38px; min-height: 0; padding: 0;
+  position: absolute; top: 16px; right: 16px; width: 44px; height: 44px; min-height: 44px; padding: 0;
   display: grid; place-items: center; border-radius: 999px;
-  background: rgb(255 255 255 / 16%); border: 1px solid rgb(255 255 255 / 28%); color: #fff;
+  background: rgb(9 22 34 / 92%); border: 1px solid rgb(255 255 255 / 28%); color: #fff;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 30%);
-  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
 }
-.app-canvas .x-hero .icon-refresh:hover:not(:disabled) { background: rgb(255 255 255 / 26%); transform: rotate(-30deg); box-shadow: inset 0 1px 0 rgb(255 255 255 / 30%); }
+.app-canvas .x-hero .icon-refresh:hover:not(:disabled) { background: rgb(25 49 67 / 96%); transform: rotate(-30deg); box-shadow: inset 0 1px 0 rgb(255 255 255 / 30%); }
 .app-canvas .x-hero .icon-refresh:focus-visible { outline: 3px solid rgb(255 255 255 / 80%); outline-offset: 2px; }
 .app-canvas .icon-refresh.is-busy svg { animation: x-spin 900ms linear infinite; }
 @keyframes x-spin { to { transform: rotate(360deg); } }
@@ -783,7 +779,7 @@ button.primary:focus-visible, .btn-primary:focus-visible { color: var(--x-accent
 .app-canvas .x-hero:has(.icon-refresh) .x-hero-stats { margin-top: 30px; }
 .app-canvas .x-hero .icon-refresh { top: 14px; right: 14px; width: 36px; height: 36px; }
 @media (max-width: 1100px) { .app-canvas .x-hero:has(.icon-refresh) .x-hero-stats { margin-top: 0; } }
-.app-canvas .preview-strip { margin-top: 28px; text-align: center; }
+.app-canvas .sample-strip { margin-top: 28px; text-align: center; }
 .app-canvas .x-hero-stats dd { white-space: normal; }
 .app-canvas .x-hero-value { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .app-canvas .x-hero-stats dd small { font-size: .72rem; font-weight: 450; letter-spacing: 0; }

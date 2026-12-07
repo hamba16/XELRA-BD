@@ -98,14 +98,8 @@ function ProjectDivisionSummary({ projects }: { projects: Snapshot["projects"] }
 }
 function App() {
   const identity = useAuth0();
-  const previewDeployment = __XELRA_VERCEL_ENV__ === "preview";
-  const localDevLoginEnabled =
-    import.meta.env.DEV &&
-    !previewDeployment &&
-    import.meta.env.VITE_DEV_LOGIN === "true";
   const devLoginEnabled =
-    localDevLoginEnabled ||
-    (previewDeployment && import.meta.env.VITE_DEV_LOGIN === "true");
+    import.meta.env.DEV && import.meta.env.VITE_DEV_LOGIN === "true";
   const [backend, setBackend] = useState<Backend | null>(null),
     [data, setData] = useState<Snapshot | null>(null),
     [error, setError] = useState(""),
@@ -130,9 +124,6 @@ function App() {
   const [authBusy, setAuthBusy] = useState(false);
   const [devProfiles, setDevProfiles] = useState<Profile[]>([]),
     [selectedDevProfile, setSelectedDevProfile] = useState("");
-  const [devSelectorOpen, setDevSelectorOpen] =
-    useState(localDevLoginEnabled);
-  const devTrigger = useRef({ count: 0, startedAt: 0 });
   const dialog = useRef<HTMLDialogElement>(null);
   const topbarRef = useRef<HTMLElement>(null);
   useRefraction(topbarRef);
@@ -156,7 +147,7 @@ function App() {
       })
       .catch(() => {});
   }, []);
-  const preview = backend !== null && backend !== live;
+  const sampleMode = backend !== null && backend !== live;
   async function refresh(b = backend) {
     if (!b) return;
     setLoading(true);
@@ -175,7 +166,7 @@ function App() {
     if (!identity.isAuthenticated) setData(null);
   }, [identity.isAuthenticated]);
   useEffect(() => {
-    if (!devLoginEnabled || !devSelectorOpen) return;
+    if (!devLoginEnabled) return;
     let active = true;
     void import("./dev/profiles")
       .then(({ loadDevProfiles }) => {
@@ -191,7 +182,7 @@ function App() {
     return () => {
       active = false;
     };
-  }, [devLoginEnabled, devSelectorOpen]);
+  }, [devLoginEnabled]);
   useEffect(() => {
     if (backend) {
       if (location.pathname.startsWith("/auth/")) {
@@ -316,7 +307,7 @@ function App() {
     return () => window.removeEventListener("online", online);
   }, [store, outbox]);
   useEffect(() => {
-    if (!backend || preview) return;
+    if (!backend || sampleMode) return;
     let timer: ReturnType<typeof setTimeout>;
     const reset = () => {
       clearTimeout(timer);
@@ -453,17 +444,13 @@ function App() {
     setAuthBusy(true);
     setError("");
     try {
-      const { createPreview } = await import("./dev/preview");
-      setBackend(createPreview(profile));
+      const { createSampleBackend } = await import("./dev/samples");
+      setBackend(createSampleBackend(profile));
     } catch (e) {
       setError((e as Error).message);
     } finally {
       setAuthBusy(false);
     }
-  }
-  async function startPreview() {
-    const { preview: b } = await import("./dev/preview");
-    setBackend(b);
   }
   async function signOut() {
     if (backend) {
@@ -505,7 +492,7 @@ function App() {
           <p className="muted">
             Your work, decisions and documents in one place.
           </p>
-          {devSelectorOpen && devLoginEnabled ? (
+          {devLoginEnabled ? (
             <>
               <p className="notice">
                 Development-only profile switcher. It uses synthetic local data
@@ -538,15 +525,6 @@ function App() {
               >
                 {authBusy ? "Opening profile…" : "Log in"}
               </button>
-              {previewDeployment && (
-                <button
-                  type="button"
-                  className="preview-button"
-                  onClick={() => setDevSelectorOpen(false)}
-                >
-                  Return to sign in
-                </button>
-              )}
             </>
           ) : configured && (authConfigured || syntheticAuth) ? (
             <>
@@ -570,39 +548,9 @@ function App() {
               {error || "Sign-in could not be completed. Please try again."}
             </p>
           )}
-          {localDevLoginEnabled && !configured && (
-            <button
-              className="preview-button"
-              onClick={() => void startDevLogin()}
-            >
-              Open sample walkthrough
-            </button>
-          )}
           <footer>
             XELRA · Dreniak Limited
             <br />
-            <button
-              type="button"
-              className="preview-profile-trigger"
-              onClick={() => {
-                if (!previewDeployment || !devLoginEnabled) return;
-                const now = performance.now();
-                const sequence = devTrigger.current;
-                // Count button activations across mouse, touch and keyboard.
-                // Native click.detail only recognises rapid mouse multi-clicks.
-                if (!sequence.count || now - sequence.startedAt > 2000) {
-                  sequence.count = 0;
-                  sequence.startedAt = now;
-                }
-                sequence.count += 1;
-                if (sequence.count === 3) {
-                  sequence.count = 0;
-                  setDevSelectorOpen(true);
-                }
-              }}
-            >
-              Authorised access only.
-            </button>
           </footer>
         </section>
       </div>
@@ -626,7 +574,7 @@ function App() {
   );
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
-  const greetingName = preview ? data.profile.name.replace(/^Sample /, "") : data.profile.name.split(" ")[0];
+  const greetingName = sampleMode ? data.profile.name.replace(/^Sample /, "") : data.profile.name.split(" ")[0];
   const title =
     (
       {
@@ -866,7 +814,7 @@ function App() {
       <a className="skip" href="#main">
         Skip to content
       </a>
-      <aside className="rail lg">
+      <aside className="rail lg chrome-rail">
         <SidebarDrafting />
         <div className="rail-brand-row">
           <button className="brand-link" onClick={() => nav("inbox")}>
@@ -1026,7 +974,7 @@ function App() {
           {page !== "__style" && !["assets", "engineering", "documents"].includes(page) && (knownPages.includes(page) ? (
             <PageHero
               tone={heroTone}
-              eyebrow={`${page === "inbox" ? `${new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })} · ` : ""}${lens === "combined" ? "Dreniak workspace" : lens === "eng" ? "Engineering" : "Asset Management"}${preview ? " · Synthetic samples" : ""}`}
+              eyebrow={`${page === "inbox" ? `${new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })} · ` : ""}${lens === "combined" ? "Dreniak workspace" : lens === "eng" ? "Engineering" : "Asset Management"}${sampleMode ? " · Synthetic samples" : ""}`}
               title={title}
               subtitle={heroCopy[page]}
               stats={heroStats[page] || []}
@@ -1277,7 +1225,7 @@ function App() {
           {page === "documents" && <Suspense fallback={<p>Loading documents?</p>}><DocumentWorkspace
             key={`${data.profile.id}-${lens}`} backend={backend} profile={data.profile}
             division={lens === "combined" ? null : lens === "eng" ? "ENG" : "AMG"}
-            preview={preview} onChanged={() => void refresh()} tone={heroTone} /></Suspense>}
+            sampleMode={sampleMode} onChanged={() => void refresh()} tone={heroTone} /></Suspense>}
           {page === "people" && <Suspense fallback={<p>Loading workspace?</p>}><BusinessWorkspace mode="people" backend={backend} data={data} onChanged={() => void refresh()} /></Suspense>}
           {page === "capture" && (
             <section className={`sync-strip x-glass${syncError ? " is-error" : queueCount ? " is-waiting" : ""}`} aria-label="Sync status">
@@ -1327,7 +1275,7 @@ function App() {
               )}
             </section>
           )}
-          {page === "capture" && <Suspense fallback={<p>Loading synced reports?</p>}><FieldReportHistory key={`${data.profile.id}:${queueCount}`} backend={backend} profile={data.profile} preview={preview} /></Suspense>}
+          {page === "capture" && <Suspense fallback={<p>Loading synced reports?</p>}><FieldReportHistory key={`${data.profile.id}:${queueCount}`} backend={backend} profile={data.profile} sampleMode={sampleMode} /></Suspense>}
           {page === "finance" && <Suspense fallback={<p>Loading finance workspace…</p>}><FinanceWorkspace backend={backend} data={data} chartStyle={financeChartStyle} /></Suspense>}
           {page === "settings" && <Suspense fallback={<p>Loading settings…</p>}>
             <SettingsWorkspace
@@ -1335,7 +1283,7 @@ function App() {
               preferences={{ theme, financeChartStyle }}
               avatarUrl={avatarUrl}
               avatarStatus={avatarStatus}
-              canUploadAvatar={backend === live && configured && !preview}
+              canUploadAvatar={backend === live && configured && !sampleMode}
               onPreferencesChange={savePreferences}
               onAvatarChange={setAvatarUrl}
               onAvatarStatus={setAvatarStatus}
@@ -1366,8 +1314,8 @@ function App() {
               text="Use the navigation to return to your workspace."
             />
           )}
-          {preview && (
-            <p className="preview-strip">
+          {sampleMode && (
+            <p className="sample-strip">
               Sample walkthrough · synthetic records · changes last for this
               session
             </p>
@@ -1376,7 +1324,7 @@ function App() {
             XELRA · Dreniak Limited <span>Pre-production workspace</span>
           </footer>
         </main>
-        <nav className="mobile-nav lg">
+        <nav className="mobile-nav lg chrome-tabbar">
           {page === "settings" ? <>
             <button onClick={() => nav("inbox")}><WorkspaceIcon name="inbox" /><span>Home</span></button>
             <button onClick={() => nav(data.profile.principal === "staff" ? "finance" : "projects")}><WorkspaceIcon name={data.profile.principal === "staff" ? "finance" : "projects"} /><span>{data.profile.principal === "staff" ? "Finance" : "Projects"}</span></button>

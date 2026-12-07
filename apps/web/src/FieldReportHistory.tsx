@@ -7,7 +7,7 @@ interface Report {
   id: string; project: string; captured_at: string; note: string;
   photos: { id: string; name: string; size: number; sha256: string }[];
 }
-export default function FieldReportHistory({ backend, profile, preview }: { backend: Backend; profile: Profile; preview: boolean }) {
+export default function FieldReportHistory({ backend, profile, sampleMode }: { backend: Backend; profile: Profile; sampleMode: boolean }) {
   const [offset, setOffset] = useState(0), [error, setError] = useState('');
   const list = useRpc<{ items: Report[]; has_more: boolean }>(backend, 'field_report_page', { p_offset: offset });
   return <section className="workflow-stack" aria-label="Synced field reports">
@@ -20,7 +20,7 @@ export default function FieldReportHistory({ backend, profile, preview }: { back
       <p>{report.note}</p><div className="actions">{report.photos.map(photo => <button key={photo.id} onClick={async () => {
         setError('');
         try {
-          if (preview) {
+          if (sampleMode) {
             const saved = await new LocalFileStore(profile.id).get(photo.id);
             if (!saved) throw Error('This sample photo is not saved in this browser profile.');
             downloadLocal(saved);

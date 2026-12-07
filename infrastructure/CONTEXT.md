@@ -7,7 +7,7 @@ Earlier blueprint/infrastructure documents are archived under `docs/source/`. `x
 | Subject | Decision |
 | --- | --- |
 | Architecture | Vite/React static SPA, browser user token, thin API schema, private base schemas |
-| Hosting | Cloudflare primary; same-build Netlify fallback optional and budget-limited |
+| Hosting | Vercel is the sole static frontend deployment from `main`; Cloudflare is limited to the authenticated Worker and private R2 buckets. Hosted Preview deployments are retired and custom-domain/DNS work is paused. |
 | Existing safeguards | Keep 15-minute JWTs, invitations, default-deny grants, forward-only migrations, exact manifests and host acceptance |
 | Branding | Supplied mark/enhanced PNG, red/indigo identity, ink actions, D corner, dark tints; system fallback until font licensing settled |
 | Prototype | Preserve lab separately; never deploy its auth shims or blanket grants |

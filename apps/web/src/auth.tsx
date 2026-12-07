@@ -2,10 +2,9 @@ import { Auth0Provider, useAuth0 } from '@auth0/auth0-react';
 import { useLayoutEffect, type ReactNode } from 'react';
 import { bindAuthSession } from './auth-session';
 
-const preview = __XELRA_VERCEL_ENV__ === 'preview';
-export const syntheticAuth = (import.meta.env.DEV || preview) && import.meta.env.VITE_DEV_LOGIN === 'true';
-const domain = preview ? import.meta.env.VITE_PREVIEW_AUTH0_DOMAIN : import.meta.env.VITE_AUTH0_DOMAIN;
-const clientId = preview ? import.meta.env.VITE_PREVIEW_AUTH0_CLIENT_ID : import.meta.env.VITE_AUTH0_CLIENT_ID;
+export const syntheticAuth = import.meta.env.DEV && import.meta.env.VITE_DEV_LOGIN === 'true';
+const domain = import.meta.env.VITE_AUTH0_DOMAIN;
+const clientId = import.meta.env.VITE_AUTH0_CLIENT_ID;
 export const authConfigured = Boolean(domain && clientId && /^[a-z0-9][a-z0-9.-]+[a-z0-9]$/i.test(domain));
 export const authEnabled = authConfigured && !syntheticAuth;
 

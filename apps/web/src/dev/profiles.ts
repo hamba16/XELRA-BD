@@ -1,4 +1,5 @@
 import type { Division, Profile } from "../data";
+import sampleProfiles from "./sample-profiles.json";
 
 export const marker = "__XELRA_DEV_SWITCHER__";
 const validDivisions = new Set<string>(["ENG", "AMG", "COR"]);
@@ -16,15 +17,13 @@ function isObject(value: unknown): value is Record<string, unknown> {
 
 export function loadDevProfiles(): Profile[] {
   const raw = import.meta.env.VITE_DEV_PROFILES;
-  if (!raw)
-    throw Error(
-      "Set VITE_DEV_PROFILES to a JSON array in .env.development.local.",
-    );
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    throw Error("VITE_DEV_PROFILES must contain valid JSON.");
+  let parsed: unknown = sampleProfiles;
+  if (raw) {
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      throw Error("VITE_DEV_PROFILES must contain valid JSON.");
+    }
   }
   if (!Array.isArray(parsed) || parsed.length === 0)
     throw Error("VITE_DEV_PROFILES must be a non-empty JSON array.");

@@ -19,7 +19,6 @@ const profiles = [
 async function login(page: Page, profile: typeof profiles[number]) {
   await page.route('**/src/dev/profiles.ts*', route => route.fulfill({ contentType: 'application/javascript', body: `export function loadDevProfiles() { return ${JSON.stringify([profile])}; }` }));
   await page.goto('/');
-  await page.getByRole('button', { name: 'Authorised access only.' }).click({ clickCount: 3 });
   await page.getByRole('button', { name: 'Log in', exact: true }).click();
   await expect(page.locator('main')).toBeVisible();
 }

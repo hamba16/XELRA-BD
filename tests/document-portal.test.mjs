@@ -1,15 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { database, id } from './helpers/database.mjs';
 import { verifiedDocument } from './helpers/uploads.mjs';
 
 test('document portal filters and facets stay inside each caller\'s document scope', async () => {
-  const { db, as, value } = await database();
+  const { db, as, value, rows } = await database();
   try {
     const report = await as(id(2), () => value("select api.create_document('ENG','P014','RPT','Portal survey report')"));
     await as(id(2), () => value("select api.create_document('ENG','P014','DWG','Portal bridge drawing')"));
     await as(id(2), () => value("select api.create_document('ENG',null,'POL','Portal leave policy')"));
     await as(id(1), () => value("select api.create_document('AMG','P022','RPT','Portal asset condition')"));
+
+    await db.exec('alter view api.documents reset (security_invoker)');
+    assert.equal(await value("select reloptions from pg_class where oid='api.documents'::regclass"), null, 'fixture models the hosted default');
+    await db.exec(readFileSync('supabase/migrations/20261205123618_documents_view_invoker.sql', 'utf8'));
+    const viewOptions = await value("select reloptions from pg_class where oid='api.documents'::regclass");
+    assert.ok(viewOptions?.includes('security_invoker=true'), 'documents view uses the querying role');
+    const visibleTitles = who => as(id(who), () => rows('select title from api.documents order by title'));
+    assert.ok((await visibleTitles(2)).some(row => row.title === 'Portal survey report'), 'Engineering can read its own document');
+    assert.equal((await visibleTitles(3)).some(row => row.title === 'Portal survey report'), false, 'Asset Management cannot read an unreleased Engineering document');
 
     const lib = (who, sql, args) => as(id(who), () => value(sql, args));
     // Type, project and division filters

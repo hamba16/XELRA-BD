@@ -390,22 +390,6 @@ footer {
   color: var(--text-muted);
   margin-top: 3rem;
 }
-.preview-profile-trigger {
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: default;
-}
-.preview-profile-trigger:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 2px;
-}
-.preview-button {
-  margin-top: 1rem;
-}
 .notice {
   padding: 1rem 1.25rem;
   border: 1px solid var(--hairline);
@@ -577,7 +561,7 @@ main {
 .dashboard-hero > .actions {
   flex-shrink: 0;
 }
-.preview-strip {
+.sample-strip {
   color: var(--text-muted);
   border-bottom: 1px solid var(--hairline);
 }
@@ -1733,7 +1717,7 @@ main.dashboard-page { position: relative; isolation: isolate; background: transp
 .dashboard-hero { border: 1px solid var(--workspace-rule); border-radius: var(--radius-ctl); background: transparent; }
 .dashboard-hero::after { content: none; position: absolute; width: 28px; height: 28px; top: 10px; right: 10px; border-top: 1px solid var(--workspace-blue); border-right: 1px solid var(--workspace-blue); opacity: .35; pointer-events: none; }
 .dashboard-hero::before { content: none; }
-.preview-strip { padding: 7px 0 12px; margin: 0 0 20px; font-size: var(--t-12); border-bottom-color: var(--workspace-rule); }
+.sample-strip { padding: 7px 0 12px; margin: 0 0 20px; font-size: var(--t-12); border-bottom-color: var(--workspace-rule); }
 .summary { gap: 0; margin: 24px 0; border: 1px solid var(--workspace-rule); background: var(--surface); border-radius: var(--radius-ctl); }
 .summary-card { border: 0; border-right: 1px solid var(--workspace-rule); border-radius: 0; box-shadow: none; padding: 20px; gap: 12px; background: transparent; }
 .summary-card:last-child { border-right: 0; }
@@ -1984,7 +1968,6 @@ dialog { border-radius: var(--radius-ctl); box-shadow: 0 20px 70px rgb(10 30 45 
 .signin-form { background: var(--surface); }
 .signin-form .wordmark { margin-bottom: var(--s7); }
 .signin-form footer { border-top: 1px solid var(--hairline); padding-top: var(--s5); }
-.preview-profile-trigger { min-height: 44px; background: transparent; box-shadow: none; }
 .finance-metric span { font-size: var(--t-14); }
 .finance-metric small { font-size: var(--t-14); }
 .finance-scope-note { font-size: var(--t-14); }

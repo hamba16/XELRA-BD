@@ -171,7 +171,7 @@ main.dashboard-page { position: relative; isolation: isolate; background: transp
 .dashboard-hero { min-height: 190px; padding: 24px 28px; border: 1px solid var(--workspace-rule); border-radius: 3px; background: transparent; }
 .dashboard-hero::after { content: ""; position: absolute; width: 28px; height: 28px; top: 10px; right: 10px; border-top: 1px solid var(--workspace-blue); border-right: 1px solid var(--workspace-blue); opacity: .35; pointer-events: none; }
 .dashboard-hero::before { content: none; }
-.preview-strip { padding: 7px 0 12px; margin: 0 0 20px; font-size: var(--t-12); border-bottom-color: var(--workspace-rule); }
+.sample-strip { padding: 7px 0 12px; margin: 0 0 20px; font-size: var(--t-12); border-bottom-color: var(--workspace-rule); }
 .summary { gap: 0; margin: 24px 0; border: 1px solid var(--workspace-rule); background: var(--surface); border-radius: 4px; }
 .summary-card { border: 0; border-right: 1px solid var(--workspace-rule); border-radius: 0; box-shadow: none; padding: 20px; gap: 12px; background: transparent; }
 .summary-card:last-child { border-right: 0; }

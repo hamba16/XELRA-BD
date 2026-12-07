@@ -144,7 +144,7 @@ export default function WorkspaceSettings({
                 />
               </label>
               {avatarUrl && <button type="button" disabled={!canUploadAvatar || avatarBusy} onClick={() => void remove()}>Remove photo</button>}
-              {!canUploadAvatar && <small>Photo uploads are disabled in the synthetic preview. In a live workspace, images are private to your account.</small>}
+              {!canUploadAvatar && <small>Photo uploads are disabled in local sample mode. In a live workspace, images are private to your account.</small>}
               {avatarError && <p role="alert" className="notice error">{avatarError}</p>}
               {avatarStatus && <p role="status">{avatarStatus}</p>}
             </div>
