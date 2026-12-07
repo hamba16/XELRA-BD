@@ -1,8 +1,7 @@
 import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/montserrat";
-import { useAuth0 } from "@auth0/auth0-react";
-import { AuthenticationProvider, authConfigured, authEnabled, syntheticAuth } from "./auth";
+import { AuthenticationProvider, authConfigured, authEnabled, syntheticAuth, useAuthentication } from "./auth";
 import {
   SplitMark,
   type Lens,
@@ -102,7 +101,7 @@ function ProjectDivisionSummary({ projects }: { projects: Snapshot["projects"] }
   );
 }
 function App() {
-  const identity = useAuth0();
+  const identity = useAuthentication();
   const devLoginEnabled =
     import.meta.env.DEV && import.meta.env.VITE_DEV_LOGIN === "true";
   const [backend, setBackend] = useState<Backend | null>(null),
@@ -127,6 +126,8 @@ function App() {
     [syncError, setSyncError] = useState("");
   const [capturing, setCapturing] = useState(false);
   const [authBusy, setAuthBusy] = useState(false);
+  const [signInEmail, setSignInEmail] = useState("");
+  const [emailLinkSent, setEmailLinkSent] = useState(false);
   const [devProfiles, setDevProfiles] = useState<Profile[]>([]),
     [selectedDevProfile, setSelectedDevProfile] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
@@ -417,15 +418,13 @@ function App() {
       dialog.current?.close();
     }
   }, [palette]);
-  async function auth() {
+  async function sendEmailSignIn() {
     setAuthBusy(true);
     setError("");
+    setEmailLinkSent(false);
     try {
-      await identity.loginWithRedirect({
-        appState: {
-          returnTo: location.pathname + location.search + location.hash,
-        },
-      });
+      await identity.requestEmailSignIn(signInEmail.trim());
+      setEmailLinkSent(true);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -522,14 +521,33 @@ function App() {
             </>
           ) : configured && (authConfigured || syntheticAuth) ? (
             <>
-              <button
-                className="primary wide"
-                disabled={syntheticAuth || authBusy || (authEnabled && identity.isLoading)}
-                onClick={() => void auth()}
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void sendEmailSignIn();
+                }}
               >
-                {authEnabled && identity.isLoading ? "Checking sign-in…" : "Sign in with your Dreniak account"}
-              </button>
-              <p className="muted signin-note">You will be taken to Dreniak's secure sign-in page and brought back here.</p>
+                <label htmlFor="signin-email">Email address</label>
+                <input
+                  id="signin-email"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  value={signInEmail}
+                  onChange={(event) => {
+                    setSignInEmail(event.target.value);
+                    setEmailLinkSent(false);
+                  }}
+                  disabled={authBusy || syntheticAuth || identity.isLoading}
+                />
+                <button className="wide" type="submit" disabled={authBusy || syntheticAuth || identity.isLoading}>
+                  {authBusy ? "Sending…" : "Send sign-in link"}
+                </button>
+              </form>
+              <p className="muted signin-note">Accounts are invitation-only. Ask your administrator if you need access.</p>
+              {emailLinkSent && (
+                <p className="muted" role="status">If this address is invited, a sign-in link will arrive by email.</p>
+              )}
             </>
           ) : (
             <p className="notice">
@@ -1626,8 +1644,8 @@ function DraftForm({
   );
 }
 function IdentityWorkspace() {
-  const { user } = useAuth0();
-  return <App key={user?.sub || 'signed-out'} />;
+  const { user } = useAuthentication();
+  return <App key={user?.id || 'signed-out'} />;
 }
 createRoot(document.getElementById("root")!).render(
   <AuthenticationProvider>

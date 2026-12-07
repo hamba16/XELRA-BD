@@ -42,19 +42,29 @@ test('profile image policy checks exercise owner access and reject weakened poli
   }
 });
 
-test('complete migration history keeps native and mapped Auth0 avatar ownership', async () => {
+test('complete migration history keeps profile-image ownership bound to Supabase Auth users', async () => {
   const { db, value } = await database({ storage: true });
   try {
     await db.exec(readFileSync('supabase/tests/profile_avatars.sql', 'utf8'));
-    await db.query("insert into rbac.external_identities(issuer,audience,subject,person_id) values('https://avatar.uk.auth0.com/','avatar-client','auth0|owner',$1)",[id(2)]);
+    await db.query('insert into auth.users(id) values($1),($2)', [id(2), id(3)]);
+    await db.query(
+      'insert into rbac.supabase_identities(auth_user_id,person_id) values($1,$1),($2,$2)',
+      [id(2), id(3)],
+    );
     await db.query("insert into storage.objects(bucket_id,name) values('xelra-profile-images',$1)",[id(3)+'/avatar.jpg']);
-    await db.query("select set_config('request.jwt.claims',$1,false)",[JSON.stringify({iss:'https://avatar.uk.auth0.com/',aud:'avatar-client',sub:'auth0|owner'})]);
     await db.exec('set role authenticated');
+    const setClaims = async (userId) => {
+      await db.query("select set_config('request.jwt.claim.sub',$1,false)", [userId]);
+      await db.query("select set_config('request.jwt.claims',$1,false)", [
+        JSON.stringify({iss:'https://projectref.supabase.co/auth/v1',aud:'authenticated',sub:userId,role:'authenticated'}),
+      ]);
+    };
+    await setClaims(id(2));
     await db.query("insert into storage.objects(bucket_id,name) values('xelra-profile-images',$1)",[id(2)+'/avatar.jpg']);
     assert.equal(await value('select count(*)::int from storage.objects'),1);
     await assert.rejects(() => db.query("update storage.objects set name=$1 where name=$2",[id(1)+'/avatar.jpg',id(2)+'/avatar.jpg']),/row-level security/);
-    await db.query("select set_config('request.jwt.claims',$1,false)",[JSON.stringify({iss:'https://other.uk.auth0.com/',aud:'avatar-client',sub:'auth0|owner'})]);
-    assert.equal(await value('select count(*)::int from storage.objects'),0);
+    await setClaims(id(3));
+    assert.equal(await value("select count(*)::int from storage.objects where name=$1",[id(2)+'/avatar.jpg']),0);
     await assert.rejects(() => db.query("insert into storage.objects(bucket_id,name) values('xelra-profile-images',$1)",[id(1)+'/avatar.jpg']),/row-level security/);
     await db.exec('reset role');
   } finally { await db.close(); }

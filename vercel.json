@@ -27,7 +27,7 @@
         { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" },
         { "key": "X-Content-Type-Options", "value": "nosniff" },
         { "key": "X-Frame-Options", "value": "DENY" },
-        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://rbtuoavhxyflxzdexhke.supabase.co; font-src 'self'; connect-src 'self' https://rbtuoavhxyflxzdexhke.supabase.co wss://rbtuoavhxyflxzdexhke.supabase.co https://xelra-edge.xelra-hamba.workers.dev https://dev-ayazbvz5d6mrp4w1.uk.auth0.com; frame-src https://dev-ayazbvz5d6mrp4w1.uk.auth0.com; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'" },
+        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://rbtuoavhxyflxzdexhke.supabase.co; font-src 'self'; connect-src 'self' https://rbtuoavhxyflxzdexhke.supabase.co wss://rbtuoavhxyflxzdexhke.supabase.co https://xelra-edge.xelra-hamba.workers.dev; frame-src 'none'; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'" },
         { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
         { "key": "Permissions-Policy", "value": "camera=(self), microphone=(), geolocation=(self), payment=()" }
       ]

@@ -65,7 +65,7 @@ Targets remain one working day of recoverable loss and one working day to recove
 
 Vercel's Git integration is the only frontend deploy path. `main` is the production branch and `vercel.json` defines the static build, routes, security headers and cache rules. GitHub Actions runs the test, type, build and infrastructure checks; protect `main` so the required checks pass before merging. Do not add a second Vercel CLI deploy job: that would create a duplicate deployment path.
 
-Hosted Preview deployment is retired. Synthetic profiles and sample workflows run only in local Vite development; production and any manually created hosted build must fail the bundle scan if development markers appear. Do not configure `VITE_PREVIEW_*` variables or use a Preview Supabase/Auth0 project.
+Hosted Preview deployment is retired. Synthetic profiles and sample workflows run only in local Vite development; production and any manually created hosted build must fail the bundle scan if development markers appear. Do not configure `VITE_PREVIEW_*` variables or use a Preview Supabase project.
 
 The active Vercel URL remains the provider-assigned `xelra-eight.vercel.app`; custom-domain and DNS work is paused. Do not deploy Cloudflare Pages or Netlify. The old Pages/Netlify release workflow has been removed. `APP_RELEASE_ENABLED` remains a separate operations probe flag and stays disabled until host acceptance is recorded.
 
@@ -83,7 +83,7 @@ These supplements enforce blueprint sections 2.3/2.5 (static trust boundary, CSP
 
 ## Microsoft 365 and external services
 
-Phase 0 requires the tenant owner to approve a single-tenant app registration and the `https://PROJECT_REF.supabase.co/auth/v1/callback` redirect. Configure Azure OAuth in Supabase only after that approval; do not use the common/multi-tenant endpoint by default. Microsoft Graph mail must be scoped to the authorised `xelra@dreniak.com` mailbox and permissions reviewed. A Graph notification sender is distinct from Supabase Auth's SMTP/send-email hook; the latter must be configured and tested before invitations are accepted. No registration request or email was sent in this task.
+The app uses only Supabase Auth email sign-in links; do not configure Azure/Entra or other OAuth providers. Microsoft Graph notification delivery is a separate app-only service integration and must be scoped to the authorized `xelra@dreniak.com` mailbox with permissions reviewed. Configure and test the approved Supabase Auth email delivery method before invitations are accepted. No provider settings or emails were changed in this task.
 
 No payment provider, bank feed, AI context provider, error-monitoring vendor, legal consent, payroll rate or business role grant is fabricated. Their integrations and data-handling controls belong to later modules, with explicit deployment acceptance.
 
@@ -102,8 +102,8 @@ Local provider schema validation does not validate hosted JSON auth settings, ac
 1. Run `npm ci --ignore-scripts`, `npm test`, `npm run typecheck`, `npm run build`, and `npm run test:browser`. Serve development on port 3000. The sample walkthrough only exists in development with no configured Supabase connection.
 2. Set the public `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_FILES_ORIGIN` and `VITE_APP_ORIGIN`. Files origin is the authenticated Worker, not the S3 endpoint. Never put a service key in VITE variables.
 3. Apply all migrations to disposable Supabase first. Expose only `api`, with 50-row API limits. Existing public operations functions are reached through service-only API wrappers. Run the native Supabase linter/advisors and role tests before hosted migration.
-4. Create or invite real users through authorised Auth0 tenant administration, then verify each exact issuer, audience and subject. An authorised database administrator creates the matching `org.people` record, reviewed RBAC assignment and `rbac.external_identities` mapping. Roles/reference divisions are seeded; people, projects, payment confirmations, consent documents and statutory rates are not. Do not put real identities in migrations or synthetic lab fixtures. Administrative write screens for these remain module work.
-5. Verify the approved Auth0 login connection, signup-disabled policy, tenant MFA/access policies, SPA callback/origin settings and the post-login Action. Its `role: authenticated` claim only enables the Supabase database connection; it does not grant XELRA business permissions. Configure and test Auth0 invitation/email delivery separately.
+4. Configure the approved Azure provider in Supabase Auth and disable public signup. Invite or create real users through authorised Supabase administration. An authorised database administrator creates the matching `org.people` record, reviewed RBAC assignment and `rbac.supabase_identities` mapping to the exact Auth user UUID. Roles/reference divisions are seeded; people, projects, payment confirmations, consent documents and statutory rates are not. Do not put real identities in migrations or synthetic lab fixtures. Administrative write screens for these remain module work.
+5. Verify only Supabase Auth email-link sign-in, disabled public signup, exact application-root redirects and approved email delivery. Email sign-in is invitation-only and must not create users. A verified Supabase session does not itself grant XELRA business permissions.
 6. Deploy `workers/edge/wrangler.toml` only to the intended Cloudflare account after adding its approved custom domain. The existing R2 buckets bind as DOCS and BACKUPS. Keep the marketing-site DNS and M365 records unchanged.
 7. Worker variables: APP_ORIGIN, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY. Secrets: SUPABASE_SECRET_KEY, ALERT_WEBHOOK, ALERT_SECRET. Monitoring calls service-only operations RPCs; the file route always forwards the caller's token.
 8. For notification delivery supply TENANT_ID, CLIENT_ID, CLIENT_SECRET, MAILBOX and set MAIL_ENABLED=true only after Exchange application access is restricted to the approved mailbox. The five-minute schedule claims leased work, honours 12:30?13:00 recipient quiet time, sends a link only, and retries failures. The monitor runs separately every twelve hours. No Worker was deployed during local integration.
@@ -111,15 +111,15 @@ Local provider schema validation does not validate hosted JSON auth settings, ac
 
 ### Local development samples
 
-Set `VITE_DEV_LOGIN=true` in `.env.development.local` to open the local-only profile switcher. The curated synthetic profiles live in `apps/web/src/dev/sample-profiles.json`; `VITE_DEV_PROFILES` can override them for isolated browser tests. This path has no Auth0 or Supabase session and uses only in-memory sample records plus browser-local file storage. Never copy real identities, production records or provider credentials into the sample roster.
+Set `VITE_DEV_LOGIN=true` in `.env.development.local` to open the local-only profile switcher. The curated synthetic profiles live in `apps/web/src/dev/sample-profiles.json`; `VITE_DEV_PROFILES` can override them for isolated browser tests. This path has no Supabase session and uses only in-memory sample records plus browser-local file storage. Never copy real identities, production records or provider credentials into the sample roster.
 
-The production build check rejects the development switcher marker in every build, regardless of `VERCEL_ENV`. Preview-specific Auth0/Supabase variables and the old hosted profile walkthrough are unsupported. Vercel production uses `main`, `npm ci --ignore-scripts`, `npm run build` and `out`; unknown routes must retain a real 404.
+The production build check rejects the development switcher marker in every build, regardless of `VERCEL_ENV`. Preview-specific Supabase variables and the old hosted profile walkthrough are unsupported. Vercel production uses `main`, `npm ci --ignore-scripts`, `npm run build` and `out`; unknown routes must retain a real 404.
 
 Cloudflare Pages and Netlify host definitions are retained as legacy Terraform state/configuration only. Do not apply or deploy them under the current Vercel-only decision. Keep existing R2 buckets and the authenticated Worker for file delivery and future accepted operations functionality.
 
 The full roadmap and unimplemented business workflows are listed explicitly in `docs/IMPLEMENTATION.md`. No source or local test should be reported as hosted execution.
 
-Current documentation consulted for implementation: Supabase custom schemas, Azure sign-in and sessions; Vite getting started; Cloudflare Pages serving routes; Microsoft Graph sendMail. Recheck entitlements and configuration at provisioning.
+Current documentation consulted for implementation: Supabase custom schemas and sessions; Vite getting started; Cloudflare Pages serving routes; Microsoft Graph sendMail. Recheck entitlements and configuration at provisioning.
 
 
 ## Approval lifecycle batch

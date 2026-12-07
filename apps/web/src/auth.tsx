@@ -1,48 +1,113 @@
-import { Auth0Provider, useAuth0 } from '@auth0/auth0-react';
-import { useLayoutEffect, type ReactNode } from 'react';
-import { bindAuthSession } from './auth-session';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import type { Session, User } from "@supabase/supabase-js";
+import { configured, supabase } from "./data";
+import { bindAuthSession } from "./auth-session";
 
-export const syntheticAuth = import.meta.env.DEV && import.meta.env.VITE_DEV_LOGIN === 'true';
-const domain = import.meta.env.VITE_AUTH0_DOMAIN;
-const clientId = import.meta.env.VITE_AUTH0_CLIENT_ID;
-export const authConfigured = Boolean(domain && clientId && /^[a-z0-9][a-z0-9.-]+[a-z0-9]$/i.test(domain));
+export const syntheticAuth = import.meta.env.DEV && import.meta.env.VITE_DEV_LOGIN === "true";
+export const authConfigured = configured;
 export const authEnabled = authConfigured && !syntheticAuth;
 
-function SessionBridge({ children }: { children: ReactNode }) {
-  const { getAccessTokenSilently, getIdTokenClaims, logout, isAuthenticated, user } = useAuth0();
-  useLayoutEffect(() => {
-    if (!isAuthenticated) return;
-    return bindAuthSession({
-      async token() {
-        // Renew through the SDK before reading the ID token used by Supabase.
-        await getAccessTokenSilently();
-        const claims = await getIdTokenClaims();
-        if (!claims?.__raw || claims.role !== 'authenticated')
-          throw Error('Your sign-in is missing workspace access. Contact your administrator.');
-        return claims.__raw;
-      },
-      logout: () => logout({ logoutParams: { returnTo: window.location.origin + '/' } }),
-    });
-  }, [getAccessTokenSilently, getIdTokenClaims, logout, isAuthenticated, user?.sub]);
-  return children;
+interface AuthenticationState {
+  isLoading: boolean;
+  isAuthenticated: boolean;
+  user: User | null;
+  error: string;
+  requestEmailSignIn(email: string): Promise<void>;
+}
+
+const unavailable = async () => {
+  throw Error("Authentication is not configured.");
+};
+const AuthenticationContext = createContext<AuthenticationState>({
+  isLoading: false,
+  isAuthenticated: false,
+  user: null,
+  error: "",
+  requestEmailSignIn: unavailable,
+});
+
+function redirectUrl(): string {
+  return window.location.origin + "/";
 }
 
 export function AuthenticationProvider({ children }: { children: ReactNode }) {
-  if (!authEnabled) return children;
-  return <Auth0Provider domain={domain!} clientId={clientId!}
-    cacheLocation="memory"
-    authorizationParams={{ redirect_uri: window.location.origin + '/', scope: 'openid profile email' }}
-    onRedirectCallback={(appState) => {
-      const returnTo = appState?.returnTo;
-      window.history.replaceState(
-        {},
-        '',
-        typeof returnTo === 'string' && returnTo.startsWith('/') && !returnTo.startsWith('//')
-          ? returnTo
-          : '/inbox',
-      );
-      window.dispatchEvent(new PopStateEvent('popstate'));
-    }}>
-    <SessionBridge>{children}</SessionBridge>
-  </Auth0Provider>;
+  const [user, setUser] = useState<User | null>(null);
+  const [isLoading, setLoading] = useState(authEnabled);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const client = supabase;
+    if (!authEnabled || !client) {
+      setLoading(false);
+      return;
+    }
+
+    let active = true;
+    let releaseSession: (() => void) | null = null;
+    const applySession = (session: Session | null) => {
+      if (!active) return;
+      setUser(session?.user ?? null);
+      setLoading(false);
+      setError("");
+
+      releaseSession?.();
+      releaseSession = session
+        ? bindAuthSession({
+            async token() {
+              const { data, error: sessionError } = await client.auth.getSession();
+              if (sessionError) throw Error(sessionError.message);
+              if (data.session?.user.id !== session.user.id)
+                throw Error("Your sign-in changed. Try again.");
+              return data.session.access_token;
+            },
+            async logout() {
+              const { error: signOutError } = await client.auth.signOut({ scope: "local" });
+              if (signOutError) throw Error(signOutError.message);
+            },
+          })
+        : null;
+    };
+
+    const { data: { subscription } } = client.auth.onAuthStateChange((_event, session) => {
+      applySession(session);
+    });
+    void client.auth.getSession().then(({ data, error: sessionError }) => {
+      if (!active) return;
+      if (sessionError) {
+        setError(sessionError.message);
+        setLoading(false);
+        return;
+      }
+      applySession(data.session);
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+      releaseSession?.();
+    };
+  }, []);
+
+  async function requestEmailSignIn(email: string) {
+    if (!supabase) throw Error("Authentication is not configured.");
+    const { error: signInError } = await supabase.auth.signInWithOtp({
+      email,
+      options: { shouldCreateUser: false, emailRedirectTo: redirectUrl() },
+    });
+    if (signInError) throw Error(signInError.message);
+  }
+
+  const value = useMemo<AuthenticationState>(() => ({
+    isLoading,
+    isAuthenticated: user !== null,
+    user,
+    error,
+    requestEmailSignIn,
+  }), [error, isLoading, user]);
+
+  return <AuthenticationContext.Provider value={value}>{children}</AuthenticationContext.Provider>;
+}
+
+export function useAuthentication(): AuthenticationState {
+  return useContext(AuthenticationContext);
 }

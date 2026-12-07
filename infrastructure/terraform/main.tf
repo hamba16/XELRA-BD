@@ -26,16 +26,35 @@ resource "supabase_settings" "production" {
   })
   auth = jsonencode({
     site_url                              = "https://${var.app_hostname}"
-    uri_allow_list                        = "https://${var.app_hostname}/auth/callback/"
+    uri_allow_list                        = "https://${var.app_hostname}/"
     disable_signup                        = true
+    external_email_enabled                = true
+    external_phone_enabled                = false
     external_anonymous_users_enabled      = false
+    external_apple_enabled                = false
+    external_azure_enabled                = false
+    external_bitbucket_enabled            = false
+    external_discord_enabled              = false
+    external_facebook_enabled             = false
+    external_github_enabled               = false
+    external_gitlab_enabled               = false
+    external_google_enabled               = false
+    external_kakao_enabled                = false
+    external_keycloak_enabled             = false
+    external_linkedin_oidc_enabled        = false
+    external_notion_enabled               = false
+    external_slack_oidc_enabled           = false
+    external_spotify_enabled              = false
+    external_twitch_enabled               = false
+    external_twitter_enabled              = false
+    external_workos_enabled               = false
+    external_zoom_enabled                 = false
     jwt_exp                               = 900
     refresh_token_rotation_enabled        = true
     security_refresh_token_reuse_interval = 10
     mfa_totp_enroll_enabled               = true
     mfa_totp_verify_enabled               = true
   })
-  # Azure sign-in and email delivery stay disabled until tenant/SMTP approval.
 }
 
 resource "cloudflare_r2_bucket" "private" {

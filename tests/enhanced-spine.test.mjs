@@ -9,7 +9,7 @@ test('actual migrations: scope, API privileges, inactive approvers and idempoten
  try{
  await db.exec(readFileSync('tests/bootstrap-postgres.sql','utf8'));
  // Only this disposable test harness defines Supabase auth helpers.
- await db.exec(`create schema auth; create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$; grant usage on schema auth to authenticated; grant execute on function auth.uid() to authenticated;`);
+ await db.exec(`create schema auth; create table auth.users(id uuid primary key); create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$; grant usage on schema auth to authenticated; grant execute on function auth.uid() to authenticated;`);
  for(const f of readdirSync('supabase/migrations').sort())await db.exec(readFileSync(`supabase/migrations/${f}`,'utf8'));
  const ids={director:'00000000-0000-0000-0000-000000000001',engineer:'00000000-0000-0000-0000-000000000002',client:'00000000-0000-0000-0000-000000000003',other:'00000000-0000-0000-0000-000000000004',admin:'00000000-0000-0000-0000-000000000005'};
  await db.exec(`insert into org.people(id,full_name,email,principal) values

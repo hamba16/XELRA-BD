@@ -33,7 +33,6 @@ test("development login selects separate synthetic profiles without live auth", 
       ["critical", "serious"].includes(v.impact || ""),
     ),
   ).toEqual([]);
-  await expect(page.getByRole("button", { name: "Continue with Auth0" })).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Sign in with your Dreniak account" }),
   ).toHaveCount(0);

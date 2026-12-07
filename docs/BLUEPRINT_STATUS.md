@@ -29,7 +29,7 @@ This inventory compares the integrated [XELRA blueprint](../XELRA_BLUEPRINT.md) 
 | Phase 2 — People | Untouched | Basic people read model and attendance export/purge primitives | Employee records/contracts, leave balances, timesheets, onboarding/offboarding, recruitment, benefits, appraisals, equipment lifecycle |
 | Phase 3 — Money and projects | In progress | Project read model, budgets/actual/progress read model, expense approval ladder, reconciliation shadow matcher, PAYE primitive | Full projects, expenses, requisitions, supplier bills, quotations, invoices, payroll period workflow, journals, cash forecast, fixed assets |
 | Phase 4 — External and field | In progress | Per-profile IndexedDB field reports, idempotent sync, client visibility gate, external principal checks, reconciliation, generic reconciliation UI | Client/contractor/auditor homes, camera capture, cold-start auth/offline, auditor seats, policy library, AI generic mode, legacy document migration, Asset Management module |
-| Phase 5 — Sign-in and hardening | In progress | OAuth/OTP UI, sessionStorage/PKCE, idle lock, development switcher isolation, bundle-secret checks, RLS tests | Entra tenant/MFA, OTP delivery, step-up, provisioning, session revoke, security review, physical acceptance, load test, training/handover |
+| Phase 5 — Sign-in and hardening | In progress | Supabase Auth email-link UI, tab sessions, idle lock, development switcher isolation, bundle-secret checks, RLS tests | Hosted email delivery, step-up, provisioning, session revoke, security review, physical acceptance, load test, training/handover |
 
 ## Architecture and foundations
 
@@ -58,8 +58,7 @@ This inventory compares the integrated [XELRA blueprint](../XELRA_BLUEPRINT.md) 
 | Blueprint item | Status | Evidence / boundary |
 | --- | --- | --- |
 | Staff, Director, Client, Contractor, Auditor and IT principals | In progress | Schema/principal distinctions and synthetic profiles exist; real provisioned accounts do not |
-| Supabase/Entra staff sign-in | In progress | OAuth entry point exists; tenant application, MFA and custom claims are external |
-| OTP link/code for clients and contractors | In progress | OTP entry point exists; real Graph hook and OTP delivery are external |
+| Supabase Auth email link for all principals | In progress | Invite-only email-link entry point exists; hosted email delivery and real provisioning remain external |
 | Passwordless contractor sign-in | Untouched | No contractor OTP provisioning/profile workflow |
 | Named auditor seats | Untouched | No seat UI or expiry lifecycle beyond grant mechanics |
 | Current-person permission lookup | Complete — local | Active status, assignments and expiry checks |

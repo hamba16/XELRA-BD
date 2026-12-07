@@ -6,7 +6,7 @@
 ## Decision
 
 - Vercel is the sole frontend deployment. `main` is the production source branch.
-- Hosted Preview deployments are retired. Synthetic profiles and sample workflows are available only in local Vite development and never authenticate to Supabase or Auth0.
+- Hosted Preview deployments are retired. Synthetic profiles and sample workflows are available only in local Vite development and never authenticate to Supabase.
 - Cloudflare remains available for the authenticated file Worker and private R2 buckets. The production Worker trusts the Vercel application origin only.
 - Cloudflare Pages and Netlify are not frontend deployment targets.
 - Custom-domain, DNS, and related cutover work is paused.
