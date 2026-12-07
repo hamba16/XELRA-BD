@@ -10,20 +10,26 @@ export const authEnabled = authConfigured && !syntheticAuth;
 interface AuthenticationState {
   isLoading: boolean;
   isAuthenticated: boolean;
+  isPasswordRecovery: boolean;
   user: User | null;
   error: string;
-  requestEmailSignIn(email: string): Promise<void>;
+  signInWithPassword(email: string, password: string): Promise<void>;
+  requestPasswordReset(email: string): Promise<void>;
+  updatePassword(password: string): Promise<void>;
 }
 
-const unavailable = async () => {
+const unavailable = async (): Promise<void> => {
   throw Error("Authentication is not configured.");
 };
 const AuthenticationContext = createContext<AuthenticationState>({
   isLoading: false,
   isAuthenticated: false,
+  isPasswordRecovery: false,
   user: null,
   error: "",
-  requestEmailSignIn: unavailable,
+  signInWithPassword: unavailable,
+  requestPasswordReset: unavailable,
+  updatePassword: unavailable,
 });
 
 function redirectUrl(): string {
@@ -33,6 +39,7 @@ function redirectUrl(): string {
 export function AuthenticationProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setLoading] = useState(authEnabled);
+  const [isPasswordRecovery, setPasswordRecovery] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -68,7 +75,9 @@ export function AuthenticationProvider({ children }: { children: ReactNode }) {
         : null;
     };
 
-    const { data: { subscription } } = client.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = client.auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY" && session) setPasswordRecovery(true);
+      if (event === "SIGNED_OUT" || !session) setPasswordRecovery(false);
       applySession(session);
     });
     void client.auth.getSession().then(({ data, error: sessionError }) => {
@@ -88,22 +97,37 @@ export function AuthenticationProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  async function requestEmailSignIn(email: string) {
+  async function signInWithPassword(email: string, password: string) {
     if (!supabase) throw Error("Authentication is not configured.");
-    const { error: signInError } = await supabase.auth.signInWithOtp({
-      email,
-      options: { shouldCreateUser: false, emailRedirectTo: redirectUrl() },
-    });
+    const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
     if (signInError) throw Error(signInError.message);
+  }
+
+  async function requestPasswordReset(email: string) {
+    if (!supabase) throw Error("Authentication is not configured.");
+    const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: redirectUrl(),
+    });
+    if (resetError) throw Error(resetError.message);
+  }
+
+  async function updatePassword(password: string) {
+    if (!supabase) throw Error("Authentication is not configured.");
+    const { error: updateError } = await supabase.auth.updateUser({ password });
+    if (updateError) throw Error(updateError.message);
+    setPasswordRecovery(false);
   }
 
   const value = useMemo<AuthenticationState>(() => ({
     isLoading,
     isAuthenticated: user !== null,
+    isPasswordRecovery,
     user,
     error,
-    requestEmailSignIn,
-  }), [error, isLoading, user]);
+    signInWithPassword,
+    requestPasswordReset,
+    updatePassword,
+  }), [error, isLoading, isPasswordRecovery, user]);
 
   return <AuthenticationContext.Provider value={value}>{children}</AuthenticationContext.Provider>;
 }

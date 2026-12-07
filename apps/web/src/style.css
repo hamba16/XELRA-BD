@@ -1801,6 +1801,8 @@ dialog { border-radius: var(--radius-ctl); box-shadow: 0 20px 70px rgb(10 30 45 
 .avatar img { width: 100%; height: 100%; object-fit: cover; }
 .settings-profile-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .settings-profile-fields input { color: var(--text-muted); background: var(--paper); }
+.settings-account-actions { display: grid; justify-items: start; gap: 8px; }
+.settings-account-actions small { color: var(--text-muted); font-size: var(--t-12); line-height: 1.5; }
 .settings-avatar-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 .settings-avatar-actions small { flex: 1 1 100%; font-size: var(--t-12); line-height: 1.5; }
 .settings-avatar-actions .notice { flex: 1 1 100%; margin: 0; }

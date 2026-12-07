@@ -58,7 +58,7 @@ This inventory compares the integrated [XELRA blueprint](../XELRA_BLUEPRINT.md) 
 | Blueprint item | Status | Evidence / boundary |
 | --- | --- | --- |
 | Staff, Director, Client, Contractor, Auditor and IT principals | In progress | Schema/principal distinctions and synthetic profiles exist; real provisioned accounts do not |
-| Supabase Auth email link for all principals | In progress | Invite-only email-link entry point exists; hosted email delivery and real provisioning remain external |
+| Supabase Auth password sign-in for all principals | In progress | Invite-only password sign-in and recovery flow exist; hosted email delivery and real account provisioning remain external |
 | Passwordless contractor sign-in | Untouched | No contractor OTP provisioning/profile workflow |
 | Named auditor seats | Untouched | No seat UI or expiry lifecycle beyond grant mechanics |
 | Current-person permission lookup | Complete — local | Active status, assignments and expiry checks |

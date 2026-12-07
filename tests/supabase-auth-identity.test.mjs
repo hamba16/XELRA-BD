@@ -92,12 +92,22 @@ test('Supabase Auth users require a protected mapping to inherit XELRA permissio
   }
 });
 
-test('browser auth exposes only invite-only Supabase email links', () => {
+test('browser auth exposes invite-only Supabase passwords with recovery-only setup links', () => {
   const auth = readFileSync('apps/web/src/auth.tsx', 'utf8');
   const shell = readFileSync('apps/web/src/main.tsx', 'utf8');
-  assert.match(auth, /supabase\.auth\.signInWithOtp/);
-  assert.match(auth, /shouldCreateUser:\s*false/);
-  assert.doesNotMatch(auth, /signInWithOAuth|signInWithPassword|signUp\s*\(/);
+  const settings = readFileSync('apps/web/src/WorkspaceSettings.tsx', 'utf8');
+  const config = readFileSync('supabase/config.toml', 'utf8');
+  assert.match(auth, /supabase\.auth\.signInWithPassword/);
+  assert.match(auth, /supabase\.auth\.resetPasswordForEmail/);
+  assert.match(auth, /supabase\.auth\.updateUser\(\{\s*password\s*\}\)/);
+  assert.match(auth, /event === "PASSWORD_RECOVERY"/);
+  assert.doesNotMatch(auth, /signInWithOtp|signInWithOAuth|signUp\s*\(/);
   assert.doesNotMatch(shell, /signInWithAzure|signInWithOAuth|auth0/i);
-  assert.match(shell, /Send sign-in link/);
+  assert.match(shell, /Set or reset password/);
+  assert.match(shell, /Create your password/);
+  assert.match(settings, /Email password setup\/reset link/);
+  assert.doesNotMatch(shell, /Send sign-in link|sign-in link/);
+  assert.match(config, /enable_signup = false/);
+  assert.match(config, /minimum_password_length = 12/);
+  assert.match(config, /secure_password_change = true/);
 });

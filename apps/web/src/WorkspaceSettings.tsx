@@ -13,6 +13,8 @@ type Props = {
   onPreferencesChange: (preferences: WorkspacePreferences) => void;
   onAvatarChange: (url: string) => void;
   onAvatarStatus: (status: string) => void;
+  onRequestPasswordReset?: () => void;
+  passwordResetBusy?: boolean;
   /** Extra sections (Notifications for everyone; approvals and company controls for Directors). */
   more?: ReactNode;
   moreNav?: [string, string][];
@@ -61,6 +63,8 @@ export default function WorkspaceSettings({
   onPreferencesChange,
   onAvatarChange,
   onAvatarStatus,
+  onRequestPasswordReset,
+  passwordResetBusy = false,
   more,
   moreNav = [],
 }: Props) {
@@ -134,6 +138,14 @@ export default function WorkspaceSettings({
                 <input value={profile.principal.replaceAll("_", " ")} readOnly />
               </label>
             </div>
+            {onRequestPasswordReset && (
+              <div className="settings-account-actions">
+                <button type="button" onClick={onRequestPasswordReset} disabled={passwordResetBusy}>
+                  {passwordResetBusy ? "Sending password link…" : "Email password setup/reset link"}
+                </button>
+                <small>A secure link will be sent to your signed-in account email.</small>
+              </div>
+            )}
             <div className="settings-avatar-actions">
               <label className="settings-upload">
                 {avatarBusy ? "Saving photo…" : "Upload profile photo"}

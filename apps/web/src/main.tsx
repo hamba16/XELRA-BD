@@ -126,8 +126,12 @@ function App() {
     [syncError, setSyncError] = useState("");
   const [capturing, setCapturing] = useState(false);
   const [authBusy, setAuthBusy] = useState(false);
+  const [passwordResetBusy, setPasswordResetBusy] = useState(false);
   const [signInEmail, setSignInEmail] = useState("");
-  const [emailLinkSent, setEmailLinkSent] = useState(false);
+  const [signInPassword, setSignInPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [authStatus, setAuthStatus] = useState("");
   const [devProfiles, setDevProfiles] = useState<Profile[]>([]),
     [selectedDevProfile, setSelectedDevProfile] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
@@ -418,17 +422,74 @@ function App() {
       dialog.current?.close();
     }
   }, [palette]);
-  async function sendEmailSignIn() {
+  async function submitPasswordSignIn() {
     setAuthBusy(true);
     setError("");
-    setEmailLinkSent(false);
+    setAuthStatus("");
     try {
-      await identity.requestEmailSignIn(signInEmail.trim());
-      setEmailLinkSent(true);
+      await identity.signInWithPassword(signInEmail.trim(), signInPassword);
     } catch (e) {
       setError((e as Error).message);
     } finally {
       setAuthBusy(false);
+    }
+  }
+  async function sendPasswordReset() {
+    const email = signInEmail.trim();
+    if (!email) {
+      setError("Enter your email address first.");
+      return;
+    }
+    setAuthBusy(true);
+    setError("");
+    setAuthStatus("");
+    try {
+      await identity.requestPasswordReset(email);
+      setAuthStatus("If the address belongs to an invited account, you'll receive an email with a secure link to set or reset your password.");
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setAuthBusy(false);
+    }
+  }
+  async function savePassword() {
+    setError("");
+    setAuthStatus("");
+    if (newPassword.length < 12) {
+      setError("Choose a password with at least 12 characters.");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setError("The passwords do not match.");
+      return;
+    }
+    setAuthBusy(true);
+    try {
+      await identity.updatePassword(newPassword);
+      setNewPassword("");
+      setConfirmPassword("");
+      setAuthStatus("Password saved. Loading your workspace…");
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setAuthBusy(false);
+    }
+  }
+  async function sendSignedInPasswordReset() {
+    const email = identity.user?.email?.trim();
+    if (!email) {
+      setSettingsStatus("Password reset could not be sent because no account email is available.");
+      return;
+    }
+    setPasswordResetBusy(true);
+    setSettingsStatus("");
+    try {
+      await identity.requestPasswordReset(email);
+      setSettingsStatus("If the address belongs to an invited account, you'll receive an email with a secure link to set or reset your password.");
+    } catch (e) {
+      setSettingsStatus(`Password reset could not be sent: ${(e as Error).message}`);
+    } finally {
+      setPasswordResetBusy(false);
     }
   }
   async function startDevLogin() {
@@ -464,7 +525,7 @@ function App() {
   }, [message]);
   const railNav = useRef<HTMLElement | null>(null);
   const railPill = useRailPill(railNav, [page, sidebarCollapsed, navItems.length, data?.profile.id]);
-  if (!backend)
+  if (!backend || identity.isPasswordRecovery)
     return (
       <div className="signin">
         <section className="brand-panel">
@@ -481,11 +542,52 @@ function App() {
           <span className="wordmark">
             XELRA<span>Dreniak workspace</span>
           </span>
-          <h2>Sign in</h2>
+          <h2>{identity.isPasswordRecovery ? "Create your password" : "Sign in"}</h2>
           <p className="muted">
-            Use your Dreniak account to continue.
+            {identity.isPasswordRecovery
+              ? "Choose a password to finish setting up or resetting your account."
+              : "Use your Dreniak account to continue."}
           </p>
-          {devLoginEnabled ? (
+          {identity.isPasswordRecovery ? (
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                void savePassword();
+              }}
+            >
+              <label htmlFor="new-password">New password</label>
+              <input
+                id="new-password"
+                type="password"
+                autoComplete="new-password"
+                minLength={12}
+                required
+                value={newPassword}
+                onChange={(event) => {
+                  setNewPassword(event.target.value);
+                  setError("");
+                }}
+                disabled={authBusy}
+              />
+              <label htmlFor="confirm-password">Confirm new password</label>
+              <input
+                id="confirm-password"
+                type="password"
+                autoComplete="new-password"
+                minLength={12}
+                required
+                value={confirmPassword}
+                onChange={(event) => {
+                  setConfirmPassword(event.target.value);
+                  setError("");
+                }}
+                disabled={authBusy}
+              />
+              <button className="primary wide" type="submit" disabled={authBusy}>
+                {authBusy ? "Saving…" : "Save password"}
+              </button>
+            </form>
+          ) : devLoginEnabled ? (
             <>
               <p className="notice">
                 Development-only profile switcher. It uses synthetic local data
@@ -524,7 +626,7 @@ function App() {
               <form
                 onSubmit={(event) => {
                   event.preventDefault();
-                  void sendEmailSignIn();
+                  void submitPasswordSignIn();
                 }}
               >
                 <label htmlFor="signin-email">Email address</label>
@@ -536,17 +638,34 @@ function App() {
                   value={signInEmail}
                   onChange={(event) => {
                     setSignInEmail(event.target.value);
-                    setEmailLinkSent(false);
+                    setAuthStatus("");
+                    setError("");
                   }}
                   disabled={authBusy || syntheticAuth || identity.isLoading}
                 />
-                <button className="wide" type="submit" disabled={authBusy || syntheticAuth || identity.isLoading}>
-                  {authBusy ? "Sending…" : "Send sign-in link"}
+                <label htmlFor="signin-password">Password</label>
+                <input
+                  id="signin-password"
+                  type="password"
+                  autoComplete="current-password"
+                  required
+                  value={signInPassword}
+                  onChange={(event) => {
+                    setSignInPassword(event.target.value);
+                    setError("");
+                  }}
+                  disabled={authBusy || syntheticAuth || identity.isLoading}
+                />
+                <button className="primary wide" type="submit" disabled={authBusy || syntheticAuth || identity.isLoading}>
+                  {authBusy ? "Signing in…" : "Sign in"}
+                </button>
+                <button className="wide" type="button" onClick={() => void sendPasswordReset()} disabled={authBusy || syntheticAuth || identity.isLoading}>
+                  {authBusy ? "Please wait…" : "Set or reset password"}
                 </button>
               </form>
               <p className="muted signin-note">Accounts are invitation-only. Ask your administrator if you need access.</p>
-              {emailLinkSent && (
-                <p className="muted" role="status">If this address is invited, a sign-in link will arrive by email.</p>
+              {authStatus && (
+                <p className="muted" role="status">{authStatus}</p>
               )}
             </>
           ) : (
@@ -559,6 +678,9 @@ function App() {
             <p role="alert" className="error">
               {error || "Sign-in could not be completed. Please try again."}
             </p>
+          )}
+          {identity.isPasswordRecovery && authStatus && (
+            <p className="muted" role="status">{authStatus}</p>
           )}
           <footer>
             XELRA · Dreniak Limited
@@ -1337,6 +1459,8 @@ function App() {
               onPreferencesChange={savePreferences}
               onAvatarChange={setAvatarUrl}
               onAvatarStatus={setAvatarStatus}
+              onRequestPasswordReset={identity.user?.email ? () => void sendSignedInPasswordReset() : undefined}
+              passwordResetBusy={passwordResetBusy}
               more={<MoreSettings backend={backend} data={data} />}
               moreNav={settingsNav(data)}
             />
