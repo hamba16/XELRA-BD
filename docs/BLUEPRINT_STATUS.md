@@ -29,7 +29,7 @@ This inventory compares the integrated [XELRA blueprint](../XELRA_BLUEPRINT.md) 
 | Phase 2 — People | Untouched | Basic people read model and attendance export/purge primitives | Employee records/contracts, leave balances, timesheets, onboarding/offboarding, recruitment, benefits, appraisals, equipment lifecycle |
 | Phase 3 — Money and projects | In progress | Project read model, budgets/actual/progress read model, expense approval ladder, reconciliation shadow matcher, PAYE primitive | Full projects, expenses, requisitions, supplier bills, quotations, invoices, payroll period workflow, journals, cash forecast, fixed assets |
 | Phase 4 — External and field | In progress | Per-profile IndexedDB field reports, idempotent sync, client visibility gate, external principal checks, reconciliation, generic reconciliation UI | Client/contractor/auditor homes, camera capture, cold-start auth/offline, auditor seats, policy library, AI generic mode, legacy document migration, Asset Management module |
-| Phase 5 — Sign-in and hardening | In progress | OAuth/OTP UI, sessionStorage/PKCE, idle lock, development switcher isolation, bundle-secret checks, RLS tests | Entra tenant/MFA, OTP delivery, step-up, provisioning, session revoke, security review, physical acceptance, load test, training/handover |
+| Phase 5 — Sign-in and hardening | In progress | Supabase Auth email-link UI, tab sessions, idle lock, development switcher isolation, bundle-secret checks, RLS tests | Hosted email delivery, step-up, provisioning, session revoke, security review, physical acceptance, load test, training/handover |
 
 ## Architecture and foundations
 
@@ -58,8 +58,7 @@ This inventory compares the integrated [XELRA blueprint](../XELRA_BLUEPRINT.md) 
 | Blueprint item | Status | Evidence / boundary |
 | --- | --- | --- |
 | Staff, Director, Client, Contractor, Auditor and IT principals | In progress | Schema/principal distinctions and synthetic profiles exist; real provisioned accounts do not |
-| Supabase/Entra staff sign-in | In progress | OAuth entry point exists; tenant application, MFA and custom claims are external |
-| OTP link/code for clients and contractors | In progress | OTP entry point exists; real Graph hook and OTP delivery are external |
+| Supabase Auth email link for all principals | In progress | Invite-only email-link entry point exists; hosted email delivery and real provisioning remain external |
 | Passwordless contractor sign-in | Untouched | No contractor OTP provisioning/profile workflow |
 | Named auditor seats | Untouched | No seat UI or expiry lifecycle beyond grant mechanics |
 | Current-person permission lookup | Complete — local | Active status, assignments and expiry checks |
@@ -68,7 +67,7 @@ This inventory compares the integrated [XELRA blueprint](../XELRA_BLUEPRINT.md) 
 | Step-up for sensitive actions | Untouched | No elevation record or step-up UI |
 | Suspended/offboarded identity revocation | Complete — local | Permission joins and lab test |
 | IT session revoke | Untouched | No Edge Function/admin workflow |
-| MFA/rate limit | Untouched | External Entra/platform controls or further implementation |
+| MFA/rate limit | Untouched | Supabase Auth MFA and rate-limit controls remain unconfigured and unverified |
 | Development switcher isolation | Complete — local | Synthetic-only preview, build-marker and signature-separation tests |
 
 ## Shape S1 — Record with a life
@@ -193,7 +192,7 @@ This inventory compares the integrated [XELRA blueprint](../XELRA_BLUEPRINT.md) 
 | Offline field PWA | In progress | IndexedDB, idempotency and service shell exist; no camera/compression/cold-start/physical iPhone acceptance |
 | AI gateway | Untouched | No provider interface or data-bearing context |
 | Notification dispatcher | In progress | Outbox, leases, quiet time and Worker dispatch code exist; Graph tenant/disabled config remains |
-| Sign-in and provisioning | In progress | Local auth shell/UI exists; real Entra/OTP/MFA/provisioning is external |
+| Sign-in and provisioning | In progress | Supabase Auth invite-only email-link UI and identity mapping exist; hosted delivery, provisioning and RBAC assignment remain external |
 | Legacy document migration | Untouched | No inventory, classification or review queue |
 | Rule-based forecasting | Untouched | No forecasting engine |
 | Named-seat auditor access | Untouched | No auditor seat and findings UI |
@@ -217,7 +216,7 @@ This inventory compares the integrated [XELRA blueprint](../XELRA_BLUEPRINT.md) 
 | 6.12 External workspaces | Untouched | Membership, published/payment gate and external exclusions exist in database design | Complete client/contractor/auditor homes and grievance routing |
 | 6.13 AI | Untouched | Explicitly disabled/absent | Generic and context-aware assistant |
 | 6.14 Privacy/data location | Untouched | No live data-region decision | Region choice, DPIA/legal safeguards, consent language, registration, breach runbook |
-| 6.15 Integrations | Untouched or in progress | Graph notification source, neutral CSV direction, private file boundary | Entra/Graph deployment, calendar, SharePoint, live accounting, bank/mobile money/payments, e-signature, URA |
+| 6.15 Integrations | Untouched or in progress | Graph app-only notification source, neutral CSV direction, private file boundary | Graph service deployment, calendar, SharePoint, live accounting, bank/mobile money/payments, e-signature, URA |
 
 ## UX and acceptance inventory
 
@@ -261,7 +260,7 @@ This inventory compares the integrated [XELRA blueprint](../XELRA_BLUEPRINT.md) 
 3. Complete Phase 2: people/contracts, leave balances/calendar, attendance capture/admin UI, timesheets and checklists.
 4. Complete Phase 3: project/expense/requisition/supplier/invoice/journal workflows, payroll period engine and shadow run, bank import/posting and cash forecast.
 5. Complete Phase 4: client/contractor/auditor homes, field camera/PWA, policy library, legacy migration, generic AI and remaining external modules.
-6. Complete Phase 5: Entra/OTP/MFA/provisioning, step-up, session revoke, security review, restore drill, load testing, physical/mobile acceptance and handover.
+6. Complete Phase 5: Supabase Auth MFA/invitation provisioning, step-up, session revoke, security review, restore drill, load testing, physical/mobile acceptance and handover.
 
 ## Current verification limits
 

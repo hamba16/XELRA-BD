@@ -41,7 +41,7 @@ test("approval lifecycle: ownership, terminal states, scoped history, orphan hea
   try {
     await db.exec(readFileSync("tests/bootstrap-postgres.sql", "utf8"));
     await db.exec(
-      `create schema auth;create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;grant usage on schema auth to authenticated;grant execute on function auth.uid() to authenticated;`,
+      `create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;grant usage on schema auth to authenticated;grant execute on function auth.uid() to authenticated;`,
     );
     for (const f of readdirSync("supabase/migrations").sort())
       await db.exec(readFileSync(`supabase/migrations/${f}`, "utf8"));

@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { authToken, authLogout, tokenForProfile, currentAuthSession } from "./auth-session";
+import { authToken, authLogout, tokenForProfile } from "./auth-session";
 import { createFileDelivery } from './file-delivery';
 export type Division = "ENG" | "AMG" | "COR";
 export interface Profile {
@@ -113,11 +113,16 @@ export interface Backend {
 const url = import.meta.env.VITE_SUPABASE_URL;
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 export const configured = Boolean(url && key && !url.includes("PROJECT_REF"));
+const authStorage = typeof window === "undefined" ? undefined : window.sessionStorage;
 export const supabase = configured
   ? createClient(url, key, {
       db: { schema: "api" },
-      accessToken: async () => currentAuthSession() ? authToken() : null,
-      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true,
+        ...(authStorage ? { storage: authStorage } : {}),
+      },
     })
   : null;
 const profileImageBucket = "xelra-profile-images";

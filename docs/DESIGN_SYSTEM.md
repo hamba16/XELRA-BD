@@ -28,7 +28,7 @@ Inter Variable is locally bundled, with system fallbacks and tabular figures. Ge
 
 ## Components and behaviour
 
-`WorkspaceNavigation` owns the desktop rail. `InboxDashboard` owns scoped metrics, approvals, quick actions and request history. `DivisionWorkspace`, `DraftForm`, `OperationsHealth` and `DesignStylePage` separate their presentation from the session owner. `main.tsx` retains Auth0, identity-keyed remounting, backend selection, profile preferences, queue ownership and route composition.
+`WorkspaceNavigation` owns the desktop rail. `InboxDashboard` owns scoped metrics, approvals, quick actions and request history. `DivisionWorkspace`, `DraftForm`, `OperationsHealth` and `DesignStylePage` separate their presentation from the session owner. `main.tsx` retains Supabase Auth, identity-keyed remounting, backend selection, profile preferences, queue ownership and route composition.
 
 Shared `LoadingState` provides labelled skeletons; `LoadState` adds an alert and retry. `EmptyState` provides explanatory copy and an action. Forms preserve their profile-scoped drafts and display validation, busy, error and saved states. Operational charts use returned records and native progress semantics; missing progress is labelled unavailable. Finance keeps its shadow/draft notices.
 
@@ -36,4 +36,4 @@ The rail can be manually collapsed to 76px; widths up to 1200px use a 200px rail
 
 ## Validation boundary
 
-See `UI_REVIEW.md` for this pass's commands and evidence. Automated browser checks use isolated synthetic profiles. Local tests cannot certify hosted Auth0, private storage delivery, physical-device behaviour, screen-reader speech or field performance. Backend interfaces, API schemas, SQL, Worker delivery, PWA registration and hosting routes are outside this visual change.
+See `UI_REVIEW.md` for this pass's commands and evidence. Automated browser checks use isolated synthetic profiles. Local tests cannot certify hosted Supabase Auth, private storage delivery, physical-device behaviour, screen-reader speech or field performance. Backend interfaces, API schemas, SQL, Worker delivery, PWA registration and hosting routes are outside this visual change.

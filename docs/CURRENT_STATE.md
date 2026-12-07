@@ -28,7 +28,7 @@ Later on 29 November, the [Phase Zero autonomy and access assessment](batches/ph
 | Finance | Expense/requisition drafts and approval routing; financial line validation; balanced internal journals; neutral CSV; browser CSV reconciliation with reviewed grouped matches | Bills/invoices/POs remain draft workflows; accounting integration, bank ledger posting and cash/forecast inputs remain |
 | Payroll | Verified PAYE dependency, shadow periods/inputs, scoped review, period lock, employee-only shadow outputs | Approved statutory tables/deductions, real shadow comparison, payslip PDFs and bank-specific payment outputs |
 | External/audit | Payment/publication project gate, contractor membership, named auditor findings and expiry, local audit exports/verification | Full external homes, grievance exclusions, external weekly anchors and verified archival/pruning |
-| Sign-in | Invited OAuth/OTP UI, tab sessions, idle lock, local token revocation and private profile images | Tenant MFA/OTP delivery, step-up and live provisioning/device acceptance |
+| Sign-in | Supabase Auth email-link UI, tab sessions, idle lock, local token revocation and private profile images | Hosted email delivery, step-up and live provisioning/device acceptance |
 | Field | Profile-isolated IndexedDB queue, compressed camera input, conflict-safe report replay | Photos could not be sent live. Private transport and synced history are completed in this batch; physical/offline-auth acceptance remains |
 
 These are implementation boundaries, not declarations that every module satisfies the blueprint's ten-artifact definition of done. Baseline typecheck and unit/database/lab tests passed. Baseline browser testing passed 13/15, exposing the two layout regressions addressed in this batch.

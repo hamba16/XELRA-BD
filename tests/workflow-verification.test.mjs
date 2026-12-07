@@ -71,12 +71,14 @@ test('notification history, read ownership, expired messages and exhausted retri
 test('revocation rejects old tokens and auditor findings expire with their named seat',async()=>{
  const {db,as,value,rows}=await database();
  try {
-  await db.exec("select set_config('request.jwt.claims','{\"iat\":1}',false)");
+  await db.query('insert into auth.users(id) values($1),($2),($3),($4),($5)',[id(1),id(2),id(4),id(5),id(9)]);
+  await db.query('insert into rbac.supabase_identities(auth_user_id,person_id) values($1,$1),($2,$2),($3,$3),($4,$4),($5,$5)',[id(1),id(2),id(4),id(5),id(9)]);
+  await db.exec("select set_config('request.jwt.claims','{\"iss\":\"https://xelra-test.supabase.co/auth/v1\",\"iat\":1}',false)");
   await as(id(2),()=>assert.rejects(()=>value("select api.revoke_profile_sessions($1,'No authority')",[id(3)]),/cannot revoke/));
   await as(id(4),()=>value("select api.revoke_profile_sessions($1,'Synthetic lost-device exercise')",[id(2)]));
   await as(id(2),()=>assert.rejects(()=>value("select api.create_ticket('Blocked','Old token','Access')"),/not active/));
   assert.equal((await as(id(2),()=>rows('select * from api.projects'))).length,0);
-  await db.exec("select set_config('request.jwt.claims',jsonb_build_object('iat',ceil(extract(epoch from clock_timestamp()))+1)::text,false)");
+  await db.exec("select set_config('request.jwt.claims',jsonb_build_object('iss','https://xelra-test.supabase.co/auth/v1','iat',ceil(extract(epoch from clock_timestamp()))+1)::text,false)");
   await as(id(2),()=>value("select api.create_ticket('Fresh token','New token works','Access')"));
   await as(id(1),()=>value("select api.assign_project_member('P014',$1,now()+interval '1 day')",[id(9)]));
   const finding=await as(id(9),()=>value("select api.submit_audit_finding('P014','Evidence review','Synthetic finding detail')"));

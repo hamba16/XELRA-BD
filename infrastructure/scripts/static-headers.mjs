@@ -14,7 +14,6 @@ export function origin(value) {
 }
 export function generate(directory, env = process.env) {
   const supabase = origin(env.VITE_SUPABASE_URL ?? env.NEXT_PUBLIC_SUPABASE_URL);
-  const auth0 = env.VITE_AUTH0_DOMAIN ? origin(`https://${env.VITE_AUTH0_DOMAIN}`) : null;
   const files = origin(env.VITE_FILES_ORIGIN ?? env.NEXT_PUBLIC_FILES_ORIGIN);
   const walk = d => readdirSync(d).flatMap(n => {
     const p = join(d, n), s = lstatSync(p);
@@ -61,8 +60,8 @@ export function generate(directory, env = process.env) {
   }
   const csp = ["default-src 'self'", `script-src 'self' ${[...hashes].sort().join(' ')}`,
     "style-src 'self' 'unsafe-inline'", `img-src 'self' data: blob: ${files} ${supabase}`,
-    "font-src 'self'", `connect-src 'self' ${supabase} ${supabase.replace('https:', 'wss:')} ${files}${auth0 ? ` ${auth0}` : ''}`,
-    `frame-src ${auth0 || "'none'"}`,
+    "font-src 'self'", `connect-src 'self' ${supabase} ${supabase.replace('https:', 'wss:')} ${files}`,
+    "frame-src 'none'",
     "worker-src 'self'", "manifest-src 'self'", "frame-ancestors 'none'", "base-uri 'none'",
     "form-action 'self'", "object-src 'none'"].join('; ');
   // Cloudflare Pages limits each header line to 2,000 characters. Fail closed.
