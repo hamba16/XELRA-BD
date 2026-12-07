@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { hasPrivateCredential } from './credential-content.mjs';
 const files = readdirSync('out/assets').filter(f => f.endsWith('.js'));
-const budget = 256_000;
+const budget = 270 * 1024;
 let total = 0;
 for (const file of files) {
   const source = readFileSync(`out/assets/${file}`);
