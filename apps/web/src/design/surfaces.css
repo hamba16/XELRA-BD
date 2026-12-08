@@ -75,3 +75,5 @@
 
 .family > * { min-width:0; }
 .family-kpis { min-width:0; }
+
+.calm-list small { display:block; }

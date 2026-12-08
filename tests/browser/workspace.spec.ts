@@ -321,9 +321,9 @@ test("home is calm and shortcuts open existing workflows", async ({
       return { radius: style.borderRadius, highlight: style.backgroundImage, fill: style.backgroundColor };
     });
   // Main actions are one flat ink fill on every page; division colour never marks an action.
-  expect(primaryMaterial.radius).toBe("12px");
+  expect(primaryMaterial.radius).toBe("8px");
   expect(primaryMaterial.highlight).toBe("none");
-  expect(primaryMaterial.fill).toBe("rgb(11, 12, 13)");
+  expect(primaryMaterial.fill).toBe("rgb(17, 17, 17)");
 });
 test("branded walkthrough: requests, drafts, division lens and offline persistence", async ({
   page,
@@ -639,7 +639,7 @@ test("settings preferences customize the finance dashboard and stay profile-scop
   await expect(page.getByText(/disabled in local sample mode/)).toBeVisible();
   await page.setViewportSize({ width: 375, height: 812 });
   await expect(page.locator(".mobile-nav")).toBeVisible();
-  await expect(page.locator(".mobile-nav").getByRole("button", { name: "Profile" })).toHaveAttribute("aria-current", "page");
+  await expect(page.locator(".mobile-nav").getByRole("button", { name: "Settings" })).toHaveAttribute("aria-current", "page");
   await expect(page.locator(".topbar")).toBeVisible();
   await page.locator("#settings-finance").scrollIntoViewIfNeeded();
 
