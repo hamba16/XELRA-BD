@@ -8,3 +8,9 @@ main:focus { outline:none; }
 html[data-motion="reduce"] *,html[data-motion="reduce"] *::before,html[data-motion="reduce"] *::after { animation:none !important; transition:none !important; }
 @media (pointer:coarse) { html button,html select,html input:not([type="checkbox"]):not([type="radio"]),html summary { min-height:44px; } }
 @media (forced-colors:active) { html button,html input,html select,html textarea { border:1px solid ButtonText; } :focus-visible { outline-color:Highlight; } }
+@media (forced-colors:active) {
+ html * { scrollbar-width:auto; scrollbar-color:auto; }
+ html *::-webkit-scrollbar { display:revert; width:auto; height:auto; }
+ html *::-webkit-scrollbar-button { display:revert; }
+ html :is(dialog,.workspace-controls-panel,.toast) { background:Canvas; }
+}
