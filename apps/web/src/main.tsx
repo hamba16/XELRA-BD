@@ -379,6 +379,7 @@ function App() {
       (!m.permission || can(m.permission) || (m.id === "projects" && Boolean(data?.projects.length))))
     .map(m => [m.id, m.id === "people" && !managesPeople ? "My records" : m.id === "finance" && !managesFinance ? "Pay and claims" : m.label, m.permission || "", m.group]);
   const bothDivisions = canSee.eng && canSee.amg;
+  const plannedModule = data?.profile.principal === "it_admin" ? modules.find(module => module.id === planned && module.status === "planned") : undefined;
   useEffect(() => {
     if (!backend || !data?.profile.can_impersonate) {
       setImpersonationCandidates([]);
@@ -1561,8 +1562,8 @@ function App() {
             </div>
           )}
           {page === "finance" && <Suspense fallback={<p>Loading finance workspace…</p>}><FinanceWorkspace backend={backend} data={data} chartStyle={financeChartStyle} /></Suspense>}
-          {planned && data.profile.principal === "it_admin" && <section className="planned-status matte" aria-label="Planned module status"><h2>{modules.find(m => m.id === planned)?.label}</h2><p>Planned module</p><p>{modules.find(m => m.id === planned)?.exists}</p><p>{modules.find(m => m.id === planned)?.missing}</p><button onClick={() => { setPlanned(""); history.replaceState({}, "", "/settings"); }}>Back to settings</button></section>}
-          {page === "settings" && !planned && <Suspense fallback={<p>Loading settings…</p>}>
+          {page === "settings" && plannedModule && <section className="planned-status matte" aria-label="Planned module status"><h2>{plannedModule.label}</h2><p>Planned module</p><p>{plannedModule.exists}</p><p>{plannedModule.missing}</p><button onClick={() => { setPlanned(""); history.replaceState({}, "", "/settings"); }}>Back to settings</button></section>}
+          {page === "settings" && !plannedModule && <Suspense fallback={<p>Loading settings…</p>}>
             <SettingsWorkspace
               profile={data.profile}
               preferences={{ theme, financeChartStyle }}
