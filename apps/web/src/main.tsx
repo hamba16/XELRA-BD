@@ -47,6 +47,8 @@ const BusinessWorkspace = lazy(() => import("./BusinessWorkspace"));
 const FinanceWorkspace = lazy(() => import("./FinanceWorkspace"));
 const SettingsWorkspace = lazy(() => import("./WorkspaceSettings"));
 const DocumentWorkspace = lazy(() => import("./DocumentWorkspace"));
+const RoleExplorer = lazy(() => import("./RoleExplorer"));
+const OperationsWorkspace = lazy(() => import("./OperationsWorkspace"));
 const FieldReportHistory = lazy(() => import("./FieldReportHistory"));
 const FieldFigures = lazy(() => import("./FieldReportHistory").then(m => ({ default: m.FieldFigures })));
 const NotificationsCard = lazy(() => import("./BusinessWorkspace").then(m => ({ default: m.NotificationsCard })));
@@ -373,6 +375,8 @@ function App() {
   // Division pages in the side menu are the way to focus on one division; there is no separate "Showing" switch.
   const managesPeople = can("people.read") || can("people.manage") || can("hr.manage");
   const managesFinance = can("finance.read") || can("finance.manage") || can("payroll.read");
+  const canExploreRoles = data?.profile.principal === "it_admin" && !data.profile.impersonation?.active;
+  const canViewAs = (canExploreRoles || data?.profile.can_impersonate) && !data?.profile.impersonation?.active;
   const navItems = modules.filter(m => m.status !== "planned")
     .filter(m => (!m.roles.length || (data && m.roles.includes(data.profile.principal))) &&
       (!m.division || (m.division === "ENG" ? canSee.eng : canSee.amg)) &&
@@ -417,7 +421,7 @@ function App() {
           setPalette(false);
         },
       });
-  if (data?.profile.can_impersonate && !data.profile.impersonation?.active)
+  if (canViewAs)
     commands.push({
       id: "view-as",
       label: "View as...",
@@ -797,7 +801,7 @@ function App() {
         help: "Helpdesk",
         admin: "Administration",
       } as Record<string, string>
-    )[page] || "Page not found";
+    )[page] || modules.find(module => module.id === page)?.label || "Page not found";
   const dashboardActions: {
     label: string;
     description: string;
@@ -940,7 +944,7 @@ function App() {
     </label>
   );
   const heroTone: HeroTone = page === "engineering" || lens === "eng" ? "engineering" : page === "assets" || lens === "amg" ? "asset" : "company";
-  const knownPages = ["inbox", "requests", "projects", "people", "finance", "settings", "capture", "help", "admin"];
+  const knownPages = modules.map(module => module.id);
   const lensPages = ["inbox", "requests", "projects", "documents", "people", "finance"];
   const myOpen = requests.filter((r) => r.requester === data.profile.id && r.status === "pending").length;
   const myRequests = requests
@@ -1071,7 +1075,7 @@ function App() {
               onClick={() => go(id)}
             >
               <span className="nav-symbol" aria-hidden="true">
-                {id === "engineering" ? <span className="division-mark is-eng" /> : id === "assets" ? <span className="division-mark is-amg" /> : <WorkspaceIcon name={id} />}
+                {id === "engineering" ? <span className="division-mark is-eng" /> : id === "assets" ? <span className="division-mark is-amg" /> : <WorkspaceIcon name={modules.find(module => module.id === id)?.icon || id} />}
               </span>
               <span className="nav-label">{name}</span>
               {id === "inbox" && pending.length > 0 && (
@@ -1085,7 +1089,7 @@ function App() {
             </React.Fragment>
           ))}
         </nav>
-        {data.profile.principal === "it_admin" && <details><summary>Planned</summary>{modules.filter(m => m.status === "planned").map(m => <button key={m.id} onClick={() => { nav("settings"); history.replaceState({}, "", m.path); setPlanned(m.id); }}>{m.label}</button>)}</details>}
+        {data.profile.principal === "it_admin" && modules.some(m => m.status === "planned") && <details><summary>Planned</summary>{modules.filter(m => m.status === "planned").map(m => <button key={m.id} onClick={() => { nav("settings"); history.replaceState({}, "", m.path); setPlanned(m.id); }}>{m.label}</button>)}</details>}
         <div className="rail-bottom">
           <div className="rail-profile">
             <span className="avatar" aria-hidden="true">
@@ -1155,6 +1159,7 @@ function App() {
             )
           ) : <strong>{data.profile.principal === "client" ? "Your projects" : data.profile.principal === "contractor" ? "Your engagements" : "Audit workspace"}</strong>}
           <div className="top-actions">
+            {canViewAs && <button type="button" onClick={() => setImpersonationOpen(true)}>View as…</button>}
             <button className="search-command" onClick={() => setPalette(true)}>
               Find or do something <kbd>Ctrl K</kbd>
             </button>
@@ -1507,6 +1512,9 @@ function App() {
             sampleMode={sampleMode} onChanged={() => void refresh()} tone={heroTone}
             onNewFieldReport={canFieldReport ? () => nav("capture") : undefined} /></Suspense>}
           {page === "people" && <Suspense fallback={<p>Loading workspace…</p>}><BusinessWorkspace mode="people" backend={backend} data={data} onChanged={() => void refresh()} /></Suspense>}
+          {page === "profiles" && (canExploreRoles ? <Suspense fallback={<p>Loading sample roles…</p>}><RoleExplorer key={data.profile.id} onExit={() => nav("admin")} /></Suspense> : <Empty title="Sample roles are restricted." text="Sign in as IT Admin and end any live View as session to explore reference profiles." />)}
+          {(page === "work-orders" || page === "maintenance" || page === "procurement" || page === "inventory") && (navItems.some(([id]) => id === page) ? <Suspense fallback={<p>Loading operations…</p>}><OperationsWorkspace key={`${data.profile.id}:${page}`} mode={page} backend={backend} data={data} onChanged={() => void refresh()} onDocuments={() => nav("documents")} /></Suspense> : <Empty title="This operation is restricted." text="Your current profile does not have this workflow assigned. IT Admin can inspect its role context in Sample roles." />)}
+          {page === "real-estate" && (can("registers.manage") ? <Suspense fallback={<p>Loading property portfolio…</p>}><AssetWorkspace backend={backend} data={data} onOpenDocuments={() => nav("documents")} onOpenProjects={() => nav("projects")} onOpenRequests={() => nav("requests")} onDecide={decide} onRefresh={() => void refresh()} /></Suspense> : <Empty title="The property register is restricted." text="Register management permission is required." />)}
           {page === "capture" && (
             <div className="calm-page field-page">
               <Suspense fallback={<p role="status">Loading…</p>}><FieldFigures key={queueCount} backend={backend} queueCount={queueCount} /></Suspense>
@@ -1584,22 +1592,7 @@ function App() {
           {page === "help" && <Suspense fallback={<p>Loading workspace…</p>}><BusinessWorkspace mode="help" backend={backend} data={data} onChanged={() => void refresh()} /></Suspense>}
           {page === "admin" && can("ops.read") && <><Health backend={backend} /><Suspense fallback={<p>Loading audit verification…</p>}><BusinessWorkspace mode="admin" backend={backend} data={data} onChanged={() => void refresh()} /></Suspense></>}
           {page === "admin" && !can("ops.read") && <Empty title="Administration is restricted." text="This workspace role cannot view operational health or audit tools." />}
-          {![
-            "inbox",
-            "requests",
-            "__style",
-            "engineering",
-            "assets",
-            "projects",
-            "people",
-            "documents",
-            "finance",
-            "settings",
-            "__style",
-            "capture",
-            "help",
-            "admin",
-          ].includes(page) && (
+          {![...knownPages, "__style"].includes(page) && (
             <Empty
               title="This page could not be found."
               text="Use the navigation to return to your workspace."
@@ -1632,7 +1625,7 @@ function App() {
       </dialog>
       <CommandPalette dialog={dialog} commands={commands} query={query} onQuery={setQuery}
         onClose={() => setPalette(false)} onRun={command => command.run(nav)} />
-      {data.profile.can_impersonate && (
+      {canViewAs && (
         <dialog
           ref={impersonationDialog}
           className="impersonation-dialog"
@@ -1642,9 +1635,12 @@ function App() {
             if (event.target === impersonationDialog.current) setImpersonationOpen(false);
           }}
         >
-          <form onSubmit={(event) => { event.preventDefault(); void beginImpersonation(); }}>
+          <button type="button" onClick={() => setImpersonationOpen(false)}>Close View as</button>
+          {canExploreRoles && <section className="calm-panel"><h2>Sample roles</h2><p>Explore every role, including directors and finance, with fictional assignments and documents. No account or previous login is required for a sample.</p><button type="button" className="primary" onClick={() => { setImpersonationOpen(false); nav("profiles"); }}>Explore sample roles</button></section>}
+          {data.profile.can_impersonate ? <form onSubmit={(event) => { event.preventDefault(); void beginImpersonation(); }}>
             <h2>View as another person</h2>
-            <p className="muted">This session is read-only and lasts up to 30 minutes.</p>
+            <p className="muted">Live accounts · read-only · up to 30 minutes. Protected accounts are excluded by the access policy.</p>
+            {!impersonationCandidates.length && <p>No eligible live accounts are available. Use Sample roles to inspect all role contexts.</p>}
             <label>
               Person
               <select value={impersonationTarget} onChange={(event) => setImpersonationTarget(event.target.value)} required>
@@ -1663,7 +1659,7 @@ function App() {
               <button type="button" onClick={() => setImpersonationOpen(false)}>Cancel</button>
               <button className="primary" type="submit" disabled={impersonationReason.trim().length < 10 || !impersonationTarget}>Start viewing</button>
             </div>
-          </form>
+          </form> : <p>Live account viewing requires the Platform Support assignment and the enabled View as feature.</p>}
         </dialog>
       )}
     </div>

@@ -41,6 +41,9 @@
       "ENG",
       "AMG",
       "COR"
+    ],
+    "roleCodes": [
+      "central_director"
     ]
   },
   {
@@ -64,6 +67,9 @@
     ],
     "divisions": [
       "ENG"
+    ],
+    "roleCodes": [
+      "director_eng"
     ]
   },
   {
@@ -73,10 +79,14 @@
     "permissions": [
       "leave.read",
       "hr.read",
-      "checklists.read"
+      "checklists.read",
+      "documents.create"
     ],
     "divisions": [
       "ENG"
+    ],
+    "roleCodes": [
+      "staff"
     ]
   },
   {
@@ -98,6 +108,9 @@
     ],
     "divisions": [
       "COR"
+    ],
+    "roleCodes": [
+      "finance_manager"
     ]
   },
   {
@@ -111,6 +124,9 @@
     ],
     "divisions": [
       "COR"
+    ],
+    "roleCodes": [
+      "finance_officer"
     ]
   },
   {
@@ -125,6 +141,9 @@
     ],
     "divisions": [
       "COR"
+    ],
+    "roleCodes": [
+      "it_admin"
     ]
   },
   {
@@ -134,6 +153,9 @@
     "permissions": [],
     "divisions": [
       "ENG"
+    ],
+    "roleCodes": [
+      "client"
     ]
   },
   {
@@ -143,6 +165,9 @@
     "permissions": [],
     "divisions": [
       "ENG"
+    ],
+    "roleCodes": [
+      "contractor"
     ]
   },
   {
@@ -152,6 +177,9 @@
     "permissions": [],
     "divisions": [
       "COR"
+    ],
+    "roleCodes": [
+      "auditor"
     ]
   },
   {
@@ -161,6 +189,145 @@
     "permissions": [],
     "divisions": [
       "COR"
+    ],
+    "roleCodes": []
+  },
+  {
+    "id": "dev-hr-lead",
+    "name": "Sample HR Lead",
+    "principal": "staff",
+    "permissions": [
+      "people.read",
+      "people.manage",
+      "hr.read",
+      "hr.manage",
+      "leave.approve",
+      "checklists.manage",
+      "payroll.approve.hr"
+    ],
+    "divisions": [
+      "COR"
+    ],
+    "roleCodes": [
+      "hr_lead"
+    ]
+  },
+  {
+    "id": "dev-platform-support",
+    "name": "Sample Platform Support",
+    "principal": "it_admin",
+    "permissions": [
+      "impersonation.start",
+      "impersonation.end",
+      "impersonation.status"
+    ],
+    "divisions": [
+      "COR"
+    ],
+    "roleCodes": [
+      "platform_support"
+    ]
+  },
+  {
+    "id": "dev-engineer",
+    "name": "Sample Engineer",
+    "principal": "staff",
+    "permissions": [
+      "leave.read",
+      "documents.create",
+      "hr.read",
+      "checklists.read"
+    ],
+    "divisions": [
+      "ENG"
+    ],
+    "roleCodes": [
+      "staff"
+    ]
+  },
+  {
+    "id": "dev-engineering-pro-consultant",
+    "name": "Sample Engineering Pro-Consultant",
+    "principal": "staff",
+    "permissions": [
+      "leave.read",
+      "documents.create",
+      "hr.read",
+      "checklists.read"
+    ],
+    "divisions": [
+      "ENG"
+    ],
+    "roleCodes": [
+      "staff"
+    ]
+  },
+  {
+    "id": "dev-engineering-team-lead",
+    "name": "Sample Engineering Team Lead",
+    "principal": "staff",
+    "permissions": [
+      "leave.read",
+      "documents.create",
+      "hr.read",
+      "checklists.read"
+    ],
+    "divisions": [
+      "ENG"
+    ],
+    "roleCodes": [
+      "staff"
+    ]
+  },
+  {
+    "id": "dev-asset-manager",
+    "name": "Sample Asset Manager",
+    "principal": "staff",
+    "permissions": [
+      "leave.read",
+      "documents.create",
+      "hr.read",
+      "checklists.read"
+    ],
+    "divisions": [
+      "AMG"
+    ],
+    "roleCodes": [
+      "staff"
+    ]
+  },
+  {
+    "id": "dev-asset-analyst",
+    "name": "Sample Asset Management Analyst",
+    "principal": "staff",
+    "permissions": [
+      "leave.read",
+      "documents.create",
+      "hr.read",
+      "checklists.read"
+    ],
+    "divisions": [
+      "AMG"
+    ],
+    "roleCodes": [
+      "staff"
+    ]
+  },
+  {
+    "id": "dev-asset-surveyor",
+    "name": "Sample Asset Surveyor",
+    "principal": "staff",
+    "permissions": [
+      "leave.read",
+      "documents.create",
+      "hr.read",
+      "checklists.read"
+    ],
+    "divisions": [
+      "AMG"
+    ],
+    "roleCodes": [
+      "staff"
     ]
   }
 ]

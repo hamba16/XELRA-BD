@@ -14,22 +14,30 @@ export function saveCsv(name: string, content: string) {
   const url = URL.createObjectURL(new Blob([content], { type: "text/csv;charset=utf-8" }));
   const link = document.createElement("a"); link.href = url; link.download = name; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-function FinancialRecords({ backend, data }: Props) {
+export function FinancialRecords(props: Props & { procurement?: boolean }) {
+  return <FinancialRecordList key={`${props.data.profile.id}:${props.procurement ? "procurement" : "finance"}`} {...props} />;
+}
+function FinancialRecordList({ backend, data, procurement = false }: Props & { procurement?: boolean }) {
   const [offset, setOffset] = useState(0), [selected, setSelected] = useState<Row | null>(null);
   const list = useRpc<Row[]>(backend, "financial_page", { p_offset: offset }), profile = data.profile;
   const suppliers = useRpc<Row[]>(backend, "register_page", { p_module: "suppliers" });
   const manage = profile.permissions.includes("finance.manage");
+  const procurementKinds = ["requisition", "purchase-order", "supplier-bill"];
+  const kinds = procurement ? (manage ? procurementKinds : ["requisition"]) : (manage ? ["expense", "requisition", "invoice", "supplier-bill", "purchase-order"] : ["expense", "requisition"]);
+  const rows = (list.data || []).filter(row => !procurement || procurementKinds.includes(String(row.kind)));
+  const draftKey = `${procurement ? "procurement:" : ""}${selected?.id || "new"}:${selected?.version || 0}`;
   return <section className="workflow-stack"><LoadState {...list} />
-    <Records state={list} rows={(list.data || []).map(row => ({ ...row, total_ugx: money(Number(row.total_ugx)) }))} columns={[["title", "Record"], ["kind", "Type"], ["number", "Number"], ["total_ugx", "UGX"], ["approval_status", "Approval"], ["status", "Status"]]} onSelect={r => { if (r.status === "draft") setSelected(r); }} />
+    {procurement && !list.loading && !list.error && <p className="muted">Showing {rows.length} procurement records from this page of permitted financial records. Other pages may contain more.</p>}
+    <Records state={list} rows={rows.map(row => ({ ...row, total_ugx: money(Number(row.total_ugx)) }))} columns={[["title", "Record"], ["kind", "Type"], ["number", "Number"], ["total_ugx", "UGX"], ["approval_status", "Approval"], ["status", "Status"]]} onSelect={r => { if (r.status === "draft") setSelected(r); }} />
     <div className="actions"><button disabled={!offset} onClick={() => setOffset(n => n - 50)}>Previous financial records</button><button disabled={(list.data?.length || 0) < 50} onClick={() => setOffset(n => n + 50)}>Next financial records</button>{selected && <button onClick={() => setSelected(null)}>Create another draft</button>}</div>
-    {list.data?.filter(r => r.created_by === profile.id).map(r => <div className="actions" key={String(r.id)}><span>{text(r.title)}</span>
+    {rows.filter(r => r.created_by === profile.id).map(r => <div className="actions" key={String(r.id)}><span>{text(r.title)}</span>
       {r.status === "draft" && ["expense", "requisition"].includes(String(r.kind)) && <Action backend={backend} name="submit_financial_record" args={{ p_id: r.id }} onDone={list.reload}>Submit for approval</Action>}
       {r.approval_status === "pending" && <Action backend={backend} name="withdraw_request" args={{ p_id: r.request_id, p_reason: "Withdrawn by the owner" }} onDone={list.reload}>Withdraw claim</Action>}
       {["rejected", "cancelled"].includes(String(r.approval_status)) && <Action backend={backend} name="reopen_financial_record" args={{ p_id: r.id }} onDone={list.reload}>Reopen draft</Action>}
     </div>)}
-    <button disabled={!list.data?.length} onClick={() => saveCsv("xelra-financial-records.csv", csvExport(["number", "kind", "title", "division", "total_ugx", "status"], (list.data || []).map(r => [String(r.number || r.id), String(r.kind), String(r.title), String(r.division), Number(r.total_ugx), String(r.approval_status || r.status)])))}>Export visible records</button>
-    <RpcForm key={`${selected?.id || "new"}:${selected?.version || 0}`} initialKey={`${selected?.id || "new"}:${selected?.version || 0}`} backend={backend} profile={profile} name="save_financial_record" title={selected ? "Edit financial draft" : "New financial draft"} fields={[
-      { name: "p_kind", label: "Record type", value: String(selected?.kind || "expense"), options: options(manage ? ["expense", "requisition", "invoice", "supplier-bill", "purchase-order"] : ["expense", "requisition"]), required: true },
+    <button disabled={!rows.length} onClick={() => saveCsv(procurement ? "xelra-procurement-records.csv" : "xelra-financial-records.csv", csvExport(["number", "kind", "title", "division", "total_ugx", "status"], rows.map(r => [String(r.number || r.id), String(r.kind), String(r.title), String(r.division), Number(r.total_ugx), String(r.approval_status || r.status)])))}>Export visible records</button>
+    <RpcForm key={draftKey} initialKey={draftKey} backend={backend} profile={profile} name="save_financial_record" title={selected ? (procurement ? "Edit procurement draft" : "Edit financial draft") : (procurement ? "New procurement draft" : "New financial draft")} fields={[
+      { name: "p_kind", label: "Record type", value: String(selected?.kind || (procurement ? "requisition" : "expense")), options: options(kinds), required: true },
       { ...DivisionField(profile), ...(selected ? { value: String(selected.division) } : {}) }, { name: "p_title", label: "Title", value: String(selected?.title || ""), required: true },
       { name: "lines", label: "Lines — CSV: description,quantity,unit_ugx (without a header)", type: "textarea", value: selected ? (selected.lines as Row[]).map(l => `"${String(l.description).replaceAll('"', '""')}",${l.quantity},${l.unit_ugx}`).join("\n") : "", required: true },
       { name: "p_project", label: "Project", value: String(selected?.project || ""), options: data.projects.map(p => ({ value: p.code, label: `${p.code} · ${p.title}` })) },
@@ -37,9 +45,10 @@ function FinancialRecords({ backend, data }: Props) {
       { name: "p_document", label: "Receipt or supporting document", value: String(selected?.document_id || ""), options: data.documents.map(d => ({ value: d.id, label: d.doc_no })) },
       { name: "p_due", label: "Due date", type: "date", value: String(selected?.due_on || "") },
     ]} build={v => {
+      if (!kinds.includes(v.p_kind)) throw Error("Choose an available record type for this workspace.");
       const lines = parseCsv(v.lines, 100).map(r => { if (r.length !== 3 || !/^\d+$/.test(r[1]) || !/^\d+$/.test(r[2])) throw Error("Use three columns: description, whole quantity, whole unit amount."); return { description: r[0], quantity: Number(r[1]), unit_ugx: Number(r[2]) }; });
       return { p_kind: v.p_kind, p_division: v.p_division, p_title: v.p_title, p_lines: lines, p_project: v.p_project || null, p_supplier: v.p_supplier || null, p_document: v.p_document || null, p_due: v.p_due || null, p_id: selected?.id || null, p_version: selected?.version || 0 };
-    }} onSaved={() => { setSelected(null); list.reload(); }}><p className="muted">Expenses require a receipt before submission. Invoice, bill and purchase-order records remain drafts until their approval routing is agreed.</p></RpcForm>
+    }} onSaved={() => { setSelected(null); list.reload(); }}><p className="muted">{procurement ? "Requisitions use the existing approval workflow. Purchase-order and supplier-bill records remain drafts until their approval routing is agreed." : "Expenses require a receipt before submission. Invoice, bill and purchase-order records remain drafts until their approval routing is agreed."}</p></RpcForm>
   </section>;
 }
 function Journals({ backend, data }: Props) {

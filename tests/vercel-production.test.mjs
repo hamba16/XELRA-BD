@@ -12,7 +12,7 @@ const fileWorkerConfig = readFileSync(new URL('../workers/edge/wrangler.producti
 
 test('Vercel serves known SPA paths without swallowing unknown paths or assets', () => {
   const rewrite = path => config.rewrites.find(rule => new RegExp(`^${rule.source}$`).test(path))?.destination;
-  for (const path of ['/inbox', '/projects', '/people', '/documents', '/finance', '/settings', '/capture', '/help', '/admin', '/auth/callback', '/auth/callback/']) {
+  for (const path of ['/inbox', '/projects', '/people', '/documents', '/finance', '/settings', '/capture', '/help', '/admin', '/auth/callback', '/auth/callback/', '/work-orders', '/maintenance', '/procurement', '/inventory', '/real-estate', '/profiles']) {
     assert.equal(rewrite(path), '/index.html', path);
   }
   for (const path of ['/missing-page', '/projects/not-a-route', '/assets/missing.js', '/api/private']) {
@@ -30,6 +30,7 @@ test('Vercel production keeps the app unindexed and caches only fingerprinted as
     assert.match(headers(path)['X-Robots-Tag'], /noindex/);
     assert.equal(headers(path)['X-Frame-Options'], 'DENY');
     assert.match(headers(path)['Content-Security-Policy'], /frame-ancestors 'none'/);
+    assert.match(headers(path)['Content-Security-Policy'], /(?:^|;)\s*frame-src blob:(?:;|$)/, 'private PDF previews may use local blobs, never remote frames');
   }
   assert.equal(headers('/assets/index-123.js')['Cache-Control'], 'public, max-age=31536000, immutable');
   assert.equal(headers('/release.txt')['Cache-Control'], 'no-store');
@@ -37,14 +38,21 @@ test('Vercel production keeps the app unindexed and caches only fingerprinted as
 
 test('local sample profiles retain synthetic identities and restricted external and IT scopes', () => {
   const profiles = JSON.parse(readFileSync(new URL('../apps/web/src/dev/sample-profiles.json', import.meta.url), 'utf8'));
-  assert.equal(profiles.length, 10);
+  assert.equal(profiles.length, 18);
+  assert.deepEqual([...new Set(profiles.flatMap(profile => profile.roleCodes))].sort(), [
+    'auditor', 'central_director', 'client', 'contractor', 'director_eng',
+    'finance_manager', 'finance_officer', 'hr_lead', 'it_admin', 'platform_support', 'staff',
+  ]);
   assert.equal(new Set(profiles.map(profile => profile.id)).size, profiles.length);
   for (const profile of profiles) {
     assert.match(profile.id, /^dev-/);
     assert.match(profile.name, /^Sample /);
     if (['client', 'contractor', 'auditor'].includes(profile.principal)) assert.deepEqual(profile.permissions, []);
     if (profile.principal === 'it_admin') {
-      assert.ok(profile.permissions.includes('ops.read'));
+      if (profile.roleCodes.includes('it_admin')) assert.ok(profile.permissions.includes('ops.read'));
+      if (profile.roleCodes.includes('platform_support')) {
+        assert.deepEqual(profile.permissions, ['impersonation.start', 'impersonation.end', 'impersonation.status']);
+      }
       assert.ok(!profile.permissions.includes('payroll.read'));
       assert.ok(!profile.permissions.includes('records.read'));
     }

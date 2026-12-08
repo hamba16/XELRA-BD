@@ -95,6 +95,17 @@ main > * { min-width:0; }
 .navigation-sheet nav { display:grid; gap:.5rem; }
 @media (max-width:767px) { .reader-thumbnails { display:none; } .signin-form { padding:1.25rem; } }
 .eng-card { padding:1.25rem; border:1px solid var(--rule); border-radius:var(--r-2); background:var(--sheet); }
+.sample-profile-grid,.sample-metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:1rem; }
+.sample-preview-banner { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; }
+.sample-preview-banner > div { flex:1 1 240px; }
+.sample-facts { display:grid; grid-template-columns:minmax(100px,1fr) minmax(0,2fr); gap:.75rem; }
+.sample-facts dd { margin:0; overflow-wrap:anywhere; }
+.sample-task-list { padding:0; list-style:none; }
+.sample-task-list li { padding:.75rem 0; border-bottom:1px solid var(--rule); }
+.sample-task-list span { color:var(--muted); }
+.sample-document-text { white-space:pre-wrap; overflow-wrap:anywhere; font:inherit; line-height:1.6; }
+.role-explorer .table-wrap { max-width:100%; overflow:auto; }
+.role-explorer td { overflow-wrap:anywhere; }
 .eng-card header,.eng-board-head { display:flex; justify-content:space-between; flex-wrap:wrap; gap:.75rem; }
 .eng-board { list-style:none; padding:0; }
 .eng-board > li { padding:1rem 0; border-bottom:1px solid var(--rule); }

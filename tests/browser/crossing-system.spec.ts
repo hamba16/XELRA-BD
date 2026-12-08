@@ -68,23 +68,23 @@ for (const width of [320, 360, 768, 1280, 1440, 1920]) for (const theme of ["lig
 }
 
 
-test("planned modules are truthful administrator views and other profiles retain Settings", async ({ page }) => {
+test("operations routes expose authorised workflows and preserve access boundaries", async ({ page }) => {
   await page.goto("/");
-  await page.getByLabel("Development profile").selectOption("test-it");
-  await page.getByRole("button", { name: "Log in", exact: true }).click();
-  await expect(page.locator("main h1").first()).toHaveText("Administration");
-  await page.locator(".rail").getByText("Planned", { exact: true }).click();
-  await page.locator(".rail").getByRole("button", { name: "Maintenance", exact: true }).click();
-  const status = page.getByRole("region", { name: "Planned module status" });
-  await expect(status).toContainText("Dedicated end-to-end module is not built");
-  await expect(page).toHaveURL(/settings\?planned=maintenance$/);
-  await page.getByRole("button", { name: "Back to settings", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Profile", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await page.getByLabel("Development profile").selectOption("test-director");
   await page.getByRole("button", { name: "Log in", exact: true }).click();
   await expect(page.locator("main")).toBeVisible();
+  for (const [route, title] of [["work-orders", "Project work and quality checks"], ["maintenance", "Asset maintenance tasks"], ["procurement", "Purchasing workspace"], ["inventory", "Equipment and custody register"]]) {
+    await page.evaluate(route => { history.pushState({}, "", `/${route}`); dispatchEvent(new PopStateEvent("popstate")); }, route);
+    await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Open document hub and templates" })).toBeVisible();
+    await expect(page.getByText("This page could not be found.", { exact: true })).toHaveCount(0);
+  }
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await page.getByLabel("Development profile").selectOption("test-it");
+  await page.getByRole("button", { name: "Log in", exact: true }).click();
+  await expect(page.locator("main")).toBeVisible();
+  await page.evaluate(() => { history.pushState({}, "", "/inventory"); dispatchEvent(new PopStateEvent("popstate")); });
+  await expect(page.getByText("This operation is restricted.", { exact: true })).toBeVisible();
   await page.evaluate(() => { history.pushState({}, "", "/settings?planned=maintenance"); dispatchEvent(new PopStateEvent("popstate")); });
-  await expect(status).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Profile", exact: true })).toBeVisible();
 });

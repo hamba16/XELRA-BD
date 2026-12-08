@@ -1,10 +1,12 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { downloadFile, type Backend, type Division, type DocumentRow, type Profile } from './data';
 import { Action, DivisionField, LoadState, RpcForm, options, useRpc } from './workflow-ui';
 import DocumentHistory from './DocumentHistory';
 import DocumentReader from './DocumentReader';
 import DocumentUpload from './DocumentUpload';
 import LocalDocumentFile from './LocalDocumentFile';
+import DocumentTemplates from './DocumentTemplates';
+import { DOCUMENT_TEMPLATES, templateDraft, validateDocumentExcerpt } from './document-templates';
 import { PageHero, type HeroTone } from './design/PageHero';
 import { FigureRow } from './design/PageParts';
 
@@ -60,7 +62,22 @@ export default function DocumentWorkspace({ backend, profile, division, sampleMo
   const [view, setView] = useState<'list' | 'grid'>(() => store.get(`${preference}:view`) === 'grid' ? 'grid' : 'list');
   const composeKey = `xelra-documents-compose:${profileKey}`;
   const [composing, setComposing] = useState(() => { try { return sessionStorage.getItem(composeKey) === '1'; } catch { return false; } });
+  const [templatesOpen, setTemplatesOpen] = useState(() => { try { return sessionStorage.getItem(`${composeKey}:catalogue`) === '1'; } catch { return false; } });
+  const [templateSeed, setTemplateSeed] = useState<{ id: string; outline: string } | null>(() => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(`${composeKey}:template`) || 'null') as { id?: unknown; outline?: unknown } | null;
+      if (!saved || typeof saved.id !== 'string' || typeof saved.outline !== 'string' || !DOCUMENT_TEMPLATES.some(template => template.id === saved.id)) return null;
+      validateDocumentExcerpt(saved.outline);
+      return { id: saved.id, outline: saved.outline };
+    } catch { return null; }
+  });
+  const composer = useRef<HTMLDivElement>(null), focusComposer = useRef(false);
   useEffect(() => { try { sessionStorage.setItem(composeKey, composing ? '1' : '0'); } catch { /* tab storage unavailable */ } }, [composeKey, composing]);
+  useEffect(() => {
+    try { sessionStorage.setItem(`${composeKey}:catalogue`, templatesOpen ? '1' : '0'); sessionStorage.setItem(`${composeKey}:template`, JSON.stringify(templateSeed)); }
+    catch { /* The form and outline each report their own draft storage status. */ }
+  }, [composeKey, templatesOpen, templateSeed]);
+  useEffect(() => { if (focusComposer.current && composing) { composer.current?.querySelector<HTMLInputElement>('[name="p_title"]')?.focus(); focusComposer.current = false; } }, [composing, templateSeed]);
   useEffect(() => { const timer = setTimeout(() => { setFilters(f => ({ ...f, search })); setOffset(0); }, 250); return () => clearTimeout(timer); }, [search]);
   useEffect(() => { store.set(preference, JSON.stringify(filters)); }, [preference, filters]);
 
@@ -81,6 +98,8 @@ export default function DocumentWorkspace({ backend, profile, division, sampleMo
     return f.total;
   };
   const canCreate = profile.permissions.includes('documents.create') && !profile.impersonation?.active;
+  const activeTemplate = DOCUMENT_TEMPLATES.find(template => template.id === templateSeed?.id);
+  const templateDefaults = activeTemplate && templateSeed ? templateDraft(activeTemplate, templateSeed.outline) : null;
   const items = list.data?.items || [];
   const readOnly = Boolean(profile.impersonation?.active);
 
@@ -135,6 +154,7 @@ export default function DocumentWorkspace({ backend, profile, division, sampleMo
               <button type="button" aria-pressed={view === 'grid'} onClick={() => { setView('grid'); store.set(`${preference}:view`, 'grid'); }}>Grid</button>
               <button type="button" aria-pressed={view === 'list'} onClick={() => { setView('list'); store.set(`${preference}:view`, 'list'); }}>List</button>
             </div>
+            <button type="button" aria-expanded={templatesOpen} onClick={() => setTemplatesOpen(open => !open)}>{templatesOpen ? 'Close templates' : 'Browse templates'}</button>
             {onNewFieldReport && <button type="button" onClick={onNewFieldReport}>New field report</button>}
             {canCreate && <button type="button" className="primary" aria-expanded={composing} onClick={() => setComposing(v => !v)}>{composing ? 'Close new document' : 'New document'}</button>}
           </div>
@@ -145,11 +165,20 @@ export default function DocumentWorkspace({ backend, profile, division, sampleMo
         </div>
       </section>
 
-      {canCreate && composing && <RpcForm backend={backend} profile={profile} name="create_document" title="Create document draft" submit="Create draft" fields={[
+      {templatesOpen && <DocumentTemplates profileId={profileKey} onUse={canCreate ? (template, outline) => {
+        validateDocumentExcerpt(outline);
+        setTemplateSeed({ id: template.id, outline }); setComposing(true); setTemplatesOpen(false); focusComposer.current = true;
+        setMessage(`${template.title} draft opened. Any saved draft edits have been preserved.`);
+      } : undefined} />}
+
+      {canCreate && composing && <div ref={composer}><RpcForm key={templateSeed?.id || 'blank'} initialKey={templateSeed ? `template:${templateSeed.id}` : ''} backend={backend} profile={profile} name="create_document" title="Create document draft" submit="Create draft" fields={[
         { ...DivisionField(profile), value: library.division || division || profile.divisions[0] }, { name: 'p_project', label: 'Project', value: library.project || '' },
-        { name: 'p_type', label: 'Document type', options: Object.entries(DOC_TYPES).map(([value, label]) => ({ value, label: `${label} · ${value}` })), required: true, value: library.type || 'RPT' },
-        { name: 'p_title', label: 'Title', required: true }, { name: 'p_excerpt', label: 'Excerpt', type: 'textarea' },
-      ]} build={v => ({ ...v, p_project: v.p_project && v.p_project !== 'CORP' ? v.p_project : null })} onSaved={() => { setOffset(0); setMessage('Draft created. Attach the file, then submit it for review.'); refresh(); }} />}
+        { name: 'p_type', label: 'Document type', options: Object.entries(DOC_TYPES).map(([value, label]) => ({ value, label: `${label} · ${value}` })), required: true, value: templateDefaults?.p_type || library.type || 'RPT' },
+        { name: 'p_title', label: 'Title', required: true, value: templateDefaults?.p_title }, { name: 'p_excerpt', label: 'Excerpt', type: 'textarea', value: templateDefaults?.p_excerpt },
+      ]} build={v => { validateDocumentExcerpt(v.p_excerpt); return { ...v, p_project: v.p_project && v.p_project !== 'CORP' ? v.p_project : null }; }} onSaved={() => { setOffset(0); setMessage('Draft created. Attach the file, then submit it for review.'); refresh(); }}>
+        {activeTemplate && <div className="actions"><p className="muted">Starting point: {activeTemplate.title}. The selected division and project still determine this document’s scope.</p><button type="button" onClick={() => { focusComposer.current = true; setTemplateSeed(null); }}>Use blank document</button></div>}
+        <p className="muted">The excerpt is limited to 4 KB. Download your template outline, prepare a supported file, and attach it to the draft before review.</p>
+      </RpcForm></div>}
 
       <LoadState {...list} />{error && <p role="alert" className="error">{error}</p>}{message && <p role="status" className="notice">{message}</p>}
       {list.error && <button onClick={list.reload}>Retry document list</button>}

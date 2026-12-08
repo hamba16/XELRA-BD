@@ -148,7 +148,7 @@ test("theme switch sits beside the profile and sync status lives in Field report
 });
 test("staff see only the places they can use, named for them", async ({ page }) => {
   await loginAs(page, "test-staff");
-  await expect(page.locator(".rail nav .nav-label")).toHaveText(["Home", "Requests", "Documents", "Field reports", "My records", "Pay and claims", "Helpdesk", "Settings"]);
+  await expect(page.locator(".rail nav .nav-label")).toHaveText(["Home", "Requests", "Documents", "Field reports", "My records", "Pay and claims", "Work Orders", "Maintenance", "Procurement", "Helpdesk", "Settings"]);
   await expect(page.getByRole("radiogroup", { name: "Showing" })).toHaveCount(0);
   await expect(page.locator(".rail-profile small")).toHaveText("Engineering");
   await page.locator(".rail nav").getByRole("button", { name: "Pay and claims" }).click();

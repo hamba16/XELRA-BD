@@ -5,13 +5,15 @@ Both blueprint files remain unchanged. Module-level current boundaries are gener
 
 | Area | Current implementation | Remaining acceptance |
 |---|---|---|
-| Frontend | Static Vite/React, Crossing families and synthetic local profile support | Browser, physical-device and owner acceptance |
+| Frontend | Static Vite/React, Crossing families, local development profiles and isolated IT Admin role references | Physical-device and owner acceptance |
 | Identity | Supabase invite/password recovery and RLS identity mapping | Hosted session acceptance |
 | Approvals | Scoped transactional decisions, withdrawal and audit chain | Owner workflow acceptance |
-| Documents | Controlled portal and private byte delivery | Hosted R2 and advisor checks |
+| Documents | Controlled hub, editable blank templates, independent drafts and private byte delivery | Hosted R2 and advisor checks |
 | People/projects/finance | Partial workflow modules and registers | Full blueprint lifecycle and statutory/provider acceptance |
 | Operations | Disabled-by-default jobs, alert and backup scripts | Accepted backup and alert evidence |
-| View as | Off-by-default read-only platform-support feature | Hosted JWT/RLS acceptance |
+| View as | Read-only Platform Support feature enabled for IT Admin; all-role samples are separate | Real browser JWT acceptance; protected live accounts remain excluded |
+
+Role coverage, sample isolation and the operational screen boundaries are described in [PROFILE_GUIDE.md](PROFILE_GUIDE.md). Hosted audit evidence does not establish that every intended employee has been provisioned.
 
 Blueprint-named paths below are planned artifacts; they are not claimed to exist. Equivalent executable checks may use different filenames.
 
