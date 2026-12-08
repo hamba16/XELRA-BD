@@ -24,6 +24,7 @@ import {
 } from "./data";
 import { writeWorkspacePreferences, readWorkspacePreferences, type WorkspacePreferences } from "./workspace-preferences";
 import "./style.css";
+import { NavigationIcon, type NavigationIdentity } from "./NavigationIcon";
 import { isCountryCode, type CountryCode } from "./country";
 import { regionBackend } from "./country-backend";
 import { CountryClockStrip, RegionControl } from "./CountryControls";
@@ -1023,6 +1024,9 @@ function App() {
         : <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>}
     </button>
   );
+  const navigationIdentity: NavigationIdentity = data.profile.principal === "it_admin" || (!canSee.eng && !canSee.amg) || (lens === "combined" && bothDivisions)
+    ? "combined"
+    : lens === "amg" || (!canSee.eng && canSee.amg) ? "asset" : "engineering";
   const sectionDivision = page === "engineering" ? "ENG" : page === "assets" ? "AMG" : lens === "eng" ? "ENG" : lens === "amg" ? "AMG" : "COR";
   return (
     <CountryContext.Provider value={{ canManage: data.country?.can_manage ?? false, timeZone: viewerZone, region: data.region }}>
@@ -1042,7 +1046,7 @@ function App() {
           <button type="button" onClick={() => void endImpersonation()}>Exit</button>
         </div>
       )}
-      <aside className="rail chrome-rail">
+      <aside className="rail chrome-rail" aria-label="Workspace sidebar" data-identity={navigationIdentity}>
         <SidebarDrafting />
         <div className="rail-brand-row">
           <button className="brand-link" aria-label="XELRA overview" onClick={() => nav("inbox")}>
@@ -1078,23 +1082,25 @@ function App() {
             </svg>
           </button>
         </div>
-        <button className="rail-search" onClick={() => setPalette(true)}>
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true" focusable="false"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 5 5" /></svg>
+        <button className="rail-search" aria-label={sidebarCollapsed ? "Search Ctrl K" : undefined} title={sidebarCollapsed ? "Search (Ctrl K)" : undefined} onClick={() => setPalette(true)}>
+          <NavigationIcon name="search" identity={navigationIdentity} />
           <span className="rail-search-label">Search</span>
           <kbd>Ctrl K</kbd>
         </button>
-        <nav id="primary-navigation" ref={railNav} className={railPill ? `has-pill${railPill.moving ? " is-moving" : ""}` : undefined}>
+        <div className="rail-scroll">
+        <nav aria-label="Primary navigation" id="primary-navigation" ref={railNav} className={railPill ? `has-pill${railPill.moving ? " is-moving" : ""}` : undefined}>
           {railPill && <span className={`rail-pill is-${railPill.tone}${railPill.moving ? " is-moving" : ""}`} aria-hidden="true" onTransitionEnd={(e) => { if (e.propertyName === "transform") railPill.rest(); }} style={{ transform: `translate(${railPill.left}px, ${railPill.top}px)`, width: railPill.width, height: railPill.height }} />}
           {navItems.map(([id, name, , group], index) => (
             <React.Fragment key={id}>
             {(index === 0 || navItems[index - 1][3] !== group) && <p className="nav-group-label" aria-hidden="true">{group}</p>}
             <button
               aria-current={page === id ? "page" : undefined}
+              aria-label={sidebarCollapsed ? name : undefined}
               title={sidebarCollapsed ? name : undefined}
               onClick={() => go(id)}
             >
               <span className="nav-symbol" aria-hidden="true">
-                {id === "engineering" ? <span className="division-mark is-eng" /> : id === "assets" ? <span className="division-mark is-amg" /> : <WorkspaceIcon name={modules.find(module => module.id === id)?.icon || id} />}
+                <NavigationIcon name={id} identity={navigationIdentity} />
               </span>
               <span className="nav-label">{name}</span>
               {id === "inbox" && pending.length > 0 && (
@@ -1109,6 +1115,7 @@ function App() {
           ))}
         </nav>
         {data.profile.principal === "it_admin" && modules.some(m => m.status === "planned") && <details><summary>Planned</summary>{modules.filter(m => m.status === "planned").map(m => <button key={m.id} onClick={() => { nav("settings"); history.replaceState({}, "", m.path); setPlanned(m.id); }}>{m.label}</button>)}</details>}
+        </div>
         <div className="rail-bottom">
           <div className="rail-profile">
             <span className="avatar" aria-hidden="true">
@@ -1130,29 +1137,16 @@ function App() {
             <small className="rail-profile-role">{bothDivisions ? "Both divisions" : canSee.eng ? "Engineering" : canSee.amg ? "Asset Management" : label(data.profile.principal)}</small>
             
           </div>
+          {canViewAs && <button className="rail-view-as" type="button" aria-label={sidebarCollapsed ? "View as Read-only access" : undefined} title={sidebarCollapsed ? "View as another person" : undefined} onClick={() => setImpersonationOpen(true)}><NavigationIcon name="view-as" identity={navigationIdentity} /><span>View as{' '}<span className="rail-action-detail">Read-only access</span></span></button>}
           <div className="rail-account-actions">
             <span className="rail-account-divider" aria-hidden="true" />
             <button
               onClick={() => void signOut()}
+              aria-label="Sign out"
               title={sidebarCollapsed ? "Sign out" : undefined}
             >
               <span className="sign-out-label">Sign out</span>
-              <svg
-                className="sign-out-icon"
-                viewBox="0 0 24 24"
-                width="18"
-                height="18"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.6"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-                focusable="false"
-              >
-                <path d="M10 17l5-5-5-5M15 12H3" />
-                <path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7" />
-              </svg>
+              <NavigationIcon name="sign-out" identity={navigationIdentity} />
             </button>
           </div>
         </div>
@@ -1179,7 +1173,7 @@ function App() {
           ) : <strong>{data.profile.principal === "client" ? "Your projects" : data.profile.principal === "contractor" ? "Your engagements" : "Audit workspace"}</strong>}
           {data.country?.can_manage && <RegionControl value={data.region || 'all'} onChange={value => void refresh(backend, isCountryCode(value) ? value : null)} />}
           <div className="top-actions">
-            {canViewAs && <button type="button" onClick={() => setImpersonationOpen(true)}>View as…</button>}
+            {canViewAs && <button className="mobile-view-as" type="button" onClick={() => setImpersonationOpen(true)}>View as…</button>}
             <button className="search-command" onClick={() => setPalette(true)}>
               Find or do something <kbd>Ctrl K</kbd>
             </button>
@@ -1639,7 +1633,7 @@ function App() {
       </div>
       <dialog ref={mobileDialog} className="glass-overlay navigation-sheet" aria-label="Workspace navigation" onCancel={() => setMobileMenu(false)}>
         <button onClick={() => setMobileMenu(false)}>Close navigation</button>
-        <nav>{navItems.map(([id, name]) => <button key={id} aria-current={page === id ? "page" : undefined} onClick={() => go(id)}>{name}</button>)}</nav>
+        <nav>{navItems.map(([id, name]) => <button key={id} aria-current={page === id ? "page" : undefined} onClick={() => go(id)}><NavigationIcon name={id} identity={navigationIdentity} />{name}</button>)}</nav>
       </dialog>
       <dialog ref={notificationsDialog} className="glass-overlay" aria-label="Your notifications" onCancel={() => setNotificationsOpen(false)}>
         <button type="button" onClick={() => setNotificationsOpen(false)}>Close notifications</button>

@@ -6,7 +6,7 @@ test("IT Admin can explore every role without changing identity or contacting bu
   await page.goto("/");
   await page.getByLabel("Development profile").selectOption("test-it");
   await page.getByRole("button", { name: "Log in", exact: true }).click();
-  await page.getByRole("button", { name: "View as…", exact: true }).click();
+  await page.getByRole("button", { name: /^View as(?:…| Read-only access)$/ }).click();
   await page.getByRole("button", { name: "Explore sample roles" }).click();
   await expect(page).toHaveURL(/\/profiles$/);
   await expect(page.getByLabel("Preview profile")).toBeVisible();
@@ -52,7 +52,7 @@ test("sample role screen is accessible on a narrow viewport and restricted to IT
   await page.goto("/");
   await page.getByLabel("Development profile").selectOption("test-it");
   await page.getByRole("button", { name: "Log in", exact: true }).click();
-  await page.getByRole("button", { name: "View as…", exact: true }).click();
+  await page.getByRole("button", { name: /^View as(?:…| Read-only access)$/ }).click();
   await page.getByRole("button", { name: "Explore sample roles" }).click();
   await page.getByLabel("Preview profile").selectOption("central_director");
   for (const tab of ["Overview", "Assignments", "Documents", "Permissions"]) {
@@ -69,5 +69,5 @@ test("sample role screen is accessible on a narrow viewport and restricted to IT
   await page.evaluate(() => { history.pushState({}, "", "/profiles"); dispatchEvent(new PopStateEvent("popstate")); });
   await expect(page.getByText("Sample roles are restricted.", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Preview profile")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "View as…", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^View as(?:…| Read-only access)$/ })).toHaveCount(0);
 });
