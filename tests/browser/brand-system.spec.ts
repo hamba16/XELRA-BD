@@ -8,6 +8,9 @@ test("XELRA brand, ink actions and decision-first dashboard survive themes and l
   await expect(page.locator('.signin-wordmark')).toHaveAttribute('src', '/brand/xelra/wordmark-dark.svg');
   await expect.poll(() => page.locator('.signin-wordmark').evaluate((img) => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
   await expect(page.getByRole('button', { name: 'Log in', exact: true })).toHaveCSS('color', 'rgb(255, 255, 255)');
+  await expect(page.locator('.signin-wordmark')).toHaveAttribute('src', '/brand/xelra/wordmark-dark.svg');
+  await expect.poll(() => page.locator('.signin-wordmark').evaluate((img) => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  await expect(page.getByRole('button', { name: 'Log in', exact: true })).toHaveCSS('color', 'rgb(255, 255, 255)');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sign in');
   await expect(page.locator('.signin')).not.toContainText('Live the Future');
   await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', '/manifest.webmanifest');
