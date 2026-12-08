@@ -24,4 +24,16 @@ Audit inventories, integration, design, documentation consolidation and gates re
 Hosted migration parity UNVERIFIED; hosted documents invoker/advisors UNVERIFIED.
 Migration/code agreement and impersonation acceptance NOT RUN.
 Provider deployment state, Auth0/R2 acceptance and font licensing UNVERIFIED.
-NEXT: Resolve the remaining scanner classifications under section C before resuming Phase 0 step 3.
+Amendment 2 applied: secret-scan v2, proof rules R0 to R7; scanner commit a57ab2b.
+Scan command: node.exe scripts/audit/secret-scan.mjs --remote XELRA; exit 0.
+Counts: {"benign":254,"review":0,"real_unpublished":0,"real_published":0}
+By rule: {"R2-local-default-db-credential":81,"R3-expression-not-literal":83,"R3-identifier-not-literal":27,"R7-synthetic-test-or-ci-value":15,"R4-pem-header-only-mention":48}
+Samples R2-local-default-db-credential: [{"file":".github/workflows/ci.yml","commit":"707a556","shape":"host 127.0.0.1, well-known default password"},{"file":".github/workflows/restore-drill.yml","commit":"707a556","shape":"host 127.0.0.1, well-known default password"},{"file":"docs/source/README.infrastructure.previous.md","commit":"707a556","shape":"host 127.0.0.1, well-known default password"}]
+Samples R3-expression-not-literal: [{"file":"files/xelra-lab/xelra-lab/src/worker/ops-cron.mjs","commit":"707a556","shape":"17 chars, entropy 3.6, identifier-like"},{"file":"packages/lab/src/worker/ops-cron.mjs","commit":"707a556","shape":"17 chars, entropy 3.6, identifier-like"},{"file":"workers/edge/notifications.mjs","commit":"707a556","shape":"17 chars, entropy 3.6, identifier-like"}]
+Samples R3-identifier-not-literal: [{"file":"infrastructure/terraform/main.tf","commit":"707a556","shape":"21 chars, entropy 3.4, identifier-like"},{"file":"infrastructure/terraform/main.tf","commit":"18026e1","shape":"21 chars, entropy 3.4, identifier-like"},{"file":"infrastructure/terraform/main.tf","commit":"fe2cc34","shape":"21 chars, entropy 3.4, identifier-like"}]
+Samples R7-synthetic-test-or-ci-value: [{"file":"infrastructure/terraform/tests/existing_project.tftest.hcl","commit":"707a556","shape":"33 chars, entropy 4.1, base64-like"},{"file":"infrastructure/terraform/tests/existing_project.tftest.hcl","commit":"18026e1","shape":"33 chars, entropy 4.1, base64-like"},{"file":"infrastructure/terraform/tests/existing_project.tftest.hcl","commit":"fe2cc34","shape":"33 chars, entropy 4.1, base64-like"}]
+Samples R4-pem-header-only-mention: [{"file":"tests/auth-session.test.mjs","commit":"707a556","shape":"header with 5 base64 chars (no key body)"},{"file":"tests/auth-session.test.mjs","commit":"707a556","shape":"header with 22 base64 chars (no key body)"},{"file":"tests/auth-session.test.mjs","commit":"707a556","shape":"header with 22 base64 chars (no key body)"}]
+testKeyFingerprints: []
+STOP: R3 identifier proof ignores whether the matched value was quoted; a literal can be cleared as an expression.
+Mandatory random spot audit not completed; no seed recorded. Zero scanner count is not accepted as a pass.
+NEXT: Obtain an amendment correcting the R3 proof and specifying a fresh scan and spot audit.
