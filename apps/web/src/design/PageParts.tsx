@@ -1,5 +1,33 @@
-import type { ReactNode } from "react";
+import type { ComponentPropsWithRef, ReactNode } from "react";
 import { CountUp } from "./Animate";
+
+export type PageFamily = "overview" | "collection" | "detail" | "workflow" | "reader";
+type FamilySlots = ComponentPropsWithRef<"section"> & {
+  heading?: ReactNode; filters?: ReactNode; tabs?: ReactNode; kpis?: ReactNode;
+  aside?: ReactNode; actions?: ReactNode; pagination?: ReactNode; status?: ReactNode;
+};
+function Family({ kind, heading, filters, tabs, kpis, aside, actions, pagination, status, children, className = "", ...props }: FamilySlots & { kind: PageFamily }) {
+  return <section {...props} className={`family family-${kind} ${className}`} data-family={kind}>
+    {heading && <header className="family-header">{heading}{actions}</header>}
+    {status}{kpis && <div className="family-kpis">{kpis}</div>}
+    {filters && <div className="family-filters">{filters}</div>}{tabs}
+    {aside ? <div className="family-columns"><div className="family-body">{children}</div><aside className="family-aside">{aside}</aside></div> : children}
+    {!heading && actions}{pagination}
+  </section>;
+}
+export function Overview(props: FamilySlots) { return <Family {...props} kind="overview" />; }
+export function Collection(props: FamilySlots) { return <Family {...props} kind="collection" />; }
+export function Detail(props: FamilySlots) { return <Family {...props} kind="detail" />; }
+export function Workflow(props: FamilySlots) { return <Family {...props} kind="workflow" />; }
+export function Reader({ toolbar, thumbnails, detail, children, ...props }: FamilySlots & { toolbar?: ReactNode; thumbnails?: ReactNode; detail?: ReactNode }) {
+  return <Family {...props} kind="reader" heading={toolbar ?? props.heading} aside={detail ?? props.aside}>
+    <div className="reader-layout">{thumbnails}<div className="reader-table">{children}</div></div>
+  </Family>;
+}
+export function PageLayout({ kind, ...props }: FamilySlots & { kind: PageFamily }) {
+  const Component = { overview: Overview, collection: Collection, detail: Detail, workflow: Workflow, reader: Reader }[kind];
+  return <Component {...props} />;
+}
 
 /* Shared pieces for the side-menu pages, so every page opens the same way:
    a row of key figures, then calm panels. Red and navy appear only where something belongs to a division. */

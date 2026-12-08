@@ -1,3 +1,4 @@
+import { Detail } from "./design/PageParts";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { DecisionToast, useUndoDecision } from '../../../packages/lab/src/ui/UndoDecision';
 import type {
@@ -490,7 +491,7 @@ export function RequestWorkspace({
           </nav>
         </div>
         {selected && (
-          <aside
+          <Detail
             className="request-detail"
             ref={detailRef}
             tabIndex={-1}
@@ -688,7 +689,7 @@ export function RequestWorkspace({
                 {!detail.timeline.length && <p>No activity recorded.</p>}
               </>
             )}
-          </aside>
+          </Detail>
         )}
       </div>
     </section>

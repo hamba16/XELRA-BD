@@ -1,0 +1,10 @@
+:focus-visible { outline:3px solid var(--focus); outline-offset:3px; }
+main:focus { outline:none; }
+.skip { position:fixed; left:1rem; top:-100px; z-index:100; padding:1rem; color:var(--action-on); background:var(--action); }
+.skip:focus { top:1rem; }
+.visually-hidden,.sr-only { position:absolute !important; width:1px !important; height:1px !important; padding:0 !important; margin:-1px !important; overflow:hidden !important; clip-path:inset(50%) !important; white-space:nowrap !important; border:0 !important; }
+[hidden] { display:none !important; }
+@media (prefers-reduced-motion:reduce) { html *,html *::before,html *::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; } }
+html[data-motion="reduce"] *,html[data-motion="reduce"] *::before,html[data-motion="reduce"] *::after { animation:none !important; transition:none !important; }
+@media (pointer:coarse) { html button,html select,html input:not([type="checkbox"]):not([type="radio"]),html summary { min-height:44px; } }
+@media (forced-colors:active) { html button,html input,html select,html textarea { border:1px solid ButtonText; } :focus-visible { outline-color:Highlight; } }

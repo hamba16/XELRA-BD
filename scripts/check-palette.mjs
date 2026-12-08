@@ -15,8 +15,7 @@ function walk(directory) {
       continue;
     }
     if (!/\.(css|tsx?|svg)$/.test(name) ||
-      path.startsWith(allowedDir) ||
-      (`${path}${sep}`).startsWith(allowedDir)) continue;
+      false) continue;
     readFileSync(path, "utf8").split("\n").forEach((line, index) => {
       if (literal.test(line) && !line.includes("xelra-allow-color")) {
         offenders.push(`${path}:${index + 1}: ${line.trim().slice(0, 100)}`);
@@ -27,7 +26,7 @@ function walk(directory) {
 
 walk(root);
 if (offenders.length) {
-  console.log(`${offenders.length} colour literal(s) outside ${allowedDir}`);
+  console.log(`${offenders.length} colour literal(s) outside the shared token authority`);
   offenders.slice(0, 200).forEach((offender) => console.log(`  ${offender}`));
   if (strict) process.exit(1);
 } else {

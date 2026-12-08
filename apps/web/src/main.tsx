@@ -1,6 +1,5 @@
 import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import "@fontsource-variable/inter";
 import { AuthenticationProvider, authConfigured, authEnabled, syntheticAuth, useAuthentication } from "./auth";
 import { type Lens } from "../../../packages/lab/src/ui/LensSwitcher";
 import {
@@ -23,6 +22,8 @@ import {
 } from "./data";
 import { writeWorkspacePreferences, readWorkspacePreferences, type WorkspacePreferences } from "./workspace-preferences";
 import "./style.css";
+import { modules } from "./modules";
+import { PageLayout } from "./design/PageParts";
 import { GlassProvider } from "./design/GlassProvider";
 import { SectionScope } from "./design/SectionScope";
 import { CountUp, useRailPill } from "./design/Animate";
@@ -122,6 +123,10 @@ function App() {
   const [avatarUrl, setAvatarUrl] = useState("");
   const [avatarStatus, setAvatarStatus] = useState("");
   const [settingsStatus, setSettingsStatus] = useState("");
+  const [planned, setPlanned] = useState(new URLSearchParams(location.search).get("planned") || "");
+  const [mobileMenu, setMobileMenu] = useState(false);
+  const mobileDialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => { if (mobileMenu) mobileDialog.current?.showModal(); else mobileDialog.current?.close(); }, [mobileMenu]);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [queueCount, setQueueCount] = useState(0),
     [queueOpen, setQueueOpen] = useState(false),
@@ -362,25 +367,11 @@ function App() {
   // Division pages in the side menu are the way to focus on one division; there is no separate "Showing" switch.
   const managesPeople = can("people.read") || can("people.manage") || can("hr.manage");
   const managesFinance = can("finance.read") || can("finance.manage") || can("payroll.read");
-  const navItems = [
-    ["inbox", "Home", "", "Work"],
-    ["requests", "Requests", "", "Work"],
-    ["projects", "Projects", "projects.read", "Work"],
-    ["documents", "Documents", "", "Work"],
-    ["capture", "Field reports", "", "Work"],
-    ...(canSee.eng ? [["engineering", "Engineering", "projects.read", "Divisions"]] : []),
-    ...(canSee.amg ? [["assets", "Asset Management", "projects.read", "Divisions"]] : []),
-    ["people", managesPeople ? "People" : "My records", "", managesPeople ? "Company" : "Me"],
-    ["finance", managesFinance ? "Finance" : "Pay and claims", "", managesPeople || managesFinance ? "Company" : "Me"],
-    ["help", "Helpdesk", "", "Support"],
-    ["admin", "Administration", "ops.read", "Support"],
-    ["settings", "Settings", "", "Support"],
-  ].filter(
-    ([id, , perm]) =>
-      (!(id === "finance" || id === "people" || id === "capture") || data?.profile.principal === "staff" || (id === "capture" && data?.profile.principal === "contractor")) && (!perm ||
-      can(perm) ||
-      (id === "projects" && Boolean(data?.projects.length))),
-  );
+  const navItems = modules.filter(m => m.status !== "planned")
+    .filter(m => (!m.roles.length || (data && m.roles.includes(data.profile.principal))) &&
+      (!m.division || (m.division === "ENG" ? canSee.eng : canSee.amg)) &&
+      (!m.permission || can(m.permission) || (m.id === "projects" && Boolean(data?.projects.length))))
+    .map(m => [m.id, m.id === "people" && !managesPeople ? "My records" : m.id === "finance" && !managesFinance ? "Pay and claims" : m.label, m.permission || "", m.group]);
   const bothDivisions = canSee.eng && canSee.amg;
   useEffect(() => {
     if (!backend || !data?.profile.can_impersonate) {
@@ -393,6 +384,7 @@ function App() {
       .catch((e) => setImpersonationStatus((e as Error).message));
   }, [backend, data?.profile.id, data?.profile.can_impersonate]);
   function go(id: string) {
+    setPlanned(""); setMobileMenu(false);
     nav(id);
   }
   const commands: Command[] = navItems.map(([id, name]) => ({
@@ -964,6 +956,12 @@ function App() {
   // Numbers appear once, where they are used. Only Projects keeps a summary row.
   const calmGroup: Record<string, string> = { requests: "Work", projects: "Work", capture: "Work", people: "Company", finance: "Company", help: "Support", settings: "Support" };
   const heroStats: Record<string, HeroStat[]> = {
+    inbox: [
+      ...(canSee.eng ? [{ label: "Engineering projects", value: projects.filter(p => p.division === "ENG").length }] : []),
+      ...(canSee.amg ? [{ label: "Asset projects", value: projects.filter(p => p.division === "AMG").length }] : []),
+      { label: "Decisions needing me", value: pending.length },
+      { label: "Waiting to sync", value: queueCount },
+    ],
     projects: [
       { label: "Projects", value: projects.length },
       { label: "Budget", value: budget ? ugxShort(budget) : "—" },
@@ -1014,7 +1012,7 @@ function App() {
           <button type="button" onClick={() => void endImpersonation()}>Exit</button>
         </div>
       )}
-      <aside className="rail lg chrome-rail">
+      <aside className="rail chrome-rail">
         <SidebarDrafting />
         <div className="rail-brand-row">
           <button className="brand-link" aria-label="XELRA overview" onClick={() => nav("inbox")}>
@@ -1080,6 +1078,7 @@ function App() {
             </React.Fragment>
           ))}
         </nav>
+        {data.profile.principal === "it_admin" && <details><summary>Planned</summary>{modules.filter(m => m.status === "planned").map(m => <button key={m.id} onClick={() => { nav("settings"); history.replaceState({}, "", m.path); setPlanned(m.id); }}>{m.label}</button>)}</details>}
         <div className="rail-bottom">
           <div className="rail-profile">
             <span className="avatar" aria-hidden="true">
@@ -1129,14 +1128,16 @@ function App() {
         </div>
       </aside>
       <div className="workspace">
-        <header ref={topbarRef} className="topbar lg chrome-top">
+        <header ref={topbarRef} className="topbar glass-bar chrome-top">
+          <button className="mobile-menu-button" type="button" onClick={() => setMobileMenu(true)} aria-label="Open navigation">Menu</button>
+          <p className="top-title"><strong>{modules.find(m => m.id === page)?.label || title}</strong><small>{lens === "combined" ? "Your authorised workspace" : lens === "eng" ? "Engineering scope" : "Asset Management scope"}</small></p>
           {data.profile.principal === "staff" || data.profile.principal === "it_admin" ? (
             (canSee.eng && canSee.amg) ? (
               <LiquidSegmented
                 label="Division"
                 value={lens}
                 options={[
-                  { value: "combined", label: "My view" },
+                  { value: "combined", label: "Combined" },
                   { value: "eng", label: "Engineering" },
                   { value: "amg", label: "Asset Management" },
                 ]}
@@ -1159,6 +1160,7 @@ function App() {
           className={page === "inbox" ? "home-page" : undefined}
           tabIndex={-1}
         >
+          <PageLayout kind={modules.find(m => m.id === page)?.family || "overview"}>
           {!["assets", "engineering", "documents", "__style"].includes(page) && (knownPages.includes(page) ? (
             <PageHero
               tone={heroTone}
@@ -1340,7 +1342,7 @@ function App() {
             return (
               <div className={`home-calm${bothDivisions ? " is-director" : ""}`}>
                 {bothDivisions && (
-                  <Suspense fallback={null}>
+                  <Suspense fallback={<p role="status">Loading…</p>}>
                     <MorningBoard backend={backend} pending={pending.length} oldestDays={oldest} onOpenFinance={() => nav("finance")} />
                   </Suspense>
                 )}
@@ -1392,7 +1394,7 @@ function App() {
                     </div>
                   </section>
                   {bothDivisions
-                    ? <Suspense fallback={null}><NeedsAttention backend={backend} onOpenRequests={() => nav("requests")} onOpenRegisters={() => nav("people")} /></Suspense>
+                    ? <Suspense fallback={<p role="status">Loading…</p>}><NeedsAttention backend={backend} onOpenRequests={() => nav("requests")} onOpenRegisters={() => nav("people")} /></Suspense>
                     : activity}
                 </div>
                 {bothDivisions && lens === "combined" && (
@@ -1462,7 +1464,7 @@ function App() {
               </div>
             );
           })()}
-          {page === "requests" && <Suspense fallback={null}><RequestsOverview backend={backend} data={data} onDecide={decide} /></Suspense>}
+          {page === "requests" && <Suspense fallback={<p role="status">Loading…</p>}><RequestsOverview backend={backend} data={data} onDecide={decide} /></Suspense>}
           {page === "requests" && (
             <RequestWorkspace
               key={`${data.profile.id}-${lens}`}
@@ -1472,7 +1474,7 @@ function App() {
               onChanged={() => refresh()}
             />
           )}
-          {page === "projects" && <Suspense fallback={<p>Loading workspace?</p>}><BusinessWorkspace mode="projects" backend={backend} data={data} onChanged={() => void refresh()} /></Suspense>}
+          {page === "projects" && <Suspense fallback={<p>Loading workspace…</p>}><BusinessWorkspace mode="projects" backend={backend} data={data} onChanged={() => void refresh()} /></Suspense>}
           {page === "engineering" && <Suspense fallback={<p>Loading Engineering…</p>}><EngineeringWorkspace
             backend={backend} data={data} onOpenDocuments={() => nav("documents")} onOpenProjects={() => nav("projects")}
             onOpenRequests={() => nav("requests")} onOpenFieldReports={() => nav("capture")}
@@ -1480,15 +1482,15 @@ function App() {
           {page === "assets" && <Suspense fallback={<p>Loading Asset Management…</p>}><AssetWorkspace
             backend={backend} data={data} onOpenDocuments={() => nav("documents")} onOpenProjects={() => nav("projects")}
             onOpenRequests={() => nav("requests")} onDecide={decide} onRefresh={() => void refresh()} /></Suspense>}
-          {page === "documents" && <Suspense fallback={<p>Loading documents?</p>}><DocumentWorkspace
+          {page === "documents" && <Suspense fallback={<p>Loading documents…</p>}><DocumentWorkspace
             key={`${data.profile.id}-${lens}`} backend={backend} profile={data.profile}
             division={lens === "combined" ? null : lens === "eng" ? "ENG" : "AMG"}
             sampleMode={sampleMode} onChanged={() => void refresh()} tone={heroTone}
             onNewFieldReport={canFieldReport ? () => nav("capture") : undefined} /></Suspense>}
-          {page === "people" && <Suspense fallback={<p>Loading workspace?</p>}><BusinessWorkspace mode="people" backend={backend} data={data} onChanged={() => void refresh()} /></Suspense>}
+          {page === "people" && <Suspense fallback={<p>Loading workspace…</p>}><BusinessWorkspace mode="people" backend={backend} data={data} onChanged={() => void refresh()} /></Suspense>}
           {page === "capture" && (
             <div className="calm-page field-page">
-              <Suspense fallback={null}><FieldFigures key={queueCount} backend={backend} queueCount={queueCount} /></Suspense>
+              <Suspense fallback={<p role="status">Loading…</p>}><FieldFigures key={queueCount} backend={backend} queueCount={queueCount} /></Suspense>
             <section className={`sync-strip x-glass${syncError ? " is-error" : queueCount ? " is-waiting" : ""}`} aria-label="Sync status">
               <span className="sync-strip-icon" aria-hidden="true">{syncError ? "!" : queueCount ? "◷" : "✓"}</span>
               <div className="sync-strip-copy">
@@ -1541,7 +1543,8 @@ function App() {
             </div>
           )}
           {page === "finance" && <Suspense fallback={<p>Loading finance workspace…</p>}><FinanceWorkspace backend={backend} data={data} chartStyle={financeChartStyle} /></Suspense>}
-          {page === "settings" && <Suspense fallback={<p>Loading settings…</p>}>
+          {planned && data.profile.principal === "it_admin" && <section className="planned-status matte" aria-label="Planned module status"><h2>{modules.find(m => m.id === planned)?.label}</h2><p>Planned module</p><p>{modules.find(m => m.id === planned)?.exists}</p><p>{modules.find(m => m.id === planned)?.missing}</p><button onClick={() => { setPlanned(""); history.replaceState({}, "", "/settings"); }}>Back to settings</button></section>}
+          {page === "settings" && !planned && <Suspense fallback={<p>Loading settings…</p>}>
             <SettingsWorkspace
               profile={data.profile}
               preferences={{ theme, financeChartStyle }}
@@ -1559,8 +1562,8 @@ function App() {
             {settingsStatus && <p role="status" className={settingsStatus.includes("could not") || settingsStatus.includes("invalid") ? "notice error" : "muted"}>{settingsStatus}</p>}
           </Suspense>}
           {page === "__style" && import.meta.env.DEV && <DesignStylePage />}
-          {page === "help" && <Suspense fallback={<p>Loading workspace?</p>}><BusinessWorkspace mode="help" backend={backend} data={data} onChanged={() => void refresh()} /></Suspense>}
-          {page === "admin" && can("ops.read") && <><Health backend={backend} /><Suspense fallback={<p>Loading audit verification?</p>}><BusinessWorkspace mode="admin" backend={backend} data={data} onChanged={() => void refresh()} /></Suspense></>}
+          {page === "help" && <Suspense fallback={<p>Loading workspace…</p>}><BusinessWorkspace mode="help" backend={backend} data={data} onChanged={() => void refresh()} /></Suspense>}
+          {page === "admin" && can("ops.read") && <><Health backend={backend} /><Suspense fallback={<p>Loading audit verification…</p>}><BusinessWorkspace mode="admin" backend={backend} data={data} onChanged={() => void refresh()} /></Suspense></>}
           {page === "admin" && !can("ops.read") && <Empty title="Administration is restricted." text="This workspace role cannot view operational health or audit tools." />}
           {![
             "inbox",
@@ -1589,35 +1592,21 @@ function App() {
               session
             </p>
           )}
+          </PageLayout>
           <footer className="app-footer">
             XELRA by Dreniak <span>Pre-production workspace</span>
           </footer>
         </main>
-        <nav className="mobile-nav lg chrome-tabbar">
-          {page === "settings" ? <>
-            <button onClick={() => nav("inbox")}><WorkspaceIcon name="inbox" /><span>Home</span></button>
-            <button onClick={() => nav(data.profile.principal === "staff" ? "finance" : "projects")}><WorkspaceIcon name={data.profile.principal === "staff" ? "finance" : "projects"} /><span>{data.profile.principal === "staff" ? "Finance" : "Projects"}</span></button>
-            <button onClick={() => setPalette(true)}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 5 5" /></svg><span>Find</span></button>
-            <button aria-current="page" onClick={() => nav("settings")}><WorkspaceIcon name="settings" /><span>Profile</span></button>
-          </> : <>
-            <button
-              aria-current={page === "inbox" ? "page" : undefined}
-              onClick={() => nav("inbox")}
-            >
-              Inbox
-            </button>
-            {(data.profile.principal === "staff" || data.profile.principal === "contractor") ? <button
-              aria-current={page === "capture" ? "page" : undefined}
-              onClick={() => nav("capture")}
-            >
-              Capture
-            </button> : <button aria-current={page === "projects" ? "page" : undefined} onClick={() => nav("projects")}>Projects</button>}
-            <button onClick={() => setPalette(true)}>Find</button>
-            <button aria-current={page === "settings" ? "page" : undefined} onClick={() => nav("settings")}>Settings</button>
-            <button onClick={() => void signOut()}>Sign out</button>
-          </>}
+        <nav className="mobile-nav glass-bar" aria-label="Mobile workspace">
+          {navItems.map(([id, name]) => <button key={id} aria-current={page === id ? "page" : undefined} onClick={() => go(id)}>{name}</button>)}
+          <button onClick={() => setPalette(true)}>Find</button>
+          <button onClick={() => void signOut()}>Sign out</button>
         </nav>
       </div>
+      <dialog ref={mobileDialog} className="glass-overlay navigation-sheet" aria-label="Workspace navigation" onCancel={() => setMobileMenu(false)}>
+        <button onClick={() => setMobileMenu(false)}>Close navigation</button>
+        <nav>{navItems.map(([id, name]) => <button key={id} aria-current={page === id ? "page" : undefined} onClick={() => go(id)}>{name}</button>)}</nav>
+      </dialog>
       <dialog
         ref={dialog}
         onCancel={() => setPalette(false)}
@@ -1819,7 +1808,7 @@ function HomeActivity({ backend, myRequests, myOpen, onSeeAll, compact = false }
       )}
       {tab === "mine" && !mine && <p className="home-empty">Requests you send will appear here with their progress.</p>}
       {tab !== "mine" && (
-        <Suspense fallback={null}>
+        <Suspense fallback={<p role="status">Loading…</p>}>
           <NotificationsCard backend={backend} embedded heading={tab === "all" && Boolean(mine)}
             emptyText={tab === "all" && !mine ? "You're all caught up. Requests you send and updates on your work will appear here." : "You are all caught up."} />
         </Suspense>

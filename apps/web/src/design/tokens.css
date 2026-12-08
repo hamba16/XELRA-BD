@@ -1,6 +1,0 @@
-.app-canvas {
-  background: color-mix(in oklab, var(--section) 3.5%, var(--canvas));
-  color: var(--text);
-  font-family: var(--font-ui);
-  min-height: 100dvh;
-}

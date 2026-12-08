@@ -27,7 +27,7 @@ export default function DocumentReader({ document: record, profile, preview, onC
   const image = !!file && ['image/jpeg', 'image/png', 'image/webp'].includes(file.type);
   const pdf = file?.type === 'application/pdf';
   const changeZoom = (amount: number) => setZoom(value => Math.max(.5, Math.min(2, value + amount)));
-  return <dialog ref={dialog} role="dialog" className="reader-dialog" aria-label={`Preview ${record.title}`} onCancel={onClose} onKeyDown={event => {
+  return <dialog ref={dialog} role="dialog" className="reader-dialog glass-overlay" aria-label={`Preview ${record.title}`} onCancel={onClose} onKeyDown={event => {
     if (event.target instanceof HTMLInputElement) return;
     if (['+', '=', '-', '0'].includes(event.key)) { event.preventDefault(); if (event.key === '0') setZoom(1); else changeZoom(event.key === '-' ? -.25 : .25); }
     if (pdf && ['ArrowLeft', 'ArrowRight'].includes(event.key)) { event.preventDefault(); setPage(value => Math.max(1, value + (event.key === 'ArrowRight' ? 1 : -1))); }
