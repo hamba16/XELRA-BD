@@ -113,7 +113,7 @@ export default function EngineeringWorkspace({ backend, data, onOpenDocuments, o
               </p>
             </li>;
           })}
-        </ul> : <p className="muted">No Engineering projects are in view for your profile.</p>}
+        </ul> : <p className="muted">No Engineering projects are in view for your profile. Start with the sector delivery gates in Documents, then use Projects to agree a real scope, milestones and evidence before tracking delivery.</p>}
       </section>
 
       <section className="eng-card eng-approvals" aria-labelledby="eng-approvals">
@@ -135,7 +135,7 @@ export default function EngineeringWorkspace({ backend, data, onOpenDocuments, o
           : engReports.length ? <ul className="eng-list">{engReports.slice(0, 3).map(r => <li key={r.id}>
             <strong>{firstLine(r.note)}</strong><small>{r.project} · {shortDate(r.captured_at)}{r.photos?.length ? ` · ${r.photos.length} photo${r.photos.length === 1 ? '' : 's'}` : ''}</small>
           </li>)}</ul>
-          : !reports.loading && <p className="muted">No site reports yet.</p>}
+          : !reports.loading && <p className="muted">No site reports yet. Use the site inspection or diary outline in Documents, capture observations and photos in Field reports, then sync and review the confirmed record.</p>}
         <footer><button type="button" className="link-button eng-link" onClick={onOpenFieldReports}>All field reports →</button><button type="button" onClick={onNewFieldReport}>New field report</button></footer>
       </section>
 
@@ -153,7 +153,7 @@ export default function EngineeringWorkspace({ backend, data, onOpenDocuments, o
         <header><h2 id="eng-docs">Documents</h2></header>
         {working.length ? <ul className="eng-list">{working.slice(0, 3).map(d => <li key={d.id}>
           <strong>{d.title}</strong><small className="doc-no">{d.doc_no} · {d.status === 'in_review' ? 'in review' : 'draft'}</small>
-        </li>)}</ul> : <p className="muted">No drafts or documents in review.</p>}
+        </li>)}</ul> : <p className="muted">No drafts or documents in review. Documents offers inspection reports, test reports and design review outlines. Adapt an outline into a numbered draft, submit it for review, then release it with authority.</p>}
         <footer><button type="button" className="link-button eng-link" onClick={onOpenDocuments}>Engineering documents →</button></footer>
       </section>
     </div>

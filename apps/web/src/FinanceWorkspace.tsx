@@ -4,12 +4,12 @@ import { csvExport, parseCsv, statementCsv, groupMatches } from "../../../packag
 import { reconcile, type Line } from "../../../packages/lab/src/lib/recon";
 import { Action, DivisionField, LoadState, Records, RpcForm, options, text, useRpc, type Row } from "./workflow-ui";
 import type { FinanceChartStyle } from "./workspace-preferences";
+import { formatLegacyUgx } from "./money";
+import { WORKSPACE_EMPTY_STATES } from "./reference/empty-states";
 import { FigureRow, Panel } from './design/PageParts';
 
 type Props = { backend: Backend; data: Snapshot };
-const money = (amount: number) => new Intl.NumberFormat("en-UG", {
-  style: "currency", currency: "UGX", maximumFractionDigits: 0,
-}).format(amount);
+const money = (amount: number) => Number.isSafeInteger(amount) ? formatLegacyUgx(amount) : "Unavailable";
 export function saveCsv(name: string, content: string) {
   const url = URL.createObjectURL(new Blob([content], { type: "text/csv;charset=utf-8" }));
   const link = document.createElement("a"); link.href = url; link.download = name; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -28,7 +28,7 @@ function FinancialRecordList({ backend, data, procurement = false }: Props & { p
   const draftKey = `${procurement ? "procurement:" : ""}${selected?.id || "new"}:${selected?.version || 0}`;
   return <section className="workflow-stack"><LoadState {...list} />
     {procurement && !list.loading && !list.error && <p className="muted">Showing {rows.length} procurement records from this page of permitted financial records. Other pages may contain more.</p>}
-    <Records state={list} rows={rows.map(row => ({ ...row, total_ugx: money(Number(row.total_ugx)) }))} columns={[["title", "Record"], ["kind", "Type"], ["number", "Number"], ["total_ugx", "UGX"], ["approval_status", "Approval"], ["status", "Status"]]} onSelect={r => { if (r.status === "draft") setSelected(r); }} />
+    <Records state={list} empty={offset ? undefined : WORKSPACE_EMPTY_STATES[procurement ? "procurement" : "finance"]} rows={rows.map(row => ({ ...row, total_ugx: money(Number(row.total_ugx)) }))} columns={[["title", "Record"], ["kind", "Type"], ["number", "Number"], ["total_ugx", "UGX"], ["approval_status", "Approval"], ["status", "Status"]]} onSelect={r => { if (r.status === "draft") setSelected(r); }} />
     <div className="actions"><button disabled={!offset} onClick={() => setOffset(n => n - 50)}>Previous financial records</button><button disabled={(list.data?.length || 0) < 50} onClick={() => setOffset(n => n + 50)}>Next financial records</button>{selected && <button onClick={() => setSelected(null)}>Create another draft</button>}</div>
     {rows.filter(r => r.created_by === profile.id).map(r => <div className="actions" key={String(r.id)}><span>{text(r.title)}</span>
       {r.status === "draft" && ["expense", "requisition"].includes(String(r.kind)) && <Action backend={backend} name="submit_financial_record" args={{ p_id: r.id }} onDone={list.reload}>Submit for approval</Action>}

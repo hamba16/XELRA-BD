@@ -227,6 +227,7 @@ export default function DocumentWorkspace({ backend, profile, division, sampleMo
       {!list.loading && !list.error && !items.length && <div className="empty x-glass">
         <h3>No documents here yet.</h3>
         <p>{filters.search || filters.status !== 'all' ? 'Try clearing the search or status filter.' : canCreate ? 'Use New document to start a numbered draft in this library.' : 'Documents appear here once they are released to you.'}</p>
+        {!filters.search && filters.status === 'all' && <><p>Browse templates for Engineering reports, Asset Management decision packs and draft policies, or open the operating reference library for procedures and catalogues.</p><p className="muted">Draft → controlled review → authorised release → revision history. Policy adoption and specialist acceptance remain separate.</p><button type="button" onClick={() => setTemplatesOpen(true)}>Find a starting template</button></>}
       </div>}
       {(offset > 0 || list.data?.has_more) && <div className="actions"><button disabled={list.loading || !offset} onClick={() => { setOffset(n => Math.max(0, n - 50)); setSelected(''); }}>Previous documents</button>
         <span>Page {offset / 50 + 1}</span><button disabled={list.loading || !list.data?.has_more} onClick={() => { setOffset(n => n + 50); setSelected(''); }}>Next documents</button></div>}

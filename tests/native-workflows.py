@@ -38,7 +38,9 @@ try:
     run([BIN['pg_ctl'], '-D', str(FOLDER / 'data'), '-l', str(FOLDER / 'server.log'), '-o', f'-h 127.0.0.1 -p {PORT} -F', '-w', 'start'])
     started = True
     run(PSQL + ['-f', str(ROOT / 'tests/bootstrap-postgres.sql')])
-    run(PSQL + ['-c', "create schema auth; create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$; grant usage on schema auth to authenticated; grant execute on function auth.uid() to authenticated;"])
+    # Match the structural Auth stub used by the PGlite harness. This is not
+    # genuine JWT acceptance: the identity migration needs Auth's user FK target.
+    run(PSQL + ['-c', "create schema auth; create table auth.users(id uuid primary key); create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$; grant usage on schema auth to authenticated; grant execute on function auth.uid() to authenticated;"])
     environment = dict(os.environ, TEST_DATABASE_URL=f'postgresql://postgres@127.0.0.1:{PORT}/postgres')
     run([sys.executable, str(ROOT / 'tests/run-database.py'), '--migrate'], env=environment)
     print('PASS: all actual migrations and supabase/tests on disposable native PostgreSQL.', flush=True)

@@ -140,7 +140,7 @@ export default function AssetWorkspace({ backend, data, onOpenDocuments, onOpenP
             </button>;
           })}
         </div>}
-        {!list.loading && !list.error && !shown.length && <div className="empty"><h3>{assets.length ? 'No assets in this condition.' : 'No assets in the portfolio yet.'}</h3><p>{assets.length ? 'Choose another condition above.' : 'Use Add asset to register the first one.'}</p></div>}
+        {!list.loading && !list.error && !shown.length && <div className="empty"><h3>{assets.length || search ? 'No assets match this view.' : 'No assets in the portfolio yet.'}</h3><p>{assets.length || search ? 'Clear the search or choose another condition above.' : 'Start with the asset register extract and condition assessment outline in Documents. Register a real asset, record survey evidence, review condition and agree the next intervention.'}</p></div>}
       </section>}
 
       <aside className="amg-v2-side">
@@ -189,14 +189,14 @@ export default function AssetWorkspace({ backend, data, onOpenDocuments, onOpenP
               {next ? `Next: ${next.title}, ${dayMonth(String(next.due_on))}` : note ? `Latest field note ${dayMonth(note.captured_at)}: ${(note.note || 'Site note').split(/\r?\n/)[0].slice(0, 60)}` : 'No field survey notes yet'}
             </small>
           </li>;
-        })}</ul> : <p className="muted">No Asset Management assignments in view.</p>}
+        })}</ul> : <p className="muted">No Asset Management assignments in view. Use the Understand, Manage, Invest, Digitise, Protect and Grow reference stages to shape a project brief, then agree milestones and review evidence in Projects.</p>}
       </section>
 
       <section className="amg-card-panel" aria-labelledby="amg-docs">
         <header><h2 id="amg-docs">Documents</h2></header>
         {working.length ? <ul className="amg-doc-list">{working.slice(0, 3).map(d => <li key={d.id}>
           <strong>{d.title}</strong><small className="doc-no">{d.doc_no} · {d.status === 'in_review' ? 'in review' : 'draft'}</small>
-        </li>)}</ul> : <p className="muted">No drafts or documents in review.</p>}
+        </li>)}</ul> : <p className="muted">No drafts or documents in review. Start from a condition assessment, lifecycle cost summary or business case in Documents, then submit the numbered draft for review and authorised release.</p>}
         <footer><button type="button" className="link-button amg-link" onClick={onOpenDocuments}>Asset Management documents →</button></footer>
       </section>
     </div>
@@ -230,6 +230,6 @@ function AssetDetail({ backend, profile, asset, onClose, onSaved }: { backend: B
     <h4>Survey history</h4>
     {surveys.length ? <ol className="amg-surveys">{surveys.map((s, i) => <li key={`${s.date}-${i}`}>
       <span className={`status ${s.condition}`}>{label(s.condition)}</span><div><strong>{date(s.date)}</strong> · {s.by}<p>{s.note}</p></div></li>)}</ol>
-      : <p className="muted">No surveys recorded yet.</p>}
+      : <p className="muted">No surveys recorded yet. Use the asset condition survey procedure to collect observations and evidence, record the condition here, then review the intervention and next survey date.</p>}
   </section>;
 }

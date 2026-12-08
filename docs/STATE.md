@@ -27,12 +27,6 @@ byRule: {"R7-reserved-invalid-test-db-url":1,"R2-local-default-db-credential":86
 Spot audit seed 20261208: five contextual hits per rule with >10 hits PASS; .validation/secret-spot-audit.json.
 Scanner regression tests PASS: quoted literals, hosted passwords, missing Git evidence and uncommitted secrets are rejected.
 No published rotation findings; testKeyFingerprints: []. User authorised classifier corrections on 2026-12-08.
-Samples R7-reserved-invalid-test-db-url: [{"file":"tests/secret-scan.test.mjs","commit":"abb5f49","shape":"reserved example.invalid host and public default password in test code"}]
-Samples R2-local-default-db-credential: [{"file":"tests/secret-scan.test.mjs","commit":"abb5f49","shape":"host 127.0.0.1, well-known default password"},{"file":".github/workflows/ci.yml","commit":"707a556","shape":"host 127.0.0.1, well-known default password"},{"file":".github/workflows/restore-drill.yml","commit":"707a556","shape":"host 127.0.0.1, well-known default password"}]
-Samples R3-expression-not-literal: [{"file":"files/xelra-lab/xelra-lab/src/worker/ops-cron.mjs","commit":"707a556","shape":"17 chars, entropy 3.6, identifier-like"},{"file":"packages/lab/src/worker/ops-cron.mjs","commit":"707a556","shape":"17 chars, entropy 3.6, identifier-like"},{"file":"workers/edge/notifications.mjs","commit":"707a556","shape":"17 chars, entropy 3.6, identifier-like"}]
-Samples R3-identifier-not-literal: [{"file":"infrastructure/terraform/main.tf","commit":"707a556","shape":"21 chars, entropy 3.4, identifier-like"},{"file":"infrastructure/terraform/main.tf","commit":"18026e1","shape":"21 chars, entropy 3.4, identifier-like"},{"file":"infrastructure/terraform/main.tf","commit":"fe2cc34","shape":"21 chars, entropy 3.4, identifier-like"}]
-Samples R7-synthetic-test-or-ci-value: [{"file":"infrastructure/terraform/tests/existing_project.tftest.hcl","commit":"707a556","shape":"33 chars, entropy 4.1, base64-like"},{"file":"infrastructure/terraform/tests/existing_project.tftest.hcl","commit":"18026e1","shape":"33 chars, entropy 4.1, base64-like"},{"file":"infrastructure/terraform/tests/existing_project.tftest.hcl","commit":"fe2cc34","shape":"33 chars, entropy 4.1, base64-like"}]
-Samples R4-pem-header-only-mention: [{"file":"tests/auth-session.test.mjs","commit":"707a556","shape":"header with 5 base64 chars (no key body)"},{"file":"tests/auth-session.test.mjs","commit":"707a556","shape":"header with 22 base64 chars (no key body)"},{"file":"tests/auth-session.test.mjs","commit":"707a556","shape":"header with 22 base64 chars (no key body)"}]
 supabase.exe migration list PASS: all 22 local/hosted versions match through 20261207220000; no migrations applied.
 Existing migrations, both blueprint authorities and Worker source remain byte-identical to the consolidation base.
 Hosted api.documents security_invoker/advisors and R2 acceptance UNVERIFIED; production runtime acceptance remains UNVERIFIED.
@@ -40,7 +34,7 @@ Legacy Auth0 acceptance UNVERIFIED; current application uses Supabase Auth. Prov
 Brand font licensing, module vocabulary owner sign-off, physical-device and WebKit acceptance UNVERIFIED.
 Evidence: .validation/*-release* logs; archive mapping: docs/decisions/2026-12-08-one-branch-one-design.md.
 Repository consolidation retained main and XELRA/main, one E:/XELRA worktree and an empty stash.
-NEXT: real-user provisioning, private-file/real-JWT/device acceptance, and the remaining lifecycle boundaries in IMPLEMENTATION.md.
+NEXT: ordered showcase batches in docs/showcase/CHECKPOINT.md; real-user, private-file/real-JWT/device and lifecycle acceptance remain open.
 
 Contextual workspace update (2026-12-08):
 Role catalogue: 11 seeded roles match actual migrations; 18 reference profiles include composed personas and planned Legal.
@@ -54,3 +48,13 @@ npm run test:browser -- --workers=3 --fully-parallel PASS: 73 Chromium tests; Om
 npm run build PASS: 220678 gzip JavaScript bytes / 276480 budget; development markers absent. Current app CSS 28453 bytes; duplicate owners 0.
 Infrastructure, configured static headers, release/host regression, palette and documentation checks PASS; final secret scan review/unpublished/published findings all 0.
 Evidence: .validation/context-*; PROFILE_GUIDE.md explains access. Vercel/CI publication status is independently observable; interactive production JWT and hosted R2 acceptance remain UNVERIFIED.
+
+Showcase update (2026-12-08, Amendment 1):
+Batch 1 code: 75 versioned reference resources, 55 document outlines, checklist starters, guided empty states and exact minor-unit money.
+Reference content is unaccepted; policies require legal review. No live business records or statutory rates were seeded.
+npm run typecheck PASS; npm test PASS: 91 Node, 6 Python, 61 database lab checks, worker/queue/reconciliation simulations.
+npm run build PASS: 256734 gzip JavaScript bytes / 276480 budget; development markers absent.
+Full Chromium suite PASS: 77 tests; Omega 0 across 264 renderings; responsive axe, forced colours and draft/profile isolation PASS.
+Actual SQL policy tests on local Supabase PostgreSQL 17 and local lint PASS; infra, strict palette and full credential scan PASS (unresolved findings 0).
+Country controls, editable ladders, reporting currency, extended lifecycles and audited walkthrough archive remain PLANNED.
+No hosted systems, existing migrations, auth wiring, Worker security, provider settings, DNS or DreniakSite were changed.

@@ -1,4 +1,5 @@
-export const TEMPLATE_CATEGORIES = ['Engineering', 'Asset Management', 'Corporate & director', 'Finance', 'HR', 'External collaboration'] as const;
+import { DIVISION_DOCUMENT_TEMPLATES, POLICY_DOCUMENT_TEMPLATES } from './reference/documents';
+export const TEMPLATE_CATEGORIES = ['Engineering', 'Asset Management', 'Corporate & director', 'Finance', 'HR', 'External collaboration', 'Policy drafts'] as const;
 export type TemplateCategory = typeof TEMPLATE_CATEGORIES[number];
 export type TemplateDocumentType = 'RPT' | 'DWG' | 'LTR' | 'CTR' | 'VAR' | 'QTN' | 'PO' | 'INV' | 'MIN' | 'POL' | 'FRM' | 'CRT' | 'OTH';
 export interface DocumentTemplate {
@@ -137,12 +138,14 @@ export const DOCUMENT_TEMPLATES: readonly DocumentTemplate[] = [
     ['Discussion and decisions', 'Item / current position / evidence: [details]\nDecision and authorised decision-maker: [record]\nScope change references: [references, if any]'],
     ['Actions and circulation', 'Action / owner / due date: [details]\nRecipients and approval to circulate: [verified scope]\nReview comments / next meeting: [details]'],
   ] },
+  ...DIVISION_DOCUMENT_TEMPLATES,
+  ...POLICY_DOCUMENT_TEMPLATES,
 ];
 
 export const DOCUMENT_EXCERPT_BYTES = 4096;
 
 export function templateOutline(template: DocumentTemplate): string {
-  return `# ${template.title}\n\nStatus: Draft for review\nDocument number: [assigned when the document draft is created]\nProject / division: [select the authorised scope]\nPrepared by / date: [role or reference / date]\n\n${template.sections.map(([heading, prompts]) => `## ${heading}\n\n${prompts}`).join('\n\n')}\n\nReview and approval remain pending until recorded through the authorised workflow.\n`;
+  return `# ${template.title}\n\nStatus: Draft for review\nDocument number: [assigned when the document draft is created]\nNumbering: DRN-[division]-[project]-[type]-[sequence]-R[revision]\nProject / division: [select the authorised scope]\nPrepared by / date: [role or reference / date]\n\n${template.sections.map(([heading, prompts]) => `## ${heading}\n\n${prompts}`).join('\n\n')}\n\nReview and approval remain pending until recorded through the authorised workflow.\n`;
 }
 
 export function filterDocumentTemplates(query: string, category: string = 'all'): readonly DocumentTemplate[] {

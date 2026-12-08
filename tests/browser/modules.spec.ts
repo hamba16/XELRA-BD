@@ -26,6 +26,10 @@ test("Asset Management is its own module: portfolio, condition filter and survey
   await page.getByRole("group", { name: "Filter by condition" }).getByRole("button", { name: /^Poor/ }).click();
   await expect(portfolio.getByRole("button", { name: /Kiteezi footbridge/ })).toContainText("Poor");
   await expect(page.getByRole("region", { name: "Asset details" }).getByText("Temporary props installed; load restriction signed.")).toBeVisible();
+  await page.getByRole('searchbox', { name: 'Search', exact: true }).fill('No matching synthetic asset');
+  await expect(portfolio.getByRole('heading', { name: 'No assets match this view.' })).toBeVisible();
+  await expect(portfolio).toContainText('Clear the search or choose another condition above.');
+  await expect(portfolio.getByText('No assets in the portfolio yet.')).toHaveCount(0);
   expect(await serious(page)).toEqual([]);
 });
 

@@ -1,10 +1,11 @@
-import { useEffect, useId, useRef, useState, type RefObject } from 'react';
+import { lazy, Suspense, useEffect, useId, useRef, useState, type RefObject } from 'react';
 import {
   DOCUMENT_EXCERPT_BYTES, DOCUMENT_TEMPLATES, TEMPLATE_CATEGORIES, documentExcerptBytes,
   filterDocumentTemplates, templateOutline, templateOutlineStorageKey, type DocumentTemplate,
 } from './document-templates';
 
-interface CataloguePreferences { query: string; category: string; selected: string }
+const ReferenceLibrary = lazy(() => import('./ReferenceLibrary'));
+interface CataloguePreferences { query: string; category: string; selected: string; mode: 'documents' | 'reference' }
 function preferences(key: string): CataloguePreferences {
   try {
     const saved = JSON.parse(sessionStorage.getItem(key) || '{}') as Partial<CataloguePreferences>;
@@ -12,8 +13,9 @@ function preferences(key: string): CataloguePreferences {
       query: typeof saved.query === 'string' ? saved.query.slice(0, 200) : '',
       category: TEMPLATE_CATEGORIES.some(category => category === saved.category) ? saved.category! : 'all',
       selected: DOCUMENT_TEMPLATES.some(template => template.id === saved.selected) ? saved.selected! : '',
+      mode: saved.mode === 'reference' ? 'reference' : 'documents',
     };
-  } catch { return { query: '', category: 'all', selected: '' }; }
+  } catch { return { query: '', category: 'all', selected: '', mode: 'documents' }; }
 }
 
 function downloadOutline(template: DocumentTemplate, content: string, format: 'md' | 'txt', blank: boolean): void {
@@ -44,7 +46,7 @@ export default function DocumentTemplates({ profileId, onUse }: {
   }, [storageKey, filters]);
   useEffect(() => {
     if (shouldFocusEditor.current) { editorHeading.current?.focus(); shouldFocusEditor.current = false; }
-  }, [filters.selected]);
+  }, [filters.selected, filters.mode]);
   const templates = filterDocumentTemplates(filters.query, filters.category);
   const selected = DOCUMENT_TEMPLATES.find(template => template.id === filters.selected);
   const download = (template: DocumentTemplate, content: string, format: 'md' | 'txt', blank: boolean) => {
@@ -52,7 +54,12 @@ export default function DocumentTemplates({ profileId, onUse }: {
     catch { setError('The download could not start. Copy the outline text or try again.'); }
   };
 
+  const navigation = <div className="calm-segmented" role="group" aria-label="Template resources"><button type="button" aria-pressed={filters.mode === 'documents'} onClick={() => setFilters(current => ({ ...current, mode: 'documents' }))}>Document outlines</button><button type="button" aria-pressed={filters.mode === 'reference'} onClick={() => setFilters(current => ({ ...current, mode: 'reference' }))}>Operating reference library</button></div>;
+  if (filters.mode === 'reference') return <div className="calm-page">{navigation}<Suspense fallback={<p role="status">Loading reference library…</p>}><ReferenceLibrary key={profileId} profileId={profileId} onDocumentTemplate={id => {
+    shouldFocusEditor.current = true; setFilters(current => ({ ...current, selected: id, category: 'Policy drafts', query: '', mode: 'documents' }));
+  }} /></Suspense></div>;
   return <section className="calm-page" aria-labelledby={headingId}>
+    {navigation}
     <div className="doc-toolbar">
       <p className="eyebrow">Document hub</p>
       <h2 id={headingId}>Templates</h2>

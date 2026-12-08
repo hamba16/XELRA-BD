@@ -1,4 +1,8 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
+import { EmptyState } from "./design/EmptyState";
+import { WORKSPACE_EMPTY_STATES } from "./reference/empty-states";
+import { CHECKLIST_REFERENCES, checklistDraft } from "./reference/checklists";
+const ChecklistReferencePicker = lazy(() => import("./ChecklistReferencePicker"));
 import { live, type Backend, type Snapshot } from "./data";
 import { Action, DivisionField, LoadState, Records, RpcForm, Timeline, options, text, useRpc, type Field, type Row } from "./workflow-ui";
 import { parseCsv } from "../../../packages/lab/src/lib/finance";
@@ -103,7 +107,7 @@ function Projects(props: Props) {
               <span><Chip tone={h.key}>{h.text}</Chip></span>
             </button>;
           })}
-        </div> : <p className="calm-empty">{tab === "active" ? "No projects in progress in this view." : "No completed projects yet. Completed projects show their final cost and rating here."}</p>}
+        </div> : tab === "active" ? <EmptyState {...WORKSPACE_EMPTY_STATES.projects} /> : <p className="calm-empty">No completed projects yet. Complete the agreed milestones and authorised review before closing a project. Its final cost and rating then appear here.</p>}
       </Panel>
       <div className="calm-stack">
         {chosen && <Panel id="projects-glance" title={`${chosen.code} at a glance`} quiet>
@@ -128,7 +132,7 @@ function Projects(props: Props) {
 }
 const DIVISION_LABEL: Record<string, string> = { ENG: "Engineering", AMG: "Asset Management", COR: "Company" };
 function ProjectCards({ data, selected, onSelect }: { data: Snapshot; selected: string; onSelect: (code: string) => void }) {
-  if (!data.projects.length) return <p className="empty">No projects in this view.</p>;
+  if (!data.projects.length) return <EmptyState {...WORKSPACE_EMPTY_STATES.projects} />;
   return <div className="project-cards" role="list" aria-label="Projects">
     {data.projects.map(p => {
       const spent = p.budget_ugx ? Math.min(100, Math.round(p.actual_ugx / p.budget_ugx * 100)) : 0;
@@ -269,7 +273,7 @@ function PeopleOverview(props: Props & { selected: string; onSelect: (id: string
       <Panel id="people-certificates" title="Training and certifications" quiet action={<button type="button" className="calm-link" onClick={() => setRecords("registers")}>All certificates →</button>}>
         {certificates.error ? <p className="calm-empty">The certifications register is not available to your profile.</p>
           : certificates.data?.length ? <ul className="calm-list">{[...certificates.data].sort((a, b) => String(a.expires_on || "9999").localeCompare(String(b.expires_on || "9999"))).slice(0, 4).map(c => <li key={String(c.id)}><span><strong>{text(c.title)}</strong>{c.expires_on ? <small>Expires {dayMonth(String(c.expires_on))}</small> : null}</span>{expiryChip(c.expires_on)}</li>)}</ul>
-          : !certificates.loading && <p className="calm-empty">No certificates recorded yet.</p>}
+          : !certificates.loading && <p className="calm-empty">No certificates recorded yet. Use the training and registration catalogues in Documents to identify required evidence, then record the issuer, scope and expiry in the register for review.</p>}
       </Panel>
       <Panel id="people-recruitment" title="Recruitment" quiet action={<button type="button" className="calm-link" onClick={() => setRecords("registers")}>All roles →</button>}>
         {recruitment.error ? <p className="calm-empty">Recruitment is not available to your profile.</p>
@@ -364,7 +368,7 @@ function RegisterList({ backend, data, modules, fixedModule }: Props & { modules
   const rows = (list.data || []).map(row => ({ ...row, ...(module === "assets" ? { tag: (row.data as Row)?.tag, location: (row.data as Row)?.location, condition: (row.data as Row)?.condition } : {}) }));
   return <div className="workflow-stack"><div className="form-grid">{!fixedModule && <label>Register<select value={module} onChange={e => { setModule(e.target.value); setSelected(null); setOffset(0); }}>{options(modules).map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>}
     <label>Search register<input value={search} onChange={e => { setSearch(e.target.value); setOffset(0); }} /></label></div>
-    <LoadState {...list} /><Records state={list} rows={rows} columns={module === "assets" ? [["title", "Asset"], ["tag", "Tag"], ["location", "Location"], ["condition", "Condition"], ["status", "Status"], ["expires_on", "Expiry"]] : [["title", "Record"], ["status", "Status"], ["expires_on", "Expiry"]]} onSelect={setSelected} />
+    <LoadState {...list} /><Records state={list} rows={rows} empty={search || offset ? undefined : WORKSPACE_EMPTY_STATES[module]} columns={module === "assets" ? [["title", "Asset"], ["tag", "Tag"], ["location", "Location"], ["condition", "Condition"], ["status", "Status"], ["expires_on", "Expiry"]] : [["title", "Record"], ["status", "Status"], ["expires_on", "Expiry"]]} onSelect={setSelected} />
     <div className="actions"><button disabled={!offset} onClick={() => setOffset(n => n - 50)}>Previous records</button><button disabled={(list.data?.length || 0) < 50} onClick={() => setOffset(n => n + 50)}>Next records</button></div>
     <RpcForm key={module} backend={backend} profile={profile} name="create_record" title={`Add ${module} record`} initialKey={module} fields={[DivisionField(profile), titleField, descriptionField, ...(module === "assets" ? assetFields() : []), { name: "p_expires", label: "Expiry date", type: "date" }]}
       build={v => ({ p_module: module, p_division: v.p_division, p_title: v.p_title, p_data: { description: v.p_description, ...(module === "assets" ? assetDetails(v) : {}) }, p_expires: v.p_expires || null })} onSaved={list.reload} />
@@ -382,8 +386,16 @@ function RecordDetail({ backend, data, row, onChanged }: Props & { row: Row }) {
     {detail.data && <Timeline events={detail.data.timeline} />}
   </section>;
 }
-export function Checklists({ backend, data, kind }: Props & { kind?: "project" | "asset" }) {
+export function Checklists(props: Props & { kind?: "project" | "asset" }) {
+  return <ChecklistWorkspace key={`${props.data.profile.id}:${props.kind || "all"}`} {...props} />;
+}
+function ChecklistWorkspace({ backend, data, kind }: Props & { kind?: "project" | "asset" }) {
   const profile = data.profile, manage = profile.permissions.includes("checklists.manage");
+  const sourceKey = `xelra-checklist-starter:${profile.id}:${kind || "all"}`;
+  const [referenceId, setReferenceId] = useState(() => { try { return sessionStorage.getItem(sourceKey) || ""; } catch { return ""; } });
+  const reference = CHECKLIST_REFERENCES.find(item => item.id === referenceId && (!kind || item.kind === kind));
+  const seed = reference ? checklistDraft(reference) : null;
+  const templateKey = `${kind || "all"}${reference ? `:reference:${reference.id}` : ""}`;
   const workspace = useRpc<{ templates: Row[]; runs: (Row & { items: Row[] })[] }>(backend, "checklist_workspace");
   const templates = (workspace.data?.templates || []).filter(template => !kind || template.kind === kind);
   const templateIds = new Set(templates.map(template => String(template.id)));
@@ -397,9 +409,12 @@ export function Checklists({ backend, data, kind }: Props & { kind?: "project" |
   return <div className="workflow-stack"><LoadState {...workspace} />
     {runs.map(runCard)}
     {!!unclassified.length && <section className="workflow-stack"><h3>Other assigned checklists — category unavailable</h3><p className="muted">These runs are assigned to you. Their template categories are not available in this view.</p>{unclassified.map(runCard)}</section>}
-    {!workspace.loading && !workspace.error && !runs.length && !unclassified.length && <p>{kind ? `No ${kind} checklist runs are available in this view.` : "No checklist runs are assigned to you."}</p>}
+    {!workspace.loading && !workspace.error && !runs.length && !unclassified.length && <EmptyState title={kind ? `No ${kind} checklist runs are available in this view.` : "No checklist runs are assigned to you."} body={manage ? "Start with a reviewed procedure, save a template, then assign an owner, subject and due date." : "An authorised manager assigns your checklist; complete each task with the required evidence before requesting closure."} starter={kind === "asset" ? "Asset condition survey, preventive maintenance or calibration control." : kind === "project" ? "Site inspection, variation review or handover and practical completion." : "Onboarding, staff compliance, quality and audit procedures in the reference library."} lifecycle={["Review template", "Assign run", "Complete tasks", "Verify closure"]} />}
     {manage && <>
-      <RpcForm key={`template:${kind || "all"}`} initialKey={kind || ""} backend={backend} profile={profile} name="create_checklist_template" title="Create checklist template" fields={[DivisionField(profile), titleField, { name: "p_kind", label: "Workflow", options: options(kind ? [kind] : ["onboarding", "offboarding", "staff-audit", "site-incident", "quality", "appraisal", "project", "asset"]), required: true }, { name: "tasks", label: "Tasks — one per line", type: "textarea", required: true }]}
+      <Suspense fallback={<p role="status">Loading checklist starters…</p>}><ChecklistReferencePicker kind={kind} selectedId={reference?.id || ""} onSelect={id => {
+        setReferenceId(id); try { sessionStorage.setItem(sourceKey, id); } catch { /* Existing form persistence reports draft storage failures. */ }
+      }} /></Suspense>
+      <RpcForm key={`template:${templateKey}`} initialKey={reference ? templateKey : kind || ""} backend={backend} profile={profile} name="create_checklist_template" title="Create checklist template" fields={[DivisionField(profile), { ...titleField, value: seed?.p_title }, { name: "p_kind", label: "Workflow", value: seed?.p_kind, options: options(kind ? [kind] : ["onboarding", "offboarding", "staff-audit", "site-incident", "quality", "appraisal", "project", "asset"]), required: true }, { name: "tasks", label: "Tasks — one per line", type: "textarea", value: seed?.tasks, required: true }]}
         build={v => ({ p_division: v.p_division, p_title: v.p_title, p_kind: kind || v.p_kind, p_items: v.tasks.split(/\r?\n/).map(s => s.trim()).filter(Boolean) })} onSaved={workspace.reload} />
       {!!templates.length && <RpcForm key={`${kind || "all"}:${templates.map(t => t.id).join()}`} initialKey={kind || ""} backend={backend} profile={profile} name="start_checklist" title="Start checklist run" fields={[
         { name: "p_template", label: "Template", options: templates.map(t => ({ value: String(t.id), label: String(t.title) })), required: true },

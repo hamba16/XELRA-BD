@@ -27,8 +27,8 @@ test('the catalogue covers core business workflows with usable blank outlines', 
 });
 
 test('template discovery combines category, title and workflow terms without changing the catalogue', () => {
-  assert.deepEqual(templates.filterDocumentTemplates('  SITE   inspection ').map(template => template.id), ['site-inspection']);
-  assert.deepEqual(templates.filterDocumentTemplates('custody', 'Engineering'), []);
+  assert.deepEqual(templates.filterDocumentTemplates('  SITE   inspection ').map(template => template.id), ['site-inspection', 'site-diary', 'site-instruction', 'engineering-method-statement']);
+  assert.deepEqual(templates.filterDocumentTemplates('custody', 'Engineering').map(template => template.id), ['material-test-report']);
   assert.ok(templates.filterDocumentTemplates('custody', 'Asset Management').some(template => template.id === 'asset-custody'));
   assert.ok(templates.filterDocumentTemplates('receipt', 'Finance').some(template => template.id === 'invoice-check'));
   assert.ok(templates.filterDocumentTemplates('offboarding access', 'HR').some(template => template.id === 'offboarding-checklist'));

@@ -96,6 +96,30 @@ test("staff retain actionable own runs when checklist categories are unavailable
   await host.getByRole("button", { name: "Complete task", exact: true }).click();
   await expect.poll(() => page.evaluate(() => window.__operationsCalls.filter(call => call.name === "check_checklist_item").length)).toBe(1);
   await expect(host.getByRole("form", { name: "Create checklist template" })).toHaveCount(0);
+  await expect(host.getByLabel("Reference checklist starter")).toHaveCount(0);
+});
+
+test("reference checklist selection preserves separate drafts and writes only through an explicit existing form submission", async ({ page }) => {
+  const host = await mount(page, "Checklists", ["checklists.manage"], { kind: "project" }, { checklist_workspace: { templates: [], runs: [] } });
+  const form = host.getByRole("form", { name: "Create checklist template" });
+  await form.getByLabel("Title", { exact: true }).fill("Keep this blank draft");
+  await host.getByLabel("Reference checklist starter").selectOption("site-inspection-reporting");
+  await expect(form.getByLabel("Title", { exact: true })).toHaveValue("Site inspection and reporting");
+  await expect(form.getByLabel("Tasks — one per line", { exact: true })).toHaveValue(/Owner: Site engineer.*Evidence:.*Due:/);
+  await form.getByLabel("Title", { exact: true }).fill("Reviewed site procedure");
+  await host.getByLabel("Reference checklist starter").selectOption("variation-order");
+  await expect(form.getByLabel("Title", { exact: true })).toHaveValue("Variation order review");
+  await host.getByLabel("Reference checklist starter").selectOption("");
+  await expect(form.getByLabel("Title", { exact: true })).toHaveValue("Keep this blank draft");
+  await host.getByLabel("Reference checklist starter").selectOption("site-inspection-reporting");
+  await expect(form.getByLabel("Title", { exact: true })).toHaveValue("Reviewed site procedure");
+  expect(await page.evaluate(() => window.__operationsCalls.filter(call => call.name !== "checklist_workspace"))).toEqual([]);
+  await form.getByRole("button", { name: "Save changes", exact: true }).click();
+  await expect.poll(() => page.evaluate(() => window.__operationsCalls.filter(call => call.name === "create_checklist_template").length)).toBe(1);
+  const saved = await page.evaluate(() => window.__operationsCalls.find(call => call.name === "create_checklist_template")!.args);
+  expect(saved).toMatchObject({ p_title: "Reviewed site procedure", p_kind: "project", p_division: "ENG" });
+  expect((saved.p_items as string[]).every(item => item.length <= 300 && item.includes("Evidence:") && item.includes("Due:"))).toBe(true);
+  expect(await page.evaluate(() => window.__operationsCalls.some(call => call.name === "start_checklist"))).toBe(false);
 });
 
 test("procurement limits records, actions, exports and draft types to procurement", async ({ page }) => {

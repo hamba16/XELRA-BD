@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { Backend, Profile } from "./data";
-import { EmptyState } from './design/EmptyState';
+import { EmptyState, type EmptyStateProps } from './design/EmptyState';
 
 export interface Field {
   name: string;
@@ -95,7 +95,7 @@ export function Action({ backend, name, args, children, onDone }: { backend: Bac
     try { await backend.rpc(name, args); onDone(); } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   }}>{busy ? "Saving…" : children}</button>{error && <span role="alert" className="error">{error}</span>}</span>;
 }
-export function Records({ rows, columns, onSelect, label = "Records", state }: { rows: Row[]; columns: [string, string][]; onSelect?: (row: Row) => void; label?: string; state?: { loading: boolean; error: string } }) {
+export function Records({ rows, columns, onSelect, label = "Records", state, empty }: { rows: Row[]; columns: [string, string][]; onSelect?: (row: Row) => void; label?: string; state?: { loading: boolean; error: string }; empty?: EmptyStateProps }) {
   const [selected, setSelected] = useState<string | null>(null);
   if (state?.loading || state?.error) return null;
   return rows.length ? <div className="table-wrap responsive-records" tabIndex={0} role="region" aria-label={label} onKeyDown={e => {
@@ -105,7 +105,7 @@ export function Records({ rows, columns, onSelect, label = "Records", state }: {
     buttons[Math.max(0, Math.min(buttons.length - 1, current + (e.key === "j" ? 1 : -1)))]?.focus(); e.preventDefault();
   }}><table role="table"><thead><tr role="row">{columns.map(([key, title]) => <th className={/ugx|progress|quantity|units|^seq$/.test(key) ? 'num' : undefined} scope="col" role="columnheader" key={key}>{title}</th>)}</tr></thead><tbody role="rowgroup">
     {rows.map((row, index) => <tr role="row" data-selected={selected === String(row.id ?? row.code ?? index)} key={String(row.id ?? row.code ?? index)}>{columns.map(([key, title], col) => <td className={/ugx|progress|quantity|units|^seq$/.test(key) ? 'num' : undefined} role="cell" key={key}><span className="mobile-cell-label" aria-hidden="true">{title}</span><span className="record-value">{col === 0 && onSelect ? <button onClick={() => { setSelected(String(row.id ?? row.code ?? index)); onSelect(row); }}>{text(row[key])}</button> : text(row[key])}</span></td>)}</tr>)}
-  </tbody></table></div> : <EmptyState title="No records in this view." body="Check filters or add a record using the actions in this workspace." />;
+  </tbody></table></div> : <EmptyState {...(empty || { title: 'No records in this view.', body: 'Check filters or add a record using the actions in this workspace.' })} />;
 }
 export function Timeline({ events }: { events: Row[] }) {
   return <section><h3>History</h3><ol className="workflow-timeline">{events.map((event, i) => <li key={i}><strong>{text(event.action).replaceAll(".", " ")}</strong> · {new Date(String(event.at)).toLocaleString("en-GB")}{event.actor ? ` · ${text(event.actor)}` : ""}</li>)}</ol></section>;
