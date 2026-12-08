@@ -105,3 +105,33 @@ test('division-scoped profiles receive their own icon family and corporate profi
     await page.unroute('**/src/dev/profiles.ts*');
   }
 });
+
+test('expanded sidebar uses one full-width wordmark and collapse switches to the standalone symbol', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 740 });
+  await login(page, 'test-it');
+  const brand = page.locator('.rail .brand-link');
+  const wordmark = brand.locator('.brand-wordmark img');
+  const symbol = brand.locator('.brand-mark img');
+  for (const theme of ['light', 'dark']) {
+    await page.locator('html').evaluate((el, value) => { el.dataset.theme = value; }, theme);
+    await expect(wordmark).toBeVisible();
+    await expect(symbol).toBeHidden();
+    await expect.poll(() => wordmark.evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+    const logoBox = await wordmark.boundingBox(), buttonBox = await brand.boundingBox();
+    expect(logoBox!.width).toBeGreaterThan(170);
+    expect(logoBox!.width).toBeLessThanOrEqual(buttonBox!.width + 1);
+    expect(Math.abs(logoBox!.width - buttonBox!.width)).toBeLessThan(2);
+    const toggle = await page.getByRole('button', { name: 'Collapse sidebar' }).boundingBox();
+    expect(logoBox!.x + logoBox!.width).toBeLessThanOrEqual(toggle!.x);
+    await page.screenshot({ path: `.validation/sidebar-logo-expanded-${theme}.png` });
+    await page.getByRole('button', { name: 'Collapse sidebar' }).click();
+    await expect(wordmark).toBeHidden();
+    await expect(symbol).toBeVisible();
+    await expect(symbol).toHaveAttribute('src', '/brand/xelra/symbol-dark.svg');
+    await expect(brand).toHaveAccessibleName('XELRA overview');
+    await page.screenshot({ path: `.validation/sidebar-logo-collapsed-${theme}.png` });
+    await brand.click();
+    await expect(page).toHaveURL(/\/inbox$/);
+    await page.getByRole('button', { name: 'Expand sidebar' }).click();
+  }
+});

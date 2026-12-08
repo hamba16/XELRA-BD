@@ -1076,10 +1076,10 @@ function App() {
         <div className="rail-brand-row">
           <button className="brand-link" aria-label="XELRA overview" onClick={() => nav("inbox")}>
             <span className="brand-mark">
-              <img src="/brand/xelra/symbol-tile-dark.svg" alt="" width="44" height="44" />
+              <img src="/brand/xelra/symbol-dark.svg" alt="" width="44" height="44" />
             </span>
             <span className="brand-wordmark">
-              <img src="/brand/xelra/wordmark-dark.svg" alt="" width="140" height="25" />
+              <img src="/brand/xelra/wordmark-dark.svg" alt="" width="449" height="99" />
             </span>
           </button>
           <button

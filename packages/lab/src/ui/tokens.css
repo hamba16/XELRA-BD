@@ -2,6 +2,7 @@
 :root {
  --brand-red:#991923; --brand-indigo:#0d3251; --brand-ink:#111111; --brand-black:#000000; --brand-white:#ffffff; --brand-cream:#f4f0e8; --brand-paper:#fcfaf6; --brand-blue:#3d5573;
  --red-900:#53090f; --red-500:var(--brand-red); --red-400:#d4505f; --red-300:#e1b0ac; --red-200:#f1d7d5; --red-50:#f9edec;
+ --brand-mark-eng:var(--red-400); --brand-mark-amg:var(--x-arc-amg);
  --indigo-900:#041729; --indigo-500:var(--brand-indigo); --indigo-400:#53667a; --indigo-300:#9fabb6; --indigo-200:#d0d7de; --indigo-50:#eaedf0;
  --canvas:var(--brand-cream); --sheet:var(--brand-white); --text:var(--brand-ink); --text-muted:#55534f; --rule:#dcdcd9; --control-border:#8a8a85;
  --section:var(--brand-ink); --section-on:var(--brand-white); --section-text:var(--brand-ink); --focus:var(--section-text); --action:var(--brand-ink); --action-on:var(--brand-white);

@@ -90,6 +90,7 @@ test('registration drafts survive country changes, navigation and blocked storag
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
   await page.getByLabel('Development profile').selectOption('test-it');
   await page.getByRole('button', { name: 'Log in', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Sign out', exact: true })).toBeVisible();
   panel = await settings(page);
   await expect(panel.getByLabel('Tax registration number', { exact: true })).toHaveValue('');
   await panel.getByLabel('Country', { exact: true }).selectOption('KE');
