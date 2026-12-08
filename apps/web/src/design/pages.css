@@ -296,6 +296,10 @@ main > * { min-width:0; }
 .eng-board-head .code { padding:.1rem .5rem; border:1px solid var(--x-glass-edge); border-radius:var(--r-1); font-family:var(--font-mono); font-size:var(--fs-2); }
 .eng-bar.is-spend i { background:var(--red-300); }
 @media (max-width:1000px) { .eng-band-stats,.glass-app .amg-band-stats { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:767px) {
+ .glass-app .amg-band-stats > div { padding:.75rem 0; border:0; background:transparent; }
+ .glass-app .amg-band-stats > div.is-key { padding-inline-start:.75rem; border-inline-start:2px solid var(--x-band-warn); }
+}
 
 /* Projects: each project's milestones on one line, with today marked. */
 .filter-chip { min-height:36px; padding:.25rem .85rem; border:1px solid var(--x-chip-edge); border-radius:var(--r-pill); background:var(--x-chip); font-size:var(--fs-2); font-weight:600; }

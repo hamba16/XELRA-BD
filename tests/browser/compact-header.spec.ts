@@ -12,15 +12,19 @@ test('compact header keeps every control available without expanding the strip',
   await page.setViewportSize({ width: 1366, height: 900 });
   await login(page);
   const header = page.locator('.topbar');
-  const context = page.getByLabel('Workspace controls', { exact: true });
+  const context = page.getByLabel(/^Workspace controls:/);
   const height = (await header.boundingBox())!.height;
   await page.screenshot({ path: '.validation/compact-header-desktop.png' });
   // The supplied header occupies 180px; less than 45px exceeds a 75% reduction.
   expect(height).toBeLessThan(45);
+  const closedScan = await new AxeBuilder({ page }).include('.topbar').analyze();
+  expect(closedScan.violations.filter(item => ['critical', 'serious'].includes(item.impact || ''))).toEqual([]);
   await expect(page.getByRole('radiogroup', { name: 'Division', exact: true })).toBeHidden();
   await context.focus();
   await context.press('Enter');
   await expect(page.getByRole('group', { name: 'Workspace context', exact: true })).toBeVisible();
+  const openScan = await new AxeBuilder({ page }).include('.topbar').analyze();
+  expect(openScan.violations.filter(item => ['critical', 'serious'].includes(item.impact || ''))).toEqual([]);
   expect((await header.boundingBox())!.height).toBe(height);
   const divisions = page.getByRole('radiogroup', { name: 'Division', exact: true });
   await divisions.getByRole('radio', { name: 'Combined', exact: true }).focus();
@@ -36,7 +40,7 @@ test('compact header keeps every control available without expanding the strip',
   await page.keyboard.press('Escape');
   await expect(context).toBeFocused();
   await expect(clocks).toBeHidden();
-  await header.getByRole('button', { name: 'Find or do something', exact: true }).click();
+  await header.getByRole('button', { name: 'Find Ctrl K', exact: true }).click();
   await expect(page.getByLabel('Find a page or action')).toBeFocused();
   await page.keyboard.press('Escape');
   await context.click();
@@ -54,8 +58,8 @@ test('compact header and context panel reflow at 320px, enlarged text and both t
   await login(page);
   await page.setViewportSize({ width: 320, height: 740 });
   const header = page.locator('.topbar');
-  const context = page.getByLabel('Workspace controls', { exact: true });
-  expect((await header.boundingBox())!.height).toBeLessThanOrEqual(45);
+  const context = page.getByLabel(/^Workspace controls:/);
+  expect((await header.boundingBox())!.height).toBeLessThanOrEqual(44);
   for (const theme of ['light', 'dark']) {
     await page.locator('html').evaluate((root, value) => { root.dataset.theme = value; }, theme);
     await context.click();

@@ -49,7 +49,7 @@ test('every menu item has a distinct branded pictogram and follows the selected 
   // Inspect all rendered symbols, including operations that formerly reused generic icons.
   const glyphs = await icons.locator('.navigation-glyph').evaluateAll(nodes => nodes.map(node => node.getAttribute('d')));
   expect(new Set(glyphs).size).toBe(glyphs.length);
-  await page.getByLabel('Workspace controls', { exact: true }).click();
+  await page.getByLabel(/^Workspace controls:/).click();
   for (const [label, identity] of [['Engineering', 'engineering'], ['Asset Management', 'asset'], ['Combined', 'combined']]) {
     await page.getByRole('radiogroup', { name: 'Division', exact: true }).getByRole('radio', { name: label, exact: true }).click();
     await expect(rail).toHaveAttribute('data-identity', identity);

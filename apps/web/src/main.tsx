@@ -1201,11 +1201,15 @@ function App() {
           ) : <strong>{data.profile.principal === "client" ? "Your projects" : data.profile.principal === "contractor" ? "Your engagements" : "Audit workspace"}</strong>}
           {data.country?.can_manage && <RegionControl value={data.region || 'all'} onChange={value => void refresh(backend, isCountryCode(value) ? value : null)} />}
           {data.country?.can_manage && <CountryClockStrip />}
-          {canViewAs && <button className="mobile-view-as" type="button" onClick={() => setImpersonationOpen(true)}>View as…</button>}
+          {canViewAs && <button className="mobile-view-as" type="button" onClick={event => {
+            const controls = event.currentTarget.closest("details");
+            if (controls) { controls.open = false; controls.querySelector("summary")?.focus(); }
+            setImpersonationOpen(true);
+          }}>View as…</button>}
           </WorkspaceControls>
           <div className="top-actions">
-            <button className="search-command" aria-label="Find or do something" title="Find or do something (Ctrl K)" onClick={() => setPalette(true)}>
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 5 5" /></svg><span className="top-action-label">Find</span><kbd>Ctrl K</kbd>
+            <button className="search-command" aria-label="Find Ctrl K" title="Find or do something (Ctrl K)" onClick={() => setPalette(true)}>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 5 5" /></svg><span className="top-action-label">Find</span>{" "}<kbd>Ctrl K</kbd>
             </button>
             <button type="button" aria-label="Notifications" title="Notifications" onClick={() => setNotificationsOpen(true)}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg></button>
             <button type="button" aria-label="Profile" title="Profile" onClick={() => nav("settings")}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5" /><path d="M5 21v-2a7 7 0 0 1 14 0v2" /></svg></button>

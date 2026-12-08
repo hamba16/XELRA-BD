@@ -52,6 +52,7 @@ test("sample role screen is accessible on a narrow viewport and restricted to IT
   await page.goto("/");
   await page.getByLabel("Development profile").selectOption("test-it");
   await page.getByRole("button", { name: "Log in", exact: true }).click();
+  await page.getByLabel(/^Workspace controls:/).click();
   await page.getByRole("button", { name: /^View as(?:…| Read-only access)$/ }).click();
   await page.getByRole("button", { name: "Explore sample roles" }).click();
   await page.getByLabel("Preview profile").selectOption("central_director");

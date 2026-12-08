@@ -21,7 +21,7 @@ export function WorkspaceControls({ label, page, children }: { label: string; pa
     if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget))
       event.currentTarget.open = false;
   }}>
-    <summary aria-label="Workspace controls" title={label}>
+    <summary aria-label={`Workspace controls: ${label}`} title={label}>
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M4 17h16M8 4v6M16 14v6" /></svg>
       <span className="workspace-context-label">{label}</span>
       <svg className="workspace-context-chevron" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
