@@ -226,7 +226,7 @@ test("home is calm and shortcuts open existing workflows", async ({
 }) => {
   await loginAs(page);
   await page.getByRole("button", { name: "Use light theme" }).click();
-  // The Crossing shell keeps a top bar and a solid side menu.
+  // The new sidebar keeps the header controls visible.
   await expect(page.locator(".topbar")).toBeVisible();
   const commandButton = page.getByRole("button", { name: /^Search/ });
   const commandMaterial = await commandButton.evaluate((button) => {
@@ -238,11 +238,9 @@ test("home is calm and shortcuts open existing workflows", async ({
     };
   });
   expect(commandMaterial.radius).toBe("8px"); // shared control radius
-  // Search and the solid side menu have no blur.
+  // Search and the new solid side menu have no blur.
   expect(commandMaterial.backdropFilter).toBe("none");
-  expect(
-    await page.locator(".rail").evaluate((element) => getComputedStyle(element).backdropFilter),
-  ).toBe("none");
+  expect(await page.locator(".rail").evaluate((element) => getComputedStyle(element).backdropFilter)).toBe("none");
   await page.getByRole("button", { name: /^Requests/ }).click();
   const quickActionMaterial = await page
     .locator(".page-action")
@@ -304,7 +302,9 @@ test("home is calm and shortcuts open existing workflows", async ({
   expect(keyboardFocusIsVisible).toBe(true);
   // Home has no background photo or gradient band: decisions come first.
   await expect(page.locator(".dashboard-background")).toHaveCount(0);
-  await expect(page.locator(".family-kpis .x-hero-stats > div")).toHaveCount(4);
+  // A director's home opens on the morning board; the coloured figure row is for single-division views.
+  await expect(page.locator(".family-kpis .x-hero-stats > div")).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Morning board" })).toBeVisible();
   await expect(page.getByRole("heading", { name: /^(Waiting on you|Needs your decision)/ })).toBeVisible();
   await page.getByRole("button", { name: /^Documents/ }).click();
   await page.getByRole("button", { name: /New field report/ }).click();

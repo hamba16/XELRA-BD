@@ -54,7 +54,7 @@ export default function MoreSettings({ backend, data, onChanged }: { backend: Ba
         <p>How XELRA reaches you.</p>
       </div>
       <div className="settings-controls director-settings">
-        <TimeZoneSettings key={`${data.profile.id}:${data.country?.viewer_time_zone}`} backend={backend} value={data.country?.viewer_time_zone || "Africa/Kampala"} readOnly={!!data.profile.impersonation?.active} onChanged={onChanged} />
+        {data.country && <TimeZoneSettings key={`${data.profile.id}:${data.country.viewer_time_zone}`} backend={backend} value={data.country.viewer_time_zone} readOnly={!!data.profile.impersonation?.active} onChanged={onChanged} />}
         <ul className="calm-list">
           <li><span><strong>Quiet time</strong><small>Notifications pause, in your own time zone</small></span><span className="calm-meta">12:30 – 1:00 pm</span></li>
           <li><span><strong>Email</strong><small>Replies and decisions happen inside XELRA</small></span><span className="calm-meta">A link only</span></li>

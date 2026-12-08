@@ -7,7 +7,7 @@ import {
   type Approval,
 } from "../../../packages/lab/src/ui/ApprovalCard";
 import { OverviewPanels } from "./design/OverviewPanels";
-import { CommandPalette } from "./design/CommandPalette";
+import { CommandPalette, type PaletteCommand } from "./design/CommandPalette";
 import { type Command } from "../../../packages/lab/src/ui/commands";
 import { Outbox } from "../../../packages/lab/src/lib/offline-queue";
 import { BrowserStore } from "./queue";
@@ -32,7 +32,7 @@ import { CountryContext, formatViewerDate } from "./CountryContext";
 import { modules } from "./modules";
 import { PageLayout, Workflow, Panel } from "./design/PageParts";
 import { GlassProvider } from "./design/GlassProvider";
-import { SectionScope } from "./design/SectionScope";
+import { DreniakArcs, SectionScope } from "./design/SectionScope";
 import { CountUp, useRailPill } from "./design/Animate";
 import { bindPointerLight, morphFrom } from "./design/motion";
 import { LiquidSegmented } from "./design/LiquidSegmented";
@@ -136,6 +136,8 @@ function App() {
   const [mobileMenu, setMobileMenu] = useState(false);
   const notificationsDialog = useRef<HTMLDialogElement>(null);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [lastDecision, setLastDecision] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   useEffect(() => { if (notificationsOpen) notificationsDialog.current?.showModal(); else notificationsDialog.current?.close(); }, [notificationsOpen]);
   const mobileDialog = useRef<HTMLDialogElement>(null);
   useEffect(() => { if (mobileMenu) mobileDialog.current?.showModal(); else mobileDialog.current?.close(); }, [mobileMenu]);
@@ -245,7 +247,15 @@ function App() {
     const frame = requestAnimationFrame(() => {
       document.getElementById("main")?.focus({ preventScroll: true });
     });
-    return () => cancelAnimationFrame(frame);
+    // "New field report" lands in the form, ready to type.
+    const timer = page === "capture" && new URLSearchParams(location.search).get("new") === "1"
+      ? setTimeout(() => {
+        const field = document.querySelector<HTMLElement>('.field-page textarea[name="note"]');
+        field?.scrollIntoView({ block: "center" });
+        field?.focus({ preventScroll: true });
+      }, 120)
+      : undefined;
+    return () => { cancelAnimationFrame(frame); if (timer) clearTimeout(timer); };
   }, [page, data?.profile.id]);
   const can = (p: string) => Boolean(data?.profile.permissions.includes(p));
   const canSee = {
@@ -370,12 +380,13 @@ function App() {
       window.removeEventListener("keydown", reset);
     };
   }, [backend]);
-  function nav(next: string) {
+  /** Opens a page; query ("library=div-ENG", "view=waiting") lands it on the right filter. */
+  function nav(next: string, query = "") {
     setPlanned("");
     setPage(next);
     setForm("");
     setPalette(false);
-    history.pushState({}, "", `/${next}`);
+    history.pushState({}, "", `/${next}${query ? `?${query}` : ""}`);
   }
   function savePreferences(preferences: WorkspacePreferences) {
     if (!data) return;
@@ -622,19 +633,17 @@ function App() {
   const railPill = useRailPill(railNav, [page, sidebarCollapsed, navItems.length, data?.profile.id]);
   if (!backend || identity.isPasswordRecovery)
     return (
-      <div className="signin">
+      <div className="signin glass-signin">
+        <DreniakArcs />
         <div className="brand-panel">
-          <div className="signin-lockup">
-            <img
-              className="signin-wordmark"
-              src="/brand/xelra/wordmark-dark.svg"
-              alt="XELRA"
-              width="418"
-              height="99"
-            />
-            <span className="signin-descriptor">Business Management System</span>
-            <span className="signin-endorsement">by Dreniak</span>
-          </div>
+          <p className="signin-lockup">
+            <img className="signin-symbol" src="/brand/xelra/symbol-dark.svg" alt="" width="262" height="262" />
+            <span className="signin-name" aria-hidden="true">ELRA</span>
+            <span className="visually-hidden">XELRA</span>
+          </p>
+          <p className="signin-endorsement">by <strong>DRENIAK</strong></p>
+          <p className="signin-tagline">Live the Future.</p>
+          <p className="signin-divisions"><span className="is-eng">Engineering</span><span className="is-amg">Asset Management</span></p>
         </div>
         <section className="signin-form">
           <h1>{identity.isPasswordRecovery ? "Create your password" : "Sign in"}</h1>
@@ -684,7 +693,7 @@ function App() {
             </form>
           ) : devLoginEnabled ? (
             <>
-              <p className="notice">
+              <p className="notice signin-dev-note">
                 Development-only profile switcher. It uses synthetic local data
                 and does not authenticate with Supabase or access real records.
               </p>
@@ -728,6 +737,7 @@ function App() {
                 <input
                   id="signin-email"
                   type="email"
+                  placeholder="Your work email"
                   autoComplete="email"
                   required
                   value={signInEmail}
@@ -739,18 +749,24 @@ function App() {
                   disabled={authBusy || syntheticAuth || identity.isLoading}
                 />
                 <label htmlFor="signin-password">Password</label>
-                <input
-                  id="signin-password"
-                  type="password"
-                  autoComplete="current-password"
-                  required
-                  value={signInPassword}
-                  onChange={(event) => {
-                    setSignInPassword(event.target.value);
-                    setError("");
-                  }}
-                  disabled={authBusy || syntheticAuth || identity.isLoading}
-                />
+                <span className="signin-password">
+                  <input
+                    id="signin-password"
+                    type={showPassword ? "text" : "password"}
+                    placeholder="Your password"
+                    autoComplete="current-password"
+                    required
+                    value={signInPassword}
+                    onChange={(event) => {
+                      setSignInPassword(event.target.value);
+                      setError("");
+                    }}
+                    disabled={authBusy || syntheticAuth || identity.isLoading}
+                  />
+                  <button type="button" className="signin-reveal" aria-pressed={showPassword} aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword((shown) => !shown)}>
+                    {showPassword ? "Hide" : "Show"}
+                  </button>
+                </span>
                 <button className="primary wide" type="submit" disabled={authBusy || syntheticAuth || identity.isLoading}>
                   {authBusy ? "Signing in…" : "Sign in"}
                 </button>
@@ -777,8 +793,8 @@ function App() {
           {identity.isPasswordRecovery && authStatus && (
             <p className="muted" role="status">{authStatus}</p>
           )}
-          <footer>
-            XELRA by Dreniak
+          <footer className="signin-foot">
+            <span>XELRA by Dreniak</span><span>Authorised access only</span>
           </footer>
         </section>
       </div>
@@ -860,6 +876,14 @@ function App() {
         ]
       : [];
   const canFieldReport = data.profile.principal === "staff" || data.profile.principal === "contractor";
+  // The command bar leads with what needs this person, then their projects, then the usual pages and actions.
+  const paletteCommands: PaletteCommand[] = [
+    ...pending.slice(0, 5).map((r) => ({ id: `decide-${r.id}`, group: "Needs you", label: `Review ${r.payload.title}${r.amount_ugx != null ? ` · UGX ${r.amount_ugx.toLocaleString("en-GB")}` : ""}`, run: () => nav("inbox") })),
+    ...data.projects.slice(0, 8).map((p) => ({ id: `project-${p.code}`, group: "Projects", label: `Open ${p.code} · ${p.title}`, run: () => nav("projects", `project=${encodeURIComponent(p.code)}`) })),
+    ...(canFieldReport ? [{ id: "new-field-report", group: "Create", label: "New field report", run: () => nav("capture", "new=1") }] : []),
+    ...commands,
+    { id: "notifications", group: "Go to", label: "Notifications", run: () => { setPalette(false); setNotificationsOpen(true); } },
+  ];
   const decide = async (id: string, approve: boolean, comment?: string) => {
     try {
       await backend.rpc("decide_request", { p_id: id, p_approve: approve, p_comment: comment || null });
@@ -1031,7 +1055,8 @@ function App() {
   return (
     <CountryContext.Provider value={{ canManage: data.country?.can_manage ?? false, timeZone: viewerZone, region: data.region }}>
     <SectionScope division={sectionDivision} arcs={bothDivisions}>
-    <div className={`app${sidebarCollapsed ? " sidebar-collapsed" : ""}${page === "settings" ? " settings-page" : ""}`} data-impersonating={data.profile.impersonation?.active ? "true" : "false"}>
+    <div className={`app${sidebarCollapsed ? " sidebar-collapsed" : ""}${page === "settings" ? " settings-page" : ""}`}
+      data-impersonating={data.profile.impersonation?.active ? "true" : "false"}>
       <a className="skip" href="#main">
         Skip to content
       </a>
@@ -1189,18 +1214,20 @@ function App() {
           tabIndex={-1}
         >
           {data.region && <p className="region-scope-note">Region applies to projects, linked documents, people and business registers. Unassigned records remain visible. Requests, checklists, personal history, payroll and journals cover all regions.</p>}
-          <PageLayout kind={modules.find(m => m.id === page)?.family || "overview"} kpis={page === "inbox" ? <HeroFigures stats={heroStats.inbox || []} /> : undefined} heading={<>
+          <PageLayout key={page} kind={modules.find(m => m.id === page)?.family || "overview"} kpis={page === "inbox" && !bothDivisions ? <HeroFigures stats={heroStats.inbox || []} /> : undefined} heading={<>
           {!["assets", "engineering", "documents", "__style"].includes(page) && (knownPages.includes(page) ? (
             <PageHero
               tone={heroTone}
-              eyebrow={page === "inbox"
+              eyebrow={page === "inbox" && bothDivisions
+                ? `${new Date().toLocaleDateString("en-GB", { timeZone: viewerZone, weekday: "long", day: "numeric", month: "long" })}${sampleMode ? " · Synthetic samples" : ""}`
+                : page === "inbox"
                 ? `${new Date().toLocaleDateString("en-GB", { timeZone: viewerZone, weekday: "long", day: "numeric", month: "long" })} · ${lens === "combined" ? "Dreniak workspace" : lens === "eng" ? "Engineering" : "Asset Management"}${sampleMode ? " · Synthetic samples" : ""}`
                 : calmGroup[page] || (lens === "combined" ? "Dreniak" : lens === "eng" ? "Engineering" : "Asset Management")}
               title={title}
               subtitle={page === "inbox" || calmGroup[page] ? undefined : heroCopy[page]}
               className={page === "inbox" && bothDivisions ? "is-both" : calmGroup[page] ? "is-calm" : undefined}
               stats={page === "inbox" || calmGroup[page] ? [] : heroStats[page] || []}
-              onRefresh={() => void refresh()}
+              onRefresh={page === "inbox" && bothDivisions ? undefined : () => void refresh()}
               refreshing={loading}
             />
           ) : (
@@ -1377,14 +1404,14 @@ function App() {
                   </Suspense>
                 )}
                 <div className={`home-row-top${bothDivisions ? " has-pulse" : ""}`}>
-                  <section className="home-card home-focus x-glass" aria-labelledby="home-waiting">
+                  <section className={`home-card home-focus x-glass${bothDivisions ? pending.length ? " is-deciding" : " is-clear" : ""}`} aria-labelledby="home-waiting">
                     <header className="home-card-head">
                       <h2 id="home-waiting" className={pending.length ? "home-badge" : undefined}>
                         {pending.length ? "Needs your decision" : "Waiting on you"}
                         {pending.length > 1 && <span className="home-count">{pending.length}</span>}
                       </h2>
                       <span className="home-card-tools">
-                        <button className="link-button home-link" onClick={() => nav("requests")}>All requests →</button>
+                        <button className="link-button home-link" onClick={() => nav("requests", pending.length ? "view=waiting" : "")}>All requests →</button>
                       </span>
                     </header>
                     <div className="approval-list">
@@ -1392,6 +1419,8 @@ function App() {
                         pending.map((r) => (
                           <ApprovalCard
                             key={r.id}
+                            feature={bothDivisions}
+                            waitingDays={Math.floor((Date.now() - new Date(r.created_at).getTime()) / 86400000)}
                             a={{
                               id: r.id,
                               kind: r.kind as Approval["kind"],
@@ -1411,6 +1440,7 @@ function App() {
                                   p_comment: comment || null,
                                 });
                                 setMessage(approve ? "Decision recorded." : "Sent back with your reason.");
+                                setLastDecision(approve ? `${r.payload.title} was approved.` : `${r.payload.title} was sent back to ${r.requester_name}.`);
                                 await refresh();
                               } catch (e) {
                                 setError((e as Error).message);
@@ -1418,6 +1448,8 @@ function App() {
                             }}
                           />
                         ))
+                      ) : bothDivisions ? (
+                        <AllClear detail={lastDecision} onOpen={() => nav("requests")} />
                       ) : (
                         <Empty title="Nothing waiting on you." text="New decisions will appear here when they need your attention." />
                       )}
@@ -1477,7 +1509,7 @@ function App() {
                     })}
                   </section>
                 )}
-                <div className="family-panels">
+                {!bothDivisions && <div className="family-panels">
                   {can("records.read") && <Panel id="overview-upcoming" title="Upcoming">
                     {data.records.filter(r => r.expires_on).length ? <ul className="calm-list">{data.records.filter(r => r.expires_on).sort((a,b) => a.expires_on!.localeCompare(b.expires_on!)).slice(0,5).map(r => <li key={r.id}><strong>{r.title}</strong><p>{r.expires_on} · {label(r.status)}</p></li>)}</ul> : <p>No dated register activities are available. Add a due date in the register workspace.</p>}
                     <button onClick={() => nav("people")}>Open registers</button>
@@ -1485,10 +1517,10 @@ function App() {
                   {(can("projects.read") || projects.length > 0) && <Panel id="overview-progress" title="Project progress" action={<button onClick={() => nav("projects")}>Open projects</button>}>
                     {projects.length ? <ul className="calm-list">{projects.slice(0,5).map(p => <li key={p.code}><strong>{p.title}</strong><p>{p.progress}% complete · {ugxShort(p.actual_ugx)} spent{p.budget_ugx ? ` of ${ugxShort(p.budget_ugx)}` : " · Budget unavailable"}</p><progress value={p.progress} max={100} aria-label={`${p.title} progress`} /></li>)}</ul> : <p>No authorised projects are available yet.</p>}
                   </Panel>}
-                </div>
-                <OverviewPanels data={data} showAssets={canSee.amg && can("records.read")} showFinance={managesFinance} onAssets={() => nav("assets")} onFinance={() => nav("finance")} />
+                </div>}
+                {!bothDivisions && <OverviewPanels data={data} showAssets={canSee.amg && can("records.read")} showFinance={managesFinance} onAssets={() => nav("assets")} onFinance={() => nav("finance")} />}
                 {bothDivisions && activity}
-                {dashboardActions.length > 0 && (
+                {!bothDivisions && dashboardActions.length > 0 && (
                   <section className="home-card x-glass" aria-labelledby="quick-actions-heading">
                     <header className="home-card-head"><h2 id="quick-actions-heading">Start something</h2></header>
                     <div className="quick-action-grid">
@@ -1516,12 +1548,12 @@ function App() {
           )}
           {page === "projects" && <Suspense fallback={<p>Loading workspace…</p>}><BusinessWorkspace key={`${data.profile.id}:${data.region || "all"}`} mode="projects" backend={scopedBackend!} data={data} onChanged={() => void refresh()} /></Suspense>}
           {page === "engineering" && <Suspense fallback={<p>Loading Engineering…</p>}><EngineeringWorkspace key={`${data.profile.id}:${data.region || "all"}`}
-            backend={scopedBackend!} data={data} onOpenDocuments={() => nav("documents")} onOpenProjects={() => nav("projects")}
-            onOpenRequests={() => nav("requests")} onOpenFieldReports={() => nav("capture")}
-            onNewFieldReport={() => nav("capture")} onDecide={decide} onRefresh={() => void refresh()} /></Suspense>}
+            backend={scopedBackend!} data={data} onOpenDocuments={() => nav("documents", "library=div-ENG")} onOpenProjects={() => nav("projects", "division=ENG")}
+            onOpenRequests={() => nav("requests", "view=waiting")} onOpenFieldReports={() => nav("capture")}
+            onNewFieldReport={() => nav("capture", "new=1")} onOpenTimesheets={() => nav("people")} onDecide={decide} onRefresh={() => void refresh()} /></Suspense>}
           {page === "assets" && <Suspense fallback={<p>Loading Asset Management…</p>}><AssetWorkspace key={`${data.profile.id}:${data.region || "all"}`}
-            backend={scopedBackend!} data={data} onOpenDocuments={() => nav("documents")} onOpenProjects={() => nav("projects")}
-            onOpenRequests={() => nav("requests")} onDecide={decide} onRefresh={() => void refresh()} /></Suspense>}
+            backend={scopedBackend!} data={data} onOpenDocuments={() => nav("documents", "library=div-AMG")} onOpenProjects={() => nav("projects", "division=AMG")}
+            onOpenRequests={() => nav("requests", "view=waiting")} onDecide={decide} onRefresh={() => void refresh()} /></Suspense>}
           {page === "documents" && <Suspense fallback={<p>Loading documents…</p>}><DocumentWorkspace
             key={`${data.profile.id}-${lens}:${data.region || "all"}`} backend={scopedBackend!} profile={data.profile}
             division={lens === "combined" ? null : lens === "eng" ? "ENG" : "AMG"}
@@ -1639,7 +1671,7 @@ function App() {
         <button type="button" onClick={() => setNotificationsOpen(false)}>Close notifications</button>
         {notificationsOpen && <Suspense fallback={<p role="status">Loading notifications…</p>}><NotificationsCard backend={backend} /></Suspense>}
       </dialog>
-      <CommandPalette dialog={dialog} commands={commands} query={query} onQuery={setQuery}
+      <CommandPalette dialog={dialog} commands={paletteCommands} query={query} onQuery={setQuery}
         onClose={() => setPalette(false)} onRun={command => command.run(nav)} />
       {canViewAs && (
         <dialog
@@ -1738,7 +1770,7 @@ function Health({ backend }: { backend: Backend }) {
   if (error) return <p role="alert">{error}</p>;
   if (!health) return <p role="status">Checking operations health?</p>;
   return (
-    <section className="form-panel">
+    <section className="form-panel operations-health">
       <h2>Operations health</h2>
       {backend !== live && <p className="notice">Illustrative sample status only. No backup, scheduler or provider checks ran.</p>}
       <ApprovalHealth backend={backend} />
@@ -1791,11 +1823,16 @@ function HomeActivity({ backend, myRequests, myOpen, onSeeAll, compact = false }
   ) : null;
   if (compact && !open) {
     return (
-      <section className="home-activity-slim" aria-labelledby="home-activity">
-        <h2 id="home-activity">Activity</h2>
-        <span>{myOpen > 0 ? `${myOpen} of your requests ${myOpen === 1 ? "is" : "are"} open.` : "You're all caught up."}</span>
-        <button type="button" className="link-button" onClick={() => { setTab("mine"); setOpen(true); }}>My requests</button>
-        <button type="button" className="link-button" onClick={() => { setTab("notes"); setOpen(true); }}>Notifications</button>
+      <section className="home-activity-slim x-glass" aria-labelledby="home-activity">
+        <header className="home-activity-head">
+          <h2 id="home-activity">Activity</h2>
+          <span className="home-activity-note">{myOpen > 0 ? `${myOpen} of your requests ${myOpen === 1 ? "is" : "are"} open.` : "You're all caught up."}</span>
+          <button type="button" className="link-button" onClick={() => { setTab("mine"); setOpen(true); }}>My requests</button>
+          <button type="button" className="link-button" onClick={() => { setTab("notes"); setOpen(true); }}>Notifications</button>
+        </header>
+        <Suspense fallback={<p role="status">Loading…</p>}>
+          <NotificationsCard backend={backend} embedded limit={3} emptyText="Updates on your work will appear here." />
+        </Suspense>
       </section>
     );
   }
@@ -1825,6 +1862,22 @@ function HomeActivity({ backend, myRequests, myOpen, onSeeAll, compact = false }
         </Suspense>
       )}
     </section>
+  );
+}
+/** The decision card once nothing waits: a calm finish, with what was just decided. */
+function AllClear({ detail, onOpen }: { detail: string; onOpen: () => void }) {
+  return (
+    <div className="all-clear" role="status">
+      <span className="all-clear-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" focusable="false"><path className="all-clear-tick" pathLength={30} d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+        <img src="/brand/xelra/symbol-dark.svg" alt="" width="30" height="30" />
+      </span>
+      <div className="all-clear-copy">
+        <p className="all-clear-title">You’re all clear</p>
+        <p>Nothing needs your decision right now.{detail ? ` ${detail}` : ""}</p>
+        <button type="button" className="link-button" onClick={onOpen}>See your requests →</button>
+      </div>
+    </div>
   );
 }
 function Empty({ title, text }: { title: string; text: string }) {

@@ -99,6 +99,9 @@ export function RequestWorkspace({
   const [filters, setFilters] = useState(() => {
     try {
       const f = JSON.parse(localStorage.getItem(storageKey) || "{}");
+      // "All →" beside a decision opens the list on what waits for you.
+      const linked = new URLSearchParams(location.search).get("view");
+      if (linked && views.includes(linked)) return { status: "all", view: linked };
       return {
         status: statuses.includes(f.status) ? f.status : "all",
         view: views.includes(f.view) ? f.view : "all",

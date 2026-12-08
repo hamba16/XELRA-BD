@@ -9,7 +9,7 @@ Brand values and Crossing rules supersede earlier values. Theme and section over
 | `--x-accent-2` | Removed; no longer part of the design contract | `#2f6aa3`, `#3a3d42`, `#c03a45`, `#d8d3ca`, `var(--action)`, `var(--brand-ink)`, `var(--cream-300)`, `var(--x-indigo-2)`, `var(--x-red-2)` |
 | `--x-accent-on` | Removed; no longer part of the design contract | `#0c0e12`, `#f1eee8`, `#fff`, `var(--action-on)`, `var(--brand-ink)`, `var(--brand-white)` |
 | `--x-accent-soft` | Removed; no longer part of the design contract | `#2b2b29`, `color-mix(in srgb, var(--section) 8%, transparent)`, `rgb(11 12 13 / 7%)`, `rgb(13 50 81 / 9%)`, `rgb(153 25 35 / 9%)`, `rgb(210 64 75 / 18%)`, `rgb(255 255 255 / 8%)`, `rgb(61 123 181 / 20%)`, `var(--cream-200)`, `var(--indigo-50)`, `var(--red-50)` |
-| `--font-ui` | `"Inter Variable",system-ui,sans-serif` | `"Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif`, `var(--brand-font-sans)` |
+| `--font-ui` | `"Montserrat Variable","Inter Variable",system-ui,sans-serif` | `"Inter Variable",system-ui,sans-serif`, `"Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif`, `var(--brand-font-sans)` |
 | `--font-sans` | `var(--font-ui)` | `var(--brand-font-sans)`, `var(--font-ui)` |
 | `--font-display` | `var(--font-ui)` | `Georgia, "Times New Roman", serif`, `var(--brand-font-sans)`, `var(--font-ui)` |
 | `--action-on` | `var(--brand-white)` / `var(--brand-ink)` | `#080808`, `#0c0e12`, `#f1eee8`, `#fff`, `#ffffff`, `var(--brand-ink)`, `var(--brand-white)` |

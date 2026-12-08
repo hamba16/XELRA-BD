@@ -1,4 +1,5 @@
 import type { CountryCode, CountryWorkspace } from "./country";
+import { loadCountrySnapshot } from "./country-backend";
 import { createClient } from "@supabase/supabase-js";
 import { authToken, authLogout, tokenForProfile } from "./auth-session";
 import { createFileDelivery } from './file-delivery';
@@ -205,16 +206,26 @@ async function checked<T>(result: {
 export const live: Backend = {
   async load(region) {
     const profile = (await checked(await supabase!.rpc("profile"))) as Profile;
-    const [requests, snapshot, countries] = await Promise.all([
+    const [requests, snapshot] = await Promise.all([
       supabase!.rpc("inbox"),
-      supabase!.rpc("regional_snapshot", { p_country: region ?? null }),
-      supabase!.rpc("country_workspace"),
+      loadCountrySnapshot(
+        () => supabase!.rpc("regional_snapshot", { p_country: region ?? null }),
+        () => supabase!.rpc("country_workspace"),
+        async () => {
+          // The pre-country invoker views retain their established RLS and masking.
+          const [projects, documents, people, records] = await Promise.all([
+            supabase!.from("projects").select("code,title,division,budget_ugx,actual_ugx,progress").order("code").limit(50),
+            supabase!.from("documents").select("id,doc_no,title,division,project,revision,status,can_manage,can_release,has_file").order("created_at", { ascending: false }).limit(50),
+            supabase!.from("people").select("id,full_name,principal,status").order("full_name").limit(50),
+            supabase!.from("records").select("id,module,title,division,status,data,expires_on").order("created_at", { ascending: false }).limit(50),
+          ]);
+          return { projects: await checked(projects), documents: await checked(documents), people: await checked(people), records: await checked(records) } as Pick<Snapshot, "projects" | "documents" | "people" | "records">;
+        }, region,
+      ),
     ]);
     return {
-      profile, region,
-      ...(await checked(snapshot) as Pick<Snapshot, "projects" | "documents" | "people" | "records">),
+      profile, ...snapshot,
       requests: await checked(requests),
-      country: await checked(countries) as CountryWorkspace,
     };
   },
   async rpc(name, args) {
