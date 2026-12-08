@@ -1,4 +1,7 @@
 import { defineConfig } from "@playwright/test";
+const browserTestPort = Number(process.env.XELRA_TEST_PORT ?? 3001);
+if (!Number.isInteger(browserTestPort) || browserTestPort < 1024 || browserTestPort > 65535) throw Error("XELRA_TEST_PORT must be a port between 1024 and 65535.");
+const browserTestOrigin = `http://127.0.0.1:${browserTestPort}`;
 const testProfiles = [
   {
     id: "test-director",
@@ -60,11 +63,11 @@ const testProfiles = [
 ];
 export default defineConfig({
   testDir: "tests/browser",
-  use: { baseURL: "http://127.0.0.1:3001", headless: true, contextOptions: { reducedMotion: "reduce" } },
+  use: { baseURL: browserTestOrigin, headless: true, contextOptions: { reducedMotion: "reduce" } },
   webServer: {
-    command: "npm run dev -- --port 3001",
-    url: "http://127.0.0.1:3001",
-    reuseExistingServer: true,
+    command: `npm run dev -- --port ${browserTestPort}`,
+    url: browserTestOrigin,
+    reuseExistingServer: !process.env.XELRA_TEST_PORT,
     env: {
       VITE_DEV_LOGIN: "true",
       VITE_DEV_PROFILES: JSON.stringify(testProfiles),

@@ -10,6 +10,7 @@ Custom properties and selectors have one file owner; theme and responsive overri
 Engineering uses red, Asset Management indigo, corporate content ink on cream.
 Primary actions use ink; dark mode reverses them to cream. Destructive actions retain words and icons.
 Status always has text. Division identity never grants permission.
+Dark is the startup default; an explicit theme choice is saved per profile. Light mode uses muted stone-grey surfaces, restrained highlights and faint division arcs while retaining readable text and control borders.
 Shared XELRA marks cross Engineering red with Asset Management blue. Dark-surface tints and light-surface core colours come from the token authority; `scripts/brand-assets.mjs` exports the matching SVG, PNG and ICO assets. The expanded sidebar shows only the full wordmark, and the collapsed sidebar shows only its standalone symbol.
 
 Montserrat Variable is self-hosted (Inter remains the fallback). The type scale is 12, 13, 14, 16, 20, 24, 32, 38, 44 and 52 pixels, plus one display size for the sign-in statement.

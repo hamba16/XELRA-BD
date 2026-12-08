@@ -9,11 +9,11 @@ async function loginAs(
   await page.getByRole("button", { name: "Log in" }).click();
 }
 test("development login selects separate synthetic profiles without live auth", async ({
-  page,
+  page, baseURL,
 }) => {
   const externalRequests: string[] = [];
   page.on("request", (request) => {
-    if (/^https?:/.test(request.url()) && !request.url().startsWith("http://127.0.0.1:3001"))
+    if (/^https?:/.test(request.url()) && new URL(request.url()).origin !== new URL(baseURL!).origin)
       externalRequests.push(new URL(request.url()).origin);
   });
   await page.goto("/");

@@ -183,7 +183,7 @@ export default function WorkspaceSettings({
                   <button key={theme} type="button" aria-pressed={preferences.theme === theme} onClick={() => onPreferencesChange({ ...preferences, theme })}>
                     <span className={`theme-swatch theme-swatch--${theme}`} aria-hidden="true" />
                     <strong>{theme === "light" ? "Light" : "Dark"}</strong>
-                    <small>{theme === "light" ? "Clear paper surfaces" : "Low-light contrast"}</small>
+                    <small>{theme === "light" ? "Muted stone surfaces" : "Low-light contrast"}</small>
                   </button>
                 ))}
               </div>

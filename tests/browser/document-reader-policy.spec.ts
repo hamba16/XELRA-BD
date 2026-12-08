@@ -5,11 +5,11 @@ import { readFileSync } from "node:fs";
 // https://playwright.dev/docs/browsers#chromium-new-headless-mode
 test.use({ channel: "chromium" });
 
-test("production frame policy permits the private PDF reader and blocks remote frames", async ({ page }) => {
+test("production frame policy permits the private PDF reader and blocks remote frames", async ({ page, baseURL }) => {
   const config = JSON.parse(readFileSync("vercel.json", "utf8"));
   const policy = config.headers[0].headers.find((header: { key: string }) => header.key === "Content-Security-Policy").value as string;
   const framePolicy = policy.split(";").map(value => value.trim()).filter(value => /^(frame-src|frame-ancestors|object-src) /.test(value)).join("; ");
-  await page.route("http://127.0.0.1:3001/", async route => {
+  await page.route(`${baseURL}/`, async route => {
     const response = await route.fetch();
     await route.fulfill({ response, headers: { ...response.headers(), "Content-Security-Policy": framePolicy } });
   });

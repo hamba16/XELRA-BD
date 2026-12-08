@@ -34,6 +34,15 @@
  --t-12:var(--fs-1); --t-14:var(--fs-3); --t-17:var(--fs-4); --t-20:var(--fs-5); --t-24:var(--fs-6); --t-29:var(--fs-7); --t-35:var(--fs-7); --t-42:var(--fs-8); --d1:var(--t-fast); --d2:var(--t-base); --d3:var(--t-slow); --t-sheet:var(--t-slow);
  color-scheme:light;
 }
+/* Light mode uses muted neutral surfaces; the default dark palette remains independent. */
+html[data-theme="light"] {
+ --canvas:#e2e4e0; --sheet:#eceee9; --text:#252b30; --text-muted:#505a60; --rule:#c1c7c2; --control-border:#7e898f; --warn:#704b15;
+ --x-bg:linear-gradient(100deg,#e4e1df 0%,#e1e4e1 45%,#dfe4e8 100%); --x-arc-opacity:.05;
+ --x-glass:rgb(236 238 233 / .84); --x-glass-quiet:rgb(236 238 233 / .72); --x-glass-edge:rgb(37 43 48 / .12); --x-glass-edge-hover:rgb(37 43 48 / .2);
+ --x-glass-hi:rgb(255 255 255 / .22); --x-glass-shadow:0 10px 28px -14px rgb(15 18 24 / .12); --x-light:rgb(255 255 255 / .12);
+ --x-pop:rgb(236 238 233 / .98); --x-pop-edge:rgb(37 43 48 / .18); --x-chip:rgb(37 43 48 / .05); --x-chip-edge:rgb(37 43 48 / .18);
+ --x-field:rgb(37 43 48 / .035); --x-field-edge:rgb(37 43 48 / .18); --x-field-focus:rgb(61 85 115 / .08);
+}
 [data-section="engineering"] { --section:var(--brand-red); --section-text:var(--brand-red); --rail-marker:var(--red-300); }
 [data-section="asset"], [data-section="assets"] { --section:var(--brand-indigo); --section-text:var(--brand-indigo); --rail-marker:var(--indigo-300); }
 html[data-theme="dark"] { --x-bg:linear-gradient(100deg,#1a1012 0%,#0f1114 45%,#0c1520 100%); --x-arc-opacity:.24; --x-glass:rgb(30 33 39 / .56); --x-glass-quiet:rgb(30 33 39 / .44); --x-glass-edge:rgb(255 255 255 / .1); --x-glass-edge-hover:rgb(255 255 255 / .24); --x-glass-hi:rgb(255 255 255 / .08); --x-glass-shadow:0 12px 32px -10px rgb(0 0 0 / .55); --x-light:rgb(255 255 255 / .085); --x-rail:rgb(26 28 33 / .46); --x-warn-tint:rgb(230 190 126 / .13); --x-warn-line:rgb(230 190 126 / .4); --x-ok-tint:rgb(149 201 171 / .1); --x-ok-line:rgb(149 201 171 / .35); --x-eng-glass:rgb(153 25 35 / .48); --x-amg-glass:rgb(13 50 81 / .5); --x-eng-shadow:0 18px 44px -16px rgb(153 25 35 / .55); --x-amg-shadow:0 18px 44px -16px rgb(13 50 81 / .55); --x-pop:rgb(28 30 36 / .86); --x-pop-edge:rgb(255 255 255 / .16); --x-tick:#95c9ab; }
