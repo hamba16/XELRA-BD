@@ -10,9 +10,10 @@
 @import "./design/glass.css";
 @import "./design/matte.css";
 @import "./design/workspace-theme.css";
-@import "./design/root-tokens.css";
 @import "./design/xelra-glass.css";
 @import "./design/calm.css";
+@import "./design/root-tokens.css";
+@import "./design/brand.css";
 
 /* One entry point. Component variants follow their base rules; user accessibility preferences win. */
 @layer workspace {

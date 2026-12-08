@@ -1,11 +1,8 @@
 import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import "@fontsource-variable/montserrat";
+import "@fontsource-variable/inter";
 import { AuthenticationProvider, authConfigured, authEnabled, syntheticAuth, useAuthentication } from "./auth";
-import {
-  SplitMark,
-  type Lens,
-} from "../../../packages/lab/src/ui/LensSwitcher";
+import { type Lens } from "../../../packages/lab/src/ui/LensSwitcher";
 import {
   ApprovalCard,
   type Approval,
@@ -605,21 +602,21 @@ function App() {
   if (!backend || identity.isPasswordRecovery)
     return (
       <div className="signin">
-        <section className="brand-panel">
-          <SplitMark
-            lens="combined"
-            canSee={{ eng: true, amg: true }}
-            size={120}
-          />
-          <p className="eyebrow">Dreniak Limited</p>
-          <h1 className="signin-title">XELRA</h1>
-          <p className="signin-lede">Live the Future.</p>
-        </section>
+        <div className="brand-panel">
+          <div className="signin-lockup">
+            <img
+              className="signin-wordmark"
+              src="/brand/xelra/wordmark-dark.svg"
+              alt="XELRA"
+              width="418"
+              height="99"
+            />
+            <span className="signin-descriptor">Business Management System</span>
+            <span className="signin-endorsement">by Dreniak</span>
+          </div>
+        </div>
         <section className="signin-form">
-          <span className="wordmark">
-            XELRA<span>Dreniak workspace</span>
-          </span>
-          <h2>{identity.isPasswordRecovery ? "Create your password" : "Sign in"}</h2>
+          <h1>{identity.isPasswordRecovery ? "Create your password" : "Sign in"}</h1>
           <p className="muted">
             {identity.isPasswordRecovery
               ? "Choose a password to finish setting up or resetting your account."
@@ -760,8 +757,7 @@ function App() {
             <p className="muted" role="status">{authStatus}</p>
           )}
           <footer>
-            XELRA · Dreniak Limited
-            <br />
+            XELRA by Dreniak
           </footer>
         </section>
       </div>
@@ -1021,12 +1017,12 @@ function App() {
       <aside className="rail lg chrome-rail">
         <SidebarDrafting />
         <div className="rail-brand-row">
-          <button className="brand-link" onClick={() => nav("inbox")}>
+          <button className="brand-link" aria-label="XELRA overview" onClick={() => nav("inbox")}>
             <span className="brand-mark">
-              <SplitMark lens={lens} canSee={canSee} size={44} />
+              <img src="/brand/xelra/symbol-tile-dark.svg" alt="" width="44" height="44" />
             </span>
-            <span className="brand-name">
-              XELRA<small>DRENIAK</small>
+            <span className="brand-wordmark">
+              <img src="/brand/xelra/wordmark-dark.svg" alt="" width="140" height="25" />
             </span>
           </button>
           <button
@@ -1594,7 +1590,7 @@ function App() {
             </p>
           )}
           <footer className="app-footer">
-            XELRA · Dreniak Limited <span>Pre-production workspace</span>
+            XELRA by Dreniak <span>Pre-production workspace</span>
           </footer>
         </main>
         <nav className="mobile-nav lg chrome-tabbar">
