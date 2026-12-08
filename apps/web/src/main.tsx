@@ -388,6 +388,8 @@ function App() {
     setForm("");
     setPalette(false);
     history.pushState({}, "", `/${next}${query ? `?${query}` : ""}`);
+    // The Profile shortcut also resets the category when Settings is already open.
+    if (next === "settings") window.dispatchEvent(new HashChangeEvent("hashchange"));
   }
   function savePreferences(preferences: WorkspacePreferences) {
     if (!data) return;
@@ -1639,7 +1641,7 @@ function App() {
               onAvatarStatus={setAvatarStatus}
               onRequestPasswordReset={identity.user?.email ? () => void sendSignedInPasswordReset() : undefined}
               passwordResetBusy={passwordResetBusy}
-              more={<MoreSettings backend={backend} data={data} onChanged={() => void refresh()} />}
+              more={section => <MoreSettings backend={backend} data={data} section={section} onChanged={() => void refresh()} />}
               moreNav={settingsNav(data, data.country?.can_manage ?? false)}
             />
             {settingsStatus && <p role="status" className={settingsStatus.includes("could not") || settingsStatus.includes("invalid") ? "notice error" : "muted"}>{settingsStatus}</p>}

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { Profile } from "./data";
 import { removeProfileImage, uploadProfileImage } from "./data";
 import type { FinanceChartStyle, WorkspacePreferences } from "./workspace-preferences";
@@ -16,7 +16,7 @@ type Props = {
   onRequestPasswordReset?: () => void;
   passwordResetBusy?: boolean;
   /** Extra sections (Notifications for everyone; approvals and company controls for Directors). */
-  more?: ReactNode;
+  more?: (section: string) => ReactNode;
   moreNav?: [string, string][];
 };
 
@@ -71,6 +71,25 @@ export default function WorkspaceSettings({
   const [avatarBusy, setAvatarBusy] = useState(false);
   const [avatarError, setAvatarError] = useState("");
   const { pref, motion, density, setPref, setMotion, setDensity } = useGlass();
+  const categories: [string, string][] = [
+    ["#settings-profile", "Profile"], ["#settings-appearance", "Appearance"],
+    ["#settings-finance", "Finance visuals"], ...moreNav,
+  ];
+  const [requestedSection, setRequestedSection] = useState(() => location.hash);
+  const section = categories.some(([id]) => id === requestedSection) ? requestedSection : "#settings-profile";
+  useEffect(() => {
+    const sync = () => {
+      // The shared skip link moves focus without changing the selected category.
+      if (location.hash !== "#main") setRequestedSection(location.hash);
+    };
+    addEventListener("hashchange", sync);
+    addEventListener("popstate", sync);
+    return () => { removeEventListener("hashchange", sync); removeEventListener("popstate", sync); };
+  }, []);
+  const chooseSection = (id: string) => {
+    history.pushState({}, "", id);
+    setRequestedSection(id);
+  };
 
   async function upload(file: File | undefined) {
     if (!file) return;
@@ -105,17 +124,23 @@ export default function WorkspaceSettings({
   return (
     <div className="settings-layout">
       <nav className="settings-nav" aria-label="Settings sections">
-        <a href="#settings-profile">Profile</a>
-        <a href="#settings-appearance">Appearance</a>
-        <a href="#settings-finance">Finance visuals</a>
-        {moreNav.map(([href, text]) => <a key={href} href={href}>{text}</a>)}
-        <p>Appearance and personal preferences apply to this profile. Company controls apply across the workspace.</p>
+        <p className="eyebrow">Preferences & controls</p>
+        <div className="settings-category-list">
+          {categories.map(([href, text]) => <a key={href} href={href} aria-current={section === href ? "page" : undefined} aria-controls={href.slice(1)} onClick={event => {
+            if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            event.preventDefault(); chooseSection(href);
+          }}>{text}<span aria-hidden="true">›</span></a>)}
+        </div>
+        <label className="settings-category-select">Settings category<select value={section} onChange={event => chooseSection(event.target.value)}>
+          {categories.map(([id, text]) => <option key={id} value={id}>{text}</option>)}
+        </select></label>
+        <p className="settings-scope-note">Personal preferences apply to your profile. Company controls apply across the workspace.</p>
       </nav>
       <div className="settings-sections">
-        <section id="settings-profile" className="settings-card">
+        <section id="settings-profile" className="settings-card" hidden={section !== "#settings-profile"} aria-labelledby="settings-profile-title">
           <div className="settings-section-copy">
             <p className="eyebrow">YOUR ACCOUNT</p>
-            <h2>Profile</h2>
+            <h2 id="settings-profile-title">Profile</h2>
             <p className="muted">Personalise your XELRA workspace identity.</p>
           </div>
           <div className="settings-profile-content">
@@ -169,10 +194,10 @@ export default function WorkspaceSettings({
           </div>
         </section>
 
-        <section id="settings-appearance" className="settings-card">
+        <section id="settings-appearance" className="settings-card" hidden={section !== "#settings-appearance"} aria-labelledby="settings-appearance-title">
           <div className="settings-section-copy">
             <p className="eyebrow">WORKSPACE DISPLAY</p>
-            <h2>Appearance</h2>
+            <h2 id="settings-appearance-title">Appearance</h2>
             <p className="muted">Choose how XELRA presents information on this device.</p>
           </div>
           <div className="settings-controls">
@@ -184,19 +209,6 @@ export default function WorkspaceSettings({
                     <span className={`theme-swatch theme-swatch--${theme}`} aria-hidden="true" />
                     <strong>{theme === "light" ? "Light" : "Dark"}</strong>
                     <small>{theme === "light" ? "Muted stone surfaces" : "Low-light contrast"}</small>
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-            <fieldset className="settings-choice-group">
-              <legend id="settings-finance">Finance chart style</legend>
-              <p className="muted">Used across every finance dashboard. This changes presentation only, not the underlying figures.</p>
-              <div className="settings-choice-grid">
-                {chartOptions.map(option => (
-                  <button key={option.value} type="button" aria-pressed={preferences.financeChartStyle === option.value} onClick={() => onPreferencesChange({ ...preferences, financeChartStyle: option.value })}>
-                    <span className={`chart-swatch chart-swatch--${option.value}`} aria-hidden="true"><i /><i /><i /><i /></span>
-                    <strong>{option.label}</strong>
-                    <small>{option.detail}</small>
                   </button>
                 ))}
               </div>
@@ -247,7 +259,28 @@ export default function WorkspaceSettings({
             </fieldset>
           </div>
         </section>
-        {more}
+        <section id="settings-finance" className="settings-card" hidden={section !== "#settings-finance"} aria-labelledby="settings-finance-title">
+          <div className="settings-section-copy">
+            <p className="eyebrow">REPORT PRESENTATION</p>
+            <h2 id="settings-finance-title">Finance visuals</h2>
+          </div>
+          <div className="settings-controls">
+            <fieldset className="settings-choice-group">
+              <legend>Finance chart style</legend>
+              <p className="muted">Used across every finance dashboard. This changes presentation only, not the underlying figures.</p>
+              <div className="settings-choice-grid">
+                {chartOptions.map(option => (
+                  <button key={option.value} type="button" aria-pressed={preferences.financeChartStyle === option.value} onClick={() => onPreferencesChange({ ...preferences, financeChartStyle: option.value })}>
+                    <span className={`chart-swatch chart-swatch--${option.value}`} aria-hidden="true"><i /><i /><i /><i /></span>
+                    <strong>{option.label}</strong>
+                    <small>{option.detail}</small>
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          </div>
+        </section>
+        {more?.(section)}
       </div>
     </div>
   );

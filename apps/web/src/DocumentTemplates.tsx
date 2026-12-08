@@ -79,11 +79,13 @@ export default function DocumentTemplates({ profileId, onUse }: {
 
     {error && <p className="error" role="alert">{error}</p>}
     {message && <p className="notice" role="status">{message}</p>}
-    <div className="document-grid" aria-label="Document templates">
-      {templates.map(template => <article className="document-card" key={template.id}>
+    <ul className="catalogue-list" aria-label="Document templates">
+      {templates.map(template => <li className="catalogue-row" key={template.id}>
+        <div className="catalogue-copy">
         <p className="eyebrow">{template.category} · {template.type}</p>
         <h3>{template.title}</h3>
         <p>{template.description}</p>
+        </div>
         <div className="actions">
           <button type="button" aria-label={`Edit outline for ${template.title} template`} aria-pressed={selected?.id === template.id} onClick={() => {
             if (filters.selected === template.id) editorHeading.current?.focus();
@@ -91,8 +93,8 @@ export default function DocumentTemplates({ profileId, onUse }: {
           }}>Edit outline</button>
           <button type="button" aria-label={`Download blank ${template.title} template`} onClick={() => download(template, templateOutline(template), 'md', true)}>Download blank</button>
         </div>
-      </article>)}
-    </div>
+      </li>)}
+    </ul>
     {!templates.length && <div className="empty"><h3>No matching templates</h3><p>Try a different search or clear the category filter.</p></div>}
   </section>;
 }

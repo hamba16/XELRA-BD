@@ -141,6 +141,7 @@ test('personal notification time zone saves independently of the region lens', a
   await page.getByLabel(/^Workspace controls:/).click();
   await page.getByLabel('Region', { exact: true }).selectOption('KE');
   await navigate(page, 'Settings');
+  await page.getByRole('link', { name: 'Notifications', exact: true }).click();
   const form = page.getByRole('form', { name: 'Notification time zone', exact: true });
   await form.getByRole('combobox', { name: 'Your time zone', exact: true }).selectOption('Europe/London');
   await form.getByRole('button', { name: 'Save time zone', exact: true }).click();
@@ -149,6 +150,7 @@ test('personal notification time zone saves independently of the region lens', a
   await expect(page.getByLabel('Region', { exact: true })).toHaveValue('KE');
   await navigate(page, 'Home');
   await navigate(page, 'Settings');
+  await page.getByRole('link', { name: 'Notifications', exact: true }).click();
   await expect(form.getByRole('combobox', { name: 'Your time zone', exact: true })).toHaveValue('Europe/London');
 });
 

@@ -134,13 +134,19 @@ export default function DocumentWorkspace({ backend, profile, division, sampleMo
     { label: 'Project folders', value: projectFolders },
   ]} />}
   <div className="doc-portal is-calm">
-    <nav className="doc-libraries is-row" aria-label="Document libraries">
+    <nav className="doc-libraries" aria-label="Document libraries">
+      <label className="doc-library-select">Library or project<select value={library.id} onChange={event => choose(event.target.value)}>
+        <optgroup label="Libraries">{libs.main.map(l => <option key={l.id} value={l.id}>{l.label}</option>)}</optgroup>
+        {libs.projects.length > 0 && <optgroup label="Project files">{libs.projects.map(l => <option key={l.id} value={l.id}>{l.label} - {l.hint}</option>)}</optgroup>}
+      </select></label>
+      <div className="doc-library-list">
       <p className="doc-libraries-label">Libraries</p>
       {libs.main.map(l => <LibraryButton key={l.id} library={l} active={library.id === l.id} count={countFor(l)} onClick={() => choose(l.id)} />)}
       {libs.projects.length > 0 && <>
         <p className="doc-libraries-label">{profile.principal === 'client' ? 'Your projects' : 'Project & client files'}</p>
         {libs.projects.map(l => <LibraryButton key={l.id} library={l} active={library.id === l.id} count={countFor(l)} onClick={() => choose(l.id)} />)}
       </>}
+      </div>
       {!!facets.data?.awaiting_review && <button type="button" className="doc-review-pill" onClick={() => { setFilters(f => ({ ...f, status: 'in_review' })); setOffset(0); }}>
         <strong>{facets.data.awaiting_review}</strong> awaiting review
       </button>}

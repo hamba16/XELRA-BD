@@ -22,10 +22,10 @@ export const settingsNav = (data: Snapshot, countryManage = false): [string, str
   ...(data.profile.permissions.includes("audit.read") ? [["#settings-company", "Company controls"] as [string, string]] : []),
 ];
 
-export default function MoreSettings({ backend, data, onChanged }: { backend: Backend; data: Snapshot; onChanged: () => void }) {
+export default function MoreSettings({ backend, data, section, onChanged }: { backend: Backend; data: Snapshot; section: string; onChanged: () => void }) {
   const auditor = data.profile.permissions.includes("audit.read");
   return <>
-    {isDirector(data) && <section id="settings-approvals" className="settings-card">
+    {isDirector(data) && <section id="settings-approvals" className="settings-card" hidden={section !== "#settings-approvals"}>
       <div className="settings-section-copy">
         <p className="eyebrow">Directors</p>
         <h2>Approvals and delegation</h2>
@@ -47,7 +47,7 @@ export default function MoreSettings({ backend, data, onChanged }: { backend: Ba
         <p className="calm-empty">Setting your own cover from XELRA is not connected yet.</p>
       </div>
     </section>}
-    <section id="settings-notifications" className="settings-card">
+    <section id="settings-notifications" className="settings-card" hidden={section !== "#settings-notifications"}>
       <div className="settings-section-copy">
         <p className="eyebrow">Everyone</p>
         <h2>Notifications</h2>
@@ -61,8 +61,8 @@ export default function MoreSettings({ backend, data, onChanged }: { backend: Ba
         </ul>
       </div>
     </section>
-    {data.country?.can_manage && <Suspense fallback={<p role="status">Loading country settings…</p>}><CountrySettings backend={backend} profileId={data.profile.id} /></Suspense>}
-    {auditor && <section id="settings-company" className="settings-card">
+    {data.country?.can_manage && <div hidden={section !== "#settings-countries"}><Suspense fallback={<p role="status">Loading country settings…</p>}><CountrySettings backend={backend} profileId={data.profile.id} /></Suspense></div>}
+    {auditor && <section id="settings-company" className="settings-card" hidden={section !== "#settings-company"}>
       <div className="settings-section-copy">
         <p className="eyebrow">Directors</p>
         <h2>Company controls</h2>

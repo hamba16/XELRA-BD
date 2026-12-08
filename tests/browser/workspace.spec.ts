@@ -448,6 +448,7 @@ test("shared workspace design preserves readable metadata, mobile focus and form
     await page.locator("html").evaluate((root, value) => root.setAttribute("data-theme", value), theme);
     await page.setViewportSize({ width: 320, height: 740 });
     await navigate("Settings");
+    await page.getByRole("combobox", { name: "Settings category", exact: true }).selectOption("#settings-appearance");
     const first = page.getByRole("button", { name: /^Light/ });
     await first.focus();
     await page.keyboard.press("Tab");
@@ -641,9 +642,9 @@ test("settings preferences customize the finance dashboard and stay profile-scop
   await expect(page.locator(".mobile-nav")).toBeVisible();
   await expect(page.locator(".mobile-nav").getByRole("button", { name: "Settings" })).toHaveAttribute("aria-current", "page");
   await expect(page.locator(".topbar")).toBeVisible();
-  await page.locator("#settings-finance").scrollIntoViewIfNeeded();
+  await page.getByRole("combobox", { name: "Settings category", exact: true }).selectOption("#settings-finance");
 
-  const styles = page.locator(".settings-choice-group").nth(1);
+  const styles = page.locator("#settings-finance .settings-choice-group");
   const lineChoice = styles.getByRole("button", { name: /Line/ });
   await lineChoice.click();
   await expect(lineChoice).toHaveAttribute("aria-pressed", "true");
@@ -667,7 +668,8 @@ test("settings preferences customize the finance dashboard and stay profile-scop
   await page.getByLabel("Development profile").selectOption("test-staff");
   await page.getByRole("button", { name: "Log in", exact: true }).click();
   await page.getByRole("button", { name: "Settings", exact: true }).click();
-  const secondProfileStyles = page.locator(".settings-choice-group").nth(1);
+  await page.getByRole("combobox", { name: "Settings category", exact: true }).selectOption("#settings-finance");
+  const secondProfileStyles = page.locator("#settings-finance .settings-choice-group");
   await expect(secondProfileStyles.getByRole("button", { name: /Columns/ })).toHaveAttribute("aria-pressed", "true");
 });
 
@@ -680,6 +682,7 @@ test("forced colours resolves to solid glass", async ({ page }) => {
 test("user can switch glass to solid in Settings", async ({ page }) => {
   await loginAs(page);
   await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByRole("link", { name: "Appearance", exact: true }).click();
   const glass = page.locator(".settings-choice-group").filter({ has: page.getByText("Glass", { exact: true }) });
   await glass.getByRole("button", { name: /Solid/ }).click();
   await expect(page.locator("html")).toHaveAttribute("data-glass", "solid");

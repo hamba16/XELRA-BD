@@ -28,7 +28,7 @@ test('template search, blank and edited downloads, and metadata create a documen
   await expect(page.getByRole('heading', { name: 'No matching templates', exact: true })).toBeVisible();
   await page.getByRole('combobox', { name: 'Template category', exact: true }).selectOption('Corporate & director');
   const catalogue = page.getByRole('region', { name: 'Templates', exact: true });
-  await expect(catalogue.getByRole('article')).toHaveCount(1);
+  await expect(catalogue.getByRole('list', { name: 'Document templates', exact: true }).getByRole('listitem')).toHaveCount(1);
 
   const blankDownload = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download blank Management meeting minutes template', exact: true }).click();

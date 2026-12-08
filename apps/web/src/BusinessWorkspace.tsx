@@ -77,27 +77,17 @@ function TicketDetail({ backend, data, id, onChanged }: Props & { id: string }) 
   </>}</section>;
 }
 type Milestone = { id: string; title: string; due_on: string | null; completed_at: string | null };
-/** A project's milestones on one line: finished ones filled, the next one marked, and where today sits between them. */
-function MilestoneLine({ milestones, tone }: { milestones: Milestone[]; tone: string }) {
-  const list = [...milestones].filter(m => m.due_on || m.completed_at)
-    .sort((a, b) => String(a.due_on || a.completed_at).localeCompare(String(b.due_on || b.completed_at))).slice(-6);
+/** The selected project's milestones stay readable at sidebar and mobile widths. */
+function ProjectMilestones({ milestones }: { milestones: Milestone[] }) {
+  const list = [...milestones].sort((a, b) => String(a.due_on || a.completed_at || '').localeCompare(String(b.due_on || b.completed_at || ''))).slice(-6);
   if (!list.length) return null;
-  const at = (i: number) => ((i + 1) / list.length) * 100;
-  const lastDone = list.reduce((n, m, i) => (m.completed_at ? i : n), -1);
   const next = list.findIndex(m => !m.completed_at);
-  const today = next < 0 ? 100 : ((lastDone < 0 ? 0 : at(lastDone)) + at(next)) / 2;
-  const summary = next < 0 ? "All milestones complete." : `Next milestone: ${list[next].title}${list[next].due_on ? `, ${dayMonth(String(list[next].due_on))}` : ""}.`;
-  return <span className={`milestone-line is-${tone}`}>
-    <span className="visually-hidden">{summary}</span>
-    <span className="milestone-track" aria-hidden="true">
-      <span className="milestone-fill" style={{ width: `${today}%` }} />
-      <span className="milestone-stop is-done is-first" style={{ left: "0%" }}><i /><small>Start</small></span>
-      {list.map((m, i) => <span key={m.id} className={`milestone-stop${m.completed_at ? " is-done" : i === next ? " is-next" : ""}${i === list.length - 1 ? " is-last" : ""}`} style={{ left: `${at(i)}%` }}>
-        <i /><small>{m.title}{i === next && m.due_on ? ` · ${dayMonth(String(m.due_on))}` : ""}</small>
-      </span>)}
-      {next >= 0 && <span className="milestone-today" style={{ left: `${today}%` }}><small>Today</small></span>}
-    </span>
-  </span>;
+  return <ol className="milestone-summary" aria-label="Project milestones">
+    {list.map((m, i) => <li key={m.id}>
+      <span><strong>{m.title}</strong><small>{m.due_on ? dayMonth(m.due_on) : 'No due date'}</small></span>
+      <Chip tone={m.completed_at ? 'ok' : i === next ? 'warn' : 'neutral'}>{m.completed_at ? 'Done' : i === next ? 'Next' : 'Planned'}</Chip>
+    </li>)}
+  </ol>;
 }
 function Projects(props: Props) {
   const { backend, data } = props, profile = data.profile;
@@ -145,13 +135,13 @@ function Projects(props: Props) {
               <span className="calm-hide-narrow calm-bar-cell"><small>{p.progress}%</small><span className={`calm-bar is-${tone}`} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, p.progress)} aria-label={`${p.code} progress`}><i style={{ width: `${Math.min(100, p.progress)}%` }} /></span></span>
               <span className="calm-hide-narrow calm-bar-cell"><small>{pct}%</small><span className="calm-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={`${p.code} budget spent`}><i style={{ width: `${pct}%` }} /></span></span>
               <span><Chip tone={h.key}>{h.text}</Chip></span>
-              <MilestoneLine milestones={milestones[p.code] || []} tone={tone} />
             </button>;
           })}
         </div> : tab === "active" ? <EmptyState {...WORKSPACE_EMPTY_STATES.projects} /> : <p className="calm-empty">No completed projects yet. Complete the agreed milestones and authorised review before closing a project. Its final cost and rating then appear here.</p>}
       </Panel>
       <div className="calm-stack">
         {chosen && <Panel id="projects-glance" title={`${chosen.code} at a glance`} quiet>
+          <ProjectMilestones milestones={milestones[chosen.code] || []} />
           <ul className="calm-list">
             <li><span><strong>Budget</strong></span><span className="calm-meta">{chosen.budget_ugx ? ugxShort(chosen.budget_ugx) : "—"}</span></li>
             <li><span><strong>Recorded cost</strong></span><span className="calm-meta">{ugxShort(chosen.actual_ugx || 0)}</span></li>

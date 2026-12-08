@@ -53,7 +53,7 @@ test("the unified walkthrough carries sample records through the blueprint works
   await page.getByRole("button", { name: /P014/ }).click();
   const projectTabs = page.getByRole("navigation", { name: "Project sections" });
   await projectTabs.getByRole("button", { name: "Milestones" }).click();
-  await expect(page.getByText("Drainage options review", { exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Project details", exact: true }).getByText("Drainage options review", { exact: true })).toBeVisible();
   await projectTabs.getByRole("button", { name: "Activity" }).click();
   await expect(page.getByText("Survey control points checked.")).toBeVisible();
 

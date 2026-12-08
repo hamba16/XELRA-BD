@@ -37,6 +37,7 @@ test('muted light settings retain contrast, clear controls and mobile reflow', a
   await login(page);
   await page.getByRole('button', { name: 'Use light theme', exact: true }).click();
   await page.locator('.rail nav').getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('link', { name: 'Appearance', exact: true }).click();
   await expect(page.getByText('Muted stone surfaces', { exact: true })).toBeVisible();
   const palette = await page.evaluate(() => {
     const css = getComputedStyle(document.documentElement);
