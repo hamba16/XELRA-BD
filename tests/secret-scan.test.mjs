@@ -43,6 +43,13 @@ test("history proof accepts references and local defaults, rejects quoted litera
     result = run();
     assert.equal(result.status, 0, result.stderr);
     assert.equal(JSON.parse(readFileSync(join(cwd, ".validation", "secret-scan.json"))).counts.real_published, 3);
+    writeFileSync(join(cwd, "uncommitted.mjs"), `${name} = "${opaque}";\n`);
+    result = spawnSync(process.execPath, [scanner, "--remote", "XELRA", "--tree"], { cwd, encoding: "utf8" });
+    assert.equal(result.status, 2, result.stderr);
+    const tree = JSON.parse(readFileSync(join(cwd, ".validation", "secret-scan.json")));
+    assert.equal(tree.counts.real_unpublished, 4);
+    assert.ok(tree.hits.some(hit => hit.file === "uncommitted.mjs" && !hit.published));
+    assert.equal(result.stdout.includes(opaque), false);
     const invalid = spawnSync(process.execPath, [scanner, "--remote", "missing"], { cwd, encoding: "utf8" });
     assert.notEqual(invalid.status, 0, "missing Git evidence must not pass");
   } finally { rmSync(cwd, { recursive: true, force: true }); }
