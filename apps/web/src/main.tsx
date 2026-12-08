@@ -6,7 +6,9 @@ import {
   ApprovalCard,
   type Approval,
 } from "../../../packages/lab/src/ui/ApprovalCard";
-import { rank, type Command } from "../../../packages/lab/src/ui/commands";
+import { OverviewPanels } from "./design/OverviewPanels";
+import { CommandPalette } from "./design/CommandPalette";
+import { type Command } from "../../../packages/lab/src/ui/commands";
 import { Outbox } from "../../../packages/lab/src/lib/offline-queue";
 import { BrowserStore } from "./queue";
 import {
@@ -23,7 +25,7 @@ import {
 import { writeWorkspacePreferences, readWorkspacePreferences, type WorkspacePreferences } from "./workspace-preferences";
 import "./style.css";
 import { modules } from "./modules";
-import { PageLayout } from "./design/PageParts";
+import { PageLayout, Workflow, Panel } from "./design/PageParts";
 import { GlassProvider } from "./design/GlassProvider";
 import { SectionScope } from "./design/SectionScope";
 import { CountUp, useRailPill } from "./design/Animate";
@@ -36,7 +38,7 @@ import {
   WorkspaceIcon,
 } from "./WorkspaceMotifs";
 import { RequestWorkspace, ApprovalHealth } from "./RequestWorkspace";
-import { PageHero, ugxShort, type HeroStat, type HeroTone } from "./design/PageHero";
+import { HeroFigures, PageHero, ugxShort, type HeroStat, type HeroTone } from "./design/PageHero";
 import { sendFieldJob } from "./field-attachments";
 import { LocalFileStore, compressPhoto, fileDigest, type StoredFile } from "./local-files";
 const AssetWorkspace = lazy(() => import("./AssetWorkspace"));
@@ -125,6 +127,9 @@ function App() {
   const [settingsStatus, setSettingsStatus] = useState("");
   const [planned, setPlanned] = useState(new URLSearchParams(location.search).get("planned") || "");
   const [mobileMenu, setMobileMenu] = useState(false);
+  const notificationsDialog = useRef<HTMLDialogElement>(null);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  useEffect(() => { if (notificationsOpen) notificationsDialog.current?.showModal(); else notificationsDialog.current?.close(); }, [notificationsOpen]);
   const mobileDialog = useRef<HTMLDialogElement>(null);
   useEffect(() => { if (mobileMenu) mobileDialog.current?.showModal(); else mobileDialog.current?.close(); }, [mobileMenu]);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -211,7 +216,7 @@ function App() {
     } else setTheme("dark");
   }, [backend]);
   useEffect(() => {
-    const pop = () => setPage(location.pathname.split("/")[1] || "inbox");
+    const pop = () => { setPage(location.pathname.split("/")[1] || "inbox"); setPlanned(new URLSearchParams(location.search).get("planned") || ""); };
     window.addEventListener("popstate", pop);
     return () => window.removeEventListener("popstate", pop);
   }, []);
@@ -346,6 +351,7 @@ function App() {
     };
   }, [backend]);
   function nav(next: string) {
+    setPlanned("");
     setPage(next);
     setForm("");
     setPalette(false);
@@ -1098,7 +1104,7 @@ function App() {
             </span>
             <strong className="rail-profile-name">{data.profile.name}</strong>
             <small className="rail-profile-role">{bothDivisions ? "Both divisions" : canSee.eng ? "Engineering" : canSee.amg ? "Asset Management" : label(data.profile.principal)}</small>
-            <div className="rail-tools">{themeButton}</div>
+            
           </div>
           <div className="rail-account-actions">
             <span className="rail-account-divider" aria-hidden="true" />
@@ -1129,7 +1135,7 @@ function App() {
       </aside>
       <div className="workspace">
         <header ref={topbarRef} className="topbar glass-bar chrome-top">
-          <button className="mobile-menu-button" type="button" onClick={() => setMobileMenu(true)} aria-label="Open navigation">Menu</button>
+          <button className="mobile-menu-button" type="button" onClick={() => setMobileMenu(true)} aria-label="Open navigation">Navigation</button>
           <p className="top-title"><strong>{modules.find(m => m.id === page)?.label || title}</strong><small>{lens === "combined" ? "Your authorised workspace" : lens === "eng" ? "Engineering scope" : "Asset Management scope"}</small></p>
           {data.profile.principal === "staff" || data.profile.principal === "it_admin" ? (
             (canSee.eng && canSee.amg) ? (
@@ -1151,7 +1157,8 @@ function App() {
             <button className="search-command" onClick={() => setPalette(true)}>
               Find or do something <kbd>Ctrl K</kbd>
             </button>
-            {syncButton}
+            <button type="button" onClick={() => setNotificationsOpen(true)}>Notifications</button>
+            <button type="button" onClick={() => nav("settings")}>Profile</button>
             {themeButton}
           </div>
         </header>
@@ -1160,7 +1167,7 @@ function App() {
           className={page === "inbox" ? "home-page" : undefined}
           tabIndex={-1}
         >
-          <PageLayout kind={modules.find(m => m.id === page)?.family || "overview"}>
+          <PageLayout kind={modules.find(m => m.id === page)?.family || "overview"} kpis={page === "inbox" ? <HeroFigures stats={heroStats.inbox || []} /> : undefined} heading={<>
           {!["assets", "engineering", "documents", "__style"].includes(page) && (knownPages.includes(page) ? (
             <PageHero
               tone={heroTone}
@@ -1170,7 +1177,7 @@ function App() {
               title={title}
               subtitle={page === "inbox" || calmGroup[page] ? undefined : heroCopy[page]}
               className={page === "inbox" && bothDivisions ? "is-both" : calmGroup[page] ? "is-calm" : undefined}
-              stats={calmGroup[page] ? [] : heroStats[page] || []}
+              stats={page === "inbox" || calmGroup[page] ? [] : heroStats[page] || []}
               onRefresh={() => void refresh()}
               refreshing={loading}
             />
@@ -1179,6 +1186,7 @@ function App() {
               <div className="page-heading-copy"><h1>{title}</h1></div>
             </div>
           ))}
+          </>}>
           {update && (
             <p className="notice">
               An update is available. Save any open form before reloading.{" "}
@@ -1343,7 +1351,7 @@ function App() {
               <div className={`home-calm${bothDivisions ? " is-director" : ""}`}>
                 {bothDivisions && (
                   <Suspense fallback={<p role="status">Loading…</p>}>
-                    <MorningBoard backend={backend} pending={pending.length} oldestDays={oldest} onOpenFinance={() => nav("finance")} />
+                    <MorningBoard showFinance={managesFinance} showPeople={managesPeople} backend={backend} pending={pending.length} oldestDays={oldest} onOpenFinance={() => nav("finance")} />
                   </Suspense>
                 )}
                 <div className={`home-row-top${bothDivisions ? " has-pulse" : ""}`}>
@@ -1447,6 +1455,16 @@ function App() {
                     })}
                   </section>
                 )}
+                <div className="family-panels">
+                  {can("records.read") && <Panel id="overview-upcoming" title="Upcoming">
+                    {data.records.filter(r => r.expires_on).length ? <ul className="calm-list">{data.records.filter(r => r.expires_on).sort((a,b) => a.expires_on!.localeCompare(b.expires_on!)).slice(0,5).map(r => <li key={r.id}><strong>{r.title}</strong><p>{r.expires_on} · {label(r.status)}</p></li>)}</ul> : <p>No dated register activities are available. Add a due date in the register workspace.</p>}
+                    <button onClick={() => nav("people")}>Open registers</button>
+                  </Panel>}
+                  {(can("projects.read") || projects.length > 0) && <Panel id="overview-progress" title="Project progress" action={<button onClick={() => nav("projects")}>Open projects</button>}>
+                    {projects.length ? <ul className="calm-list">{projects.slice(0,5).map(p => <li key={p.code}><strong>{p.title}</strong><p>{p.progress}% complete · {ugxShort(p.actual_ugx)} spent{p.budget_ugx ? ` of ${ugxShort(p.budget_ugx)}` : " · Budget unavailable"}</p><progress value={p.progress} max={100} aria-label={`${p.title} progress`} /></li>)}</ul> : <p>No authorised projects are available yet.</p>}
+                  </Panel>}
+                </div>
+                <OverviewPanels data={data} showAssets={canSee.amg && can("records.read")} showFinance={managesFinance} onAssets={() => nav("assets")} onFinance={() => nav("finance")} />
                 {bothDivisions && activity}
                 {dashboardActions.length > 0 && (
                   <section className="home-card x-glass" aria-labelledby="quick-actions-heading">
@@ -1607,33 +1625,12 @@ function App() {
         <button onClick={() => setMobileMenu(false)}>Close navigation</button>
         <nav>{navItems.map(([id, name]) => <button key={id} aria-current={page === id ? "page" : undefined} onClick={() => go(id)}>{name}</button>)}</nav>
       </dialog>
-      <dialog
-        ref={dialog}
-        onCancel={() => setPalette(false)}
-        onClick={(e) => {
-          if (e.target === dialog.current) setPalette(false);
-        }}
-      >
-        <div className="palette">
-          <div className="actions">
-            <input
-              autoFocus
-              aria-label="Find a page or action"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Find a page or action…"
-            />
-            <button onClick={() => setPalette(false)}>Close</button>
-          </div>
-          {rank(commands, query).map((c) => (
-            <button key={c.id} onClick={() => c.run(nav)}>
-              <span>{c.label}</span>
-              <small>{c.group}</small>
-            </button>
-          ))}
-          {!rank(commands, query).length && <p>No matching actions.</p>}
-        </div>
+      <dialog ref={notificationsDialog} className="glass-overlay" aria-label="Your notifications" onCancel={() => setNotificationsOpen(false)}>
+        <button type="button" onClick={() => setNotificationsOpen(false)}>Close notifications</button>
+        {notificationsOpen && <Suspense fallback={<p role="status">Loading notifications…</p>}><NotificationsCard backend={backend} /></Suspense>}
       </dialog>
+      <CommandPalette dialog={dialog} commands={commands} query={query} onQuery={setQuery}
+        onClose={() => setPalette(false)} onRun={command => command.run(nav)} />
       {data.profile.can_impersonate && (
         <dialog
           ref={impersonationDialog}
@@ -1860,6 +1857,7 @@ function DraftForm({
     } catch {}
   }, [draftKey]);
   return (
+    <Workflow>
     <form
       ref={ref}
       onSubmit={onSubmit}
@@ -1880,6 +1878,7 @@ function DraftForm({
         {saved}
       </p>
     </form>
+    </Workflow>
   );
 }
 function IdentityWorkspace() {

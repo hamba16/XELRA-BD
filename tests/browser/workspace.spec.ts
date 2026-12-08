@@ -154,7 +154,7 @@ test("button labels stay legible in disabled, dark, and enlarged-text states", a
     await expectButtonLabelsToFit();
   }
 });
-test("blueprint sidebar keeps its revision outline quiet until hover", async ({
+test("Crossing sidebar is solid, scoped and collapsible", async ({
   page,
 }) => {
   await loginAs(page);
@@ -164,9 +164,9 @@ test("blueprint sidebar keeps its revision outline quiet until hover", async ({
     const style = getComputedStyle(element);
     return { position: style.position, backdropFilter: style.backdropFilter, left: element.getBoundingClientRect().left };
   });
-  expect(railMaterial.position).toBe("fixed");
-  expect(railMaterial.backdropFilter).toContain("blur(");
-  expect(railMaterial.left).toBeGreaterThan(0);
+  expect(railMaterial.position).toBe("sticky");
+  expect(railMaterial.backdropFilter).toBe("none");
+  expect(railMaterial.left).toBe(0);
   await expect(page.locator(".rail nav .nav-group-label").first()).toHaveText("Work");
   await expect(page.locator(".rail-profile .profile-icon")).toBeVisible();
   await expect(page.locator(".rail-profile small")).toHaveText("Both divisions");
@@ -226,8 +226,8 @@ test("home is calm and shortcuts open existing workflows", async ({
 }) => {
   await loginAs(page);
   await page.getByRole("button", { name: "Use light theme" }).click();
-  // The header is gone on desktop: search lives at the top of the side menu.
-  await expect(page.locator(".topbar")).toBeHidden();
+  // The Crossing shell keeps a top bar and a solid side menu.
+  await expect(page.locator(".topbar")).toBeVisible();
   const commandButton = page.getByRole("button", { name: /^Search/ });
   const commandMaterial = await commandButton.evaluate((button) => {
     const style = getComputedStyle(button);
@@ -237,12 +237,12 @@ test("home is calm and shortcuts open existing workflows", async ({
       highlight: style.backgroundImage,
     };
   });
-  expect(commandMaterial.radius).toBe("999px"); // a pill, so it nests cleanly in the side menu
-  // The search field sits inside the glass side menu; the menu carries the blur so glass is never stacked.
+  expect(commandMaterial.radius).toBe("8px"); // shared control radius
+  // Search and the solid side menu have no blur.
   expect(commandMaterial.backdropFilter).toBe("none");
   expect(
     await page.locator(".rail").evaluate((element) => getComputedStyle(element).backdropFilter),
-  ).toContain("blur(");
+  ).toBe("none");
   await page.getByRole("button", { name: /^Requests/ }).click();
   const quickActionMaterial = await page
     .locator(".page-action")
@@ -251,8 +251,8 @@ test("home is calm and shortcuts open existing workflows", async ({
       const style = getComputedStyle(button);
       return { radius: style.borderRadius, backdropFilter: style.backdropFilter };
     });
-  expect(quickActionMaterial.radius).toBe("16px");
-  expect(quickActionMaterial.backdropFilter).toContain("blur(");
+  expect(quickActionMaterial.radius).toBe("8px");
+  expect(quickActionMaterial.backdropFilter).toBe("none");
   expect(
     await page
       .locator(".rail nav button")
@@ -290,7 +290,7 @@ test("home is calm and shortcuts open existing workflows", async ({
     return { background: style.backgroundColor, transform: style.transform };
   });
   expect(hoverStyle.background).not.toBe(restingStyle.background);
-  expect(hoverStyle.transform).not.toBe("none");
+  expect(hoverStyle.transform).toBe("none"); // Crossing removes hover lift; reduced motion stays still.
   await page.locator(".rail nav").getByRole("button", { name: "Settings" }).focus();
   await page.keyboard.press("Tab");
   const keyboardFocusIsVisible = await page.evaluate(() => {
@@ -304,7 +304,7 @@ test("home is calm and shortcuts open existing workflows", async ({
   expect(keyboardFocusIsVisible).toBe(true);
   // Home has no background photo or gradient band: decisions come first.
   await expect(page.locator(".dashboard-background")).toHaveCount(0);
-  await expect(page.locator(".x-hero-stats")).toHaveCount(0);
+  await expect(page.locator(".family-kpis .x-hero-stats > div")).toHaveCount(4);
   await expect(page.getByRole("heading", { name: /^(Waiting on you|Needs your decision)/ })).toBeVisible();
   await page.getByRole("button", { name: /^Documents/ }).click();
   await page.getByRole("button", { name: /New field report/ }).click();
@@ -640,7 +640,7 @@ test("settings preferences customize the finance dashboard and stay profile-scop
   await page.setViewportSize({ width: 375, height: 812 });
   await expect(page.locator(".mobile-nav")).toBeVisible();
   await expect(page.locator(".mobile-nav").getByRole("button", { name: "Profile" })).toHaveAttribute("aria-current", "page");
-  await expect(page.locator(".topbar")).toBeHidden();
+  await expect(page.locator(".topbar")).toBeVisible();
   await page.locator("#settings-finance").scrollIntoViewIfNeeded();
 
   const styles = page.locator(".settings-choice-group").nth(1);

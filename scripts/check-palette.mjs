@@ -1,8 +1,7 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join, sep } from "node:path";
+import { join } from "node:path";
 
 const root = "apps/web/src";
-const allowedDir = join(root, "design") + sep;
 const strict = process.argv.includes("--strict");
 const literal = /#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(|\boklch\(|\boklab\(/;
 const offenders = [];
@@ -14,8 +13,7 @@ function walk(directory) {
       walk(path);
       continue;
     }
-    if (!/\.(css|tsx?|svg)$/.test(name) ||
-      false) continue;
+    if (!/\.(css|tsx?|svg)$/.test(name)) continue;
     readFileSync(path, "utf8").split("\n").forEach((line, index) => {
       if (literal.test(line) && !line.includes("xelra-allow-color")) {
         offenders.push(`${path}:${index + 1}: ${line.trim().slice(0, 100)}`);

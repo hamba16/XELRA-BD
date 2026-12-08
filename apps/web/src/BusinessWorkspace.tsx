@@ -437,8 +437,8 @@ export function CompanyOverview({ backend }: { backend: Backend }) {
 /** Project health by colour; the words stay for screen readers and the tooltip. */
 const HEALTH_ORDER: [string, string][] = [["green", "on track"], ["amber", "need attention"], ["red", "at risk"]];
 /** The Central Director's morning board: cash position, project health, approvals waiting, headcount (Master Plan section 6). */
-export function MorningBoard({ backend, pending, oldestDays, onOpenFinance }: {
-  backend: Backend; pending: number; oldestDays: number | null; onOpenFinance: () => void;
+export function MorningBoard({ backend, pending, oldestDays, onOpenFinance, showFinance = false, showPeople = false }: {
+  backend: Backend; pending: number; oldestDays: number | null; onOpenFinance: () => void; showFinance?: boolean; showPeople?: boolean;
 }) {
   const summary = useRpc<{ projects: Row[]; headcount: Row[]; cash_state: string }>(backend, "dashboard");
   const d = summary.data;
@@ -447,10 +447,10 @@ export function MorningBoard({ backend, pending, oldestDays, onOpenFinance }: {
   const people = (d?.headcount || []).reduce((n, row) => n + Number(row.people || 0), 0);
   const cashUnset = !d?.cash_state || /not configured|no opening/i.test(d.cash_state);
   return <section className="morning-board" aria-label="Morning board">
-    <div className="morning-tile"><p>Cash position</p>
+    {showFinance && <div className="morning-tile"><p>Cash position</p>
       {d ? cashUnset ? <><strong className="is-muted">Not set up yet</strong><button type="button" className="link-button morning-link" onClick={onOpenFinance}>Add opening balance →</button></>
         : <strong className="is-text">{sentence(d.cash_state)}</strong> : <strong className="is-muted">{summary.error ? "Unavailable" : "…"}</strong>}
-    </div>
+    </div>}
     <div className="morning-tile"><p>Project health</p>
       {d ? <strong className="health-dots" title={HEALTH_ORDER.map(([key, word]) => `${health[key] || 0} ${word}`).join(" · ")}>
           {HEALTH_ORDER.some(([key]) => health[key]) ? HEALTH_ORDER.filter(([key]) => health[key]).map(([key, word]) =>
@@ -462,9 +462,9 @@ export function MorningBoard({ backend, pending, oldestDays, onOpenFinance }: {
     <div className={`morning-tile${pending ? " is-alert" : ""}`}><p>Approvals waiting</p>
       <strong><CountUp value={pending} /></strong>
     </div>
-    <div className="morning-tile"><p>Active people</p>
+    {showPeople && <div className="morning-tile"><p>Active people</p>
       {d ? <><strong><CountUp value={people} /></strong></> : <strong className="is-muted">{summary.error ? "Unavailable" : "…"}</strong>}
-    </div>
+    </div>}
   </section>;
 }
 /** What the Central Director should look at today: stuck requests, certificates about to expire, hosting meters. */

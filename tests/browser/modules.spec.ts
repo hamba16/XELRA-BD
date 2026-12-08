@@ -54,17 +54,22 @@ test("the unified walkthrough carries sample records through the blueprint works
   await expect(page.getByText("Survey control points checked.")).toBeVisible();
 
   await page.locator(".rail nav").getByRole("button", { name: "People", exact: true }).click();
-  await expect(page.getByText("16", { exact: true })).toBeVisible();
-  await expect(page.getByText("Contracts", { exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Key figures" }).getByText("6", { exact: true })).toBeVisible();
+  await expect(page.getByRole("group", { name: "People", exact: true }).getByRole("button")).toHaveCount(6);
+  await page.getByRole("group", { name: "People", exact: true }).getByRole("button", { name: /Sample Engineer/ }).click();
+  await expect(page.getByRole("heading", { name: "Contracts", exact: true })).toBeVisible();
 
   await page.locator(".rail nav").getByRole("button", { name: "Helpdesk", exact: true }).click();
   await expect(page.getByText("Cannot open the site survey template")).toBeVisible();
-  const operations = page.getByRole("group", { name: "Operations workspace" });
+  await page.locator(".rail nav").getByRole("button", { name: "People", exact: true }).click();
+  const operations = page.getByRole("group", { name: "Records", exact: true });
   await operations.getByRole("button", { name: "Registers" }).click();
   await expect(page.getByText("Total station TS-04")).toBeVisible();
   await operations.getByRole("button", { name: "Checklists" }).click();
   await expect(page.getByText("Site quality walk").first()).toBeVisible();
-  await operations.getByRole("button", { name: "Audit" }).click();
+  await page.locator(".rail nav").getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByRole("link", { name: "Company controls", exact: true }).click();
+  await page.getByRole("button", { name: "Open audit trail →", exact: true }).click();
   await expect(page.getByText(/Sample audit events only/)).toBeVisible();
   await expect(page.getByText(/No cryptographic chain check ran/)).toBeVisible();
 

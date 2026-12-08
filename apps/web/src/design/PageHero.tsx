@@ -1,8 +1,6 @@
 import type { ReactNode } from "react";
 
-/* The coloured band that opens every main page (the treatment first used on Asset Management).
-   Tone follows the division being viewed: company (both divisions) uses the Dreniak red-to-indigo blend,
-   engineering is red with ruled lines, asset is indigo with arcs. Stats sit in frosted glass tiles. */
+/* Shared page heading and labelled figures. Division changes the token ramp; content surfaces stay matte. */
 
 export type HeroTone = "company" | "engineering" | "asset";
 export interface HeroStat { label: string; value: ReactNode; hint?: string }
@@ -20,9 +18,7 @@ export function PageHero({ tone, eyebrow, title, subtitle, stats = [], onRefresh
       {subtitle && <p className="x-hero-sub">{subtitle}</p>}
       {children}
     </div>}
-    {stats.length > 0 && <dl className="x-hero-stats">
-      {stats.map(s => <div key={s.label}><dt>{s.label}</dt><dd><span className="x-hero-value">{s.value}</span>{s.hint && <small>{s.hint}</small>}</dd></div>)}
-    </dl>}
+    <HeroFigures stats={stats} />
     {onRefresh && <RefreshButton onClick={onRefresh} busy={refreshing} />}
   </section>;
 }
@@ -37,3 +33,9 @@ export function RefreshButton({ onClick, busy = false }: { onClick: () => void; 
 
 export const ugxShort = (n: number) =>
   `UGX ${n >= 1e9 ? `${(n / 1e9).toFixed(2)}bn` : n >= 1e6 ? `${(n / 1e6).toFixed(1)}m` : Math.round(n).toLocaleString("en-GB")}`;
+
+export function HeroFigures({ stats }: { stats: HeroStat[] }) {
+  return stats.length > 0 && <dl className="x-hero-stats">
+      {stats.map(s => <div key={s.label}><dt>{s.label}</dt><dd><span className="x-hero-value">{s.value}</span>{s.hint && <small>{s.hint}</small>}</dd></div>)}
+    </dl>;
+}

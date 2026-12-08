@@ -24,7 +24,7 @@ main > * { min-width:0; }
 .project-card-top,.project-facts,.amg-facts { display:flex; gap:1rem; justify-content:space-between; flex-wrap:wrap; }
 .project-bars { display:grid; gap:.6rem; }
 .project-bar.is-spend > span { background:var(--brand-blue); }
-.amg-v2,.eng-v2,.doc-portal,.calm-page { display:grid; gap:1.5rem; }
+.amg-v2,.eng-v2,.doc-portal,.calm-page { min-width:0; display:grid; grid-template-columns:minmax(0,1fr); gap:1.5rem; }
 .amg-v2-row,.eng-v2-row { display:grid; grid-template-columns:minmax(0,2fr) minmax(240px,1fr); gap:1.5rem; }
 .amg-v2-trio,.eng-v2-trio { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1.5rem; }
 .amg-v2-side,.eng-v2-side,.amg-surveys,.amg-doc-list { display:grid; gap:1rem; }
@@ -93,5 +93,22 @@ main > * { min-width:0; }
 .viewer-toolbar,.floating-bar { display:flex; align-items:center; gap:.75rem; flex-wrap:wrap; }
 .viewer-toolbar small { display:block; }
 .navigation-sheet nav { display:grid; gap:.5rem; }
-.lq-thumb { display:none; }
 @media (max-width:767px) { .reader-thumbnails { display:none; } .signin-form { padding:1.25rem; } }
+.eng-card { padding:1.25rem; border:1px solid var(--rule); border-radius:var(--r-2); background:var(--sheet); }
+.eng-card header,.eng-board-head { display:flex; justify-content:space-between; flex-wrap:wrap; gap:.75rem; }
+.eng-board { list-style:none; padding:0; }
+.eng-board > li { padding:1rem 0; border-bottom:1px solid var(--rule); }
+.eng-bars { display:grid; grid-template-columns:65px minmax(0,1fr) 48px; gap:.5rem; align-items:center; }
+.eng-bar { display:block; height:8px; background:var(--rule); overflow:hidden; border-radius:var(--r-1); }
+.eng-bar i { display:block; height:100%; background:var(--brand-red); }
+.attention-list li { display:flex; justify-content:space-between; flex-wrap:wrap; gap:.75rem; }
+.morning-tile .is-text,.morning-tile .is-muted { font-size:var(--fs-5); }
+
+@media (max-width:767px) {
+ .home-page > .family-overview { display:flex; flex-direction:column; }
+ .home-page .home-calm { display:contents; }
+ .home-page .home-calm > * { order:4; }
+ .home-page .home-calm > .home-row-top { order:1; }
+ .home-page .family-kpis { order:2; }
+ .home-page .home-calm > .morning-board { order:3; }
+}

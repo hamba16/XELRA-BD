@@ -18,7 +18,7 @@ async function navigate(page: Page, route: string) {
   await expect(page.locator('main').getByText(/^Loading/)).toHaveCount(0);
   await page.evaluate(() => document.fonts.ready);
   if (page.viewportSize()!.width > 900) {
-    await expect.poll(() => page.evaluate(() => Math.round(document.querySelector('.workspace')!.getBoundingClientRect().left - document.querySelector('.rail')!.getBoundingClientRect().right))).toBe(12);
+    await expect.poll(() => page.evaluate(() => Math.round(document.querySelector('.workspace')!.getBoundingClientRect().left - document.querySelector('.rail')!.getBoundingClientRect().right))).toBe(0);
   }
 }
 
@@ -29,7 +29,7 @@ test("shell keeps content beside the rail and division navigation updates the wo
     const rail = document.querySelector('.rail')!.getBoundingClientRect();
     const work = document.querySelector('.workspace')!.getBoundingClientRect();
     return { rail: rail.right, work: work.left, css: getComputedStyle(document.querySelector('.workspace')!).marginLeft };
-  })).toEqual({ rail: 260, work: 272, css: "272px" });
+  })).toEqual({ rail: 248, work: 248, css: "0px" });
   const navigation = page.locator(".rail nav");
   await expect(navigation.getByRole("button", { name: /^Home/ })).toHaveAttribute("aria-current", "page");
   const engineering = navigation.getByRole("button", { name: "Engineering", exact: true });
@@ -113,7 +113,8 @@ test("empty authorised snapshot renders each route without browser errors", asyn
     await navigate(page, route);
     await expect(page.getByRole("heading", { level: 1 }), route).toHaveCount(1);
     await expect(page.locator("#main [role=alert]")).toHaveCount(0);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), route).toBe(true);
+    const overflow = await page.evaluate(() => [...document.querySelectorAll("main *")].filter(e => e.getBoundingClientRect().right > innerWidth + 1 && getComputedStyle(e).position !== "absolute").slice(0,8).map(e => `${e.tagName}.${e.className}`));
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${route}: ${overflow.join(", ")}`).toBe(true);
   }
   await expect(page.getByRole("heading", { name: "Administration is restricted." })).toBeVisible();
   expect(browserErrors).toEqual([]);
@@ -190,8 +191,9 @@ test("dark workspace pages and nested workflows retain contrast and mobile reflo
     await navigate(page, route);
     const result = await new AxeBuilder({ page }).analyze();
     expect(result.violations.filter(v => ['serious', 'critical'].includes(v.impact || '')), route).toEqual([]);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), route).toBe(true);
-    if (capture) await page.screenshot({ path: `docs/ui-upscale/${capture}/${route}-dark-360.png`, fullPage: true, animations: 'disabled' });
+    const overflow = await page.evaluate(() => [...document.querySelectorAll("main *")].filter(e => e.getBoundingClientRect().right > innerWidth + 1 && getComputedStyle(e).position !== "absolute").slice(0,8).map(e => `${e.tagName}.${e.className}`));
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${route}: ${overflow.join(", ")}`).toBe(true);
+    if (capture) await page.screenshot({ path: `.validation/ui/${capture}/${route}-dark-360.png`, fullPage: true, animations: 'disabled' });
   }
   await navigate(page, 'projects');
   await page.locator('.workflow-disclosure > summary').click();
@@ -232,7 +234,7 @@ for (const principal of ['it_admin', 'client', 'contractor', 'auditor'] as const
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     const result = await new AxeBuilder({ page }).analyze();
     expect(result.violations.filter(v => ['serious', 'critical'].includes(v.impact || ''))).toEqual([]);
-    if (capture) await page.screenshot({ path: `docs/ui-upscale/${capture}/${principal}-360.png`, fullPage: true, animations: 'disabled' });
+    if (capture) await page.screenshot({ path: `.validation/ui/${capture}/${principal}-360.png`, fullPage: true, animations: 'disabled' });
   });
 }
 
@@ -241,13 +243,14 @@ for (const width of [360, 768, 1440]) {
     test.setTimeout(180_000);
     await page.setViewportSize({ width, height: 960 });
     await page.goto("/");
-    if (capture) await page.screenshot({ path: `docs/ui-upscale/${capture}/signin-${width}.png`, animations: 'disabled' });
+    if (capture) await page.screenshot({ path: `.validation/ui/${capture}/signin-${width}.png`, animations: 'disabled' });
     await login(page);
     for (const route of routes) {
       await navigate(page, route);
-      if (capture) await page.screenshot({ path: `docs/ui-upscale/${capture}/${route}-${width}.png`, fullPage: true, animations: 'disabled' });
+      if (capture) await page.screenshot({ path: `.validation/ui/${capture}/${route}-${width}.png`, fullPage: true, animations: 'disabled' });
       if (capture !== "before") {
-        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), route).toBe(true);
+        const overflow = await page.evaluate(() => [...document.querySelectorAll("main *")].filter(e => e.getBoundingClientRect().right > innerWidth + 1 && getComputedStyle(e).position !== "absolute").slice(0,8).map(e => `${e.tagName}.${e.className}`));
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${route}: ${overflow.join(", ")}`).toBe(true);
         const result = await new AxeBuilder({ page }).analyze();
         expect(result.violations.filter(v => ["serious", "critical"].includes(v.impact || "")), route).toEqual([]);
       }
@@ -260,7 +263,7 @@ for (const width of [360, 768, 1440]) {
       for (const tab of tabs) {
         await page.getByRole("group", { name: group }).getByRole("button", { name: tab, exact: true }).click();
         await expect(page.locator('main').getByText(/^Loading/)).toHaveCount(0);
-        if (capture) await page.screenshot({ path: `docs/ui-upscale/${capture}/${route}-${tab.toLowerCase()}-${width}.png`, fullPage: true, animations: 'disabled' });
+        if (capture) await page.screenshot({ path: `.validation/ui/${capture}/${route}-${tab.toLowerCase()}-${width}.png`, fullPage: true, animations: 'disabled' });
         if (capture !== "before") expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${route}/${tab}`).toBe(true);
       }
     }

@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { downloadFile, type Backend, type Division, type DocumentRow, type Profile } from './data';
 import { Action, DivisionField, LoadState, RpcForm, options, useRpc } from './workflow-ui';
 import DocumentHistory from './DocumentHistory';
+import DocumentReader from './DocumentReader';
 import DocumentUpload from './DocumentUpload';
 import LocalDocumentFile from './LocalDocumentFile';
 import { PageHero, type HeroTone } from './design/PageHero';
@@ -46,6 +47,7 @@ export default function DocumentWorkspace({ backend, profile, division, sampleMo
   backend: Backend; profile: Profile; division: Division | null; sampleMode: boolean; onChanged: () => void; tone?: HeroTone;
   onNewFieldReport?: () => void;
 }) {
+  const [reader, setReader] = useState<DocumentRow | null>(null);
   const profileKey = profile.real_person_id || profile.id;
   const preference = `xelra-documents:${profileKey}:${division || 'all'}`;
   const [filters, setFilters] = useState(() => {
@@ -83,6 +85,7 @@ export default function DocumentWorkspace({ backend, profile, division, sampleMo
   const readOnly = Boolean(profile.impersonation?.active);
 
   const actions = (d: DocumentRow): ReactNode => <>
+    {d.has_file && <button type="button" onClick={() => setReader(d)}>Read document</button>}
     <button data-document-open type="button" onClick={() => setSelected(d.id)}>View history</button>
     {!sampleMode && d.has_file && <button type="button" onClick={() => void downloadFile(d.id).catch((e: Error) => setError(e.message))}>Download</button>}
     {!readOnly && sampleMode && d.can_manage && <LocalDocumentFile backend={backend} profile={profile} document={d} onSaved={refresh} />}
@@ -95,6 +98,8 @@ export default function DocumentWorkspace({ backend, profile, division, sampleMo
 
   const projectFolders = facets.data?.projects.length || 0;
   return <>
+  {reader && <DocumentReader document={reader} profile={profile} preview={sampleMode} onClose={() => setReader(null)}
+    detail={<DocumentHistory backend={backend} profile={profile} id={reader.id} onChanged={refresh} onClose={() => setReader(null)} />} />}
   <PageHero tone={tone} eyebrow={division === 'ENG' ? 'Engineering' : division === 'AMG' ? 'Asset Management' : 'Work'}
     title="Documents" className="is-calm"
     onRefresh={refresh} refreshing={list.loading || facets.loading} />
@@ -166,10 +171,11 @@ export default function DocumentWorkspace({ backend, profile, division, sampleMo
                 {DOC_TYPES[typeOf(d)] && <> · {DOC_TYPES[typeOf(d)]}</>}
               </p>
               <div className="actions">
+                {d.has_file && <button type="button" onClick={() => setReader(d)}>Read document</button>}
                 <button data-document-open type="button" onClick={() => setSelected(d.id)}>Open</button>
                 {!sampleMode && d.has_file && <button type="button" onClick={() => void downloadFile(d.id).catch((e: Error) => setError(e.message))}>Download</button>}
-                {d.can_manage && d.status === 'draft' && <Action backend={backend} name="submit_document" args={{ p_id: d.id }} onDone={refresh}>Submit for review</Action>}
-                {d.can_release && d.status === 'in_review' && <Action backend={backend} name="release_document" args={{ p_id: d.id }} onDone={refresh}>Release</Action>}
+                {!readOnly && d.can_manage && d.status === 'draft' && <Action backend={backend} name="submit_document" args={{ p_id: d.id }} onDone={refresh}>Submit for review</Action>}
+                {!readOnly && d.can_release && d.status === 'in_review' && <Action backend={backend} name="release_document" args={{ p_id: d.id }} onDone={refresh}>Release</Action>}
               </div>
             </article>
           ))}

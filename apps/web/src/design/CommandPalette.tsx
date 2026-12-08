@@ -20,7 +20,7 @@ export function CommandPalette({ dialog, commands, query, onQuery, onClose, onRu
   const results = commands.map(command => ({ command, hits: matches(command.label, query) })).filter(result => result.hits !== null);
   const groups = [...new Set(results.map(result => result.command.group))];
   useEffect(() => { if (dialog.current?.open) input.current?.focus(); }, [query, dialog]);
-  return <dialog ref={dialog} className="cmdk lg" aria-label="XELRA command centre" onCancel={onClose} onClick={event => { if (event.target === dialog.current) onClose(); }} onKeyDown={event => {
+  return <dialog ref={dialog} className="cmdk glass-overlay" aria-label="XELRA command centre" onCancel={onClose} onClick={event => { if (event.target === dialog.current) onClose(); }} onKeyDown={event => {
     const buttons = [...(dialog.current?.querySelectorAll<HTMLButtonElement>('[data-command]') || [])];
     const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -33,7 +33,7 @@ export function CommandPalette({ dialog, commands, query, onQuery, onClose, onRu
       <p className="command-brand">XELRA / Command centre</p>
       <div className="actions"><input ref={input} autoFocus aria-label="Find a page or action" value={query} onChange={event => onQuery(event.target.value)} placeholder="Find a page or action…" /><button type="button" onClick={onClose}>Close</button></div>
       <div className="command-results">
-        {groups.map(group => <section className="command-group" key={group} aria-label={group}><h2>{group}</h2>{results.filter(result => result.command.group === group).map(({ command, hits }) => <button key={command.id} type="button" data-command onClick={() => onRun(command)}>
+        {groups.map(group => <section className="command-group" key={group} aria-label={group}><h2>{group}</h2>{results.filter(result => result.command.group === group).map(({ command, hits }) => <button key={command.id} type="button" data-command aria-label={`${command.label} ${command.group}`} onClick={() => onRun(command)}>
           <span>{[...command.label].map((letter, index) => hits?.includes(index) ? <mark key={index}>{letter}</mark> : letter)}</span><small>{command.group}</small><kbd aria-hidden="true">Enter</kbd>
         </button>)}</section>)}
         {!results.length && <p role="status">No matching actions. Try a shorter search.</p>}

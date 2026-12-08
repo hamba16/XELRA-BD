@@ -58,7 +58,7 @@ test('Omega orbit and layout evidence', async ({ browser }) => {
           const diagnostics = result.omega ? await page.evaluate(() => [...document.querySelectorAll('span,button')].filter(e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent?.trim())).map(e => ({ text: e.textContent?.trim().slice(0, 80), class: e.className, color: getComputedStyle(e).color, background: getComputedStyle(e).backgroundColor }))) : [];
           readings.push({ profile: profile.id, route, mobile, row: index + 1, section, theme, ...result, diagnostics });
           if (process.env.XELRA_OMEGA_CAPTURE && [0, 1].includes(index)) {
-            const dir = `docs/upscale/${process.env.XELRA_OMEGA_CAPTURE}`;
+            const dir = `.validation/omega/${process.env.XELRA_OMEGA_CAPTURE}`;
             mkdirSync(dir, { recursive: true });
             await page.screenshot({ path: `${dir}/${profile.id}-${route}-${mobile ? 'mobile' : 'desktop'}-${theme}.png`, animations: 'disabled' });
           }
@@ -67,8 +67,8 @@ test('Omega orbit and layout evidence', async ({ browser }) => {
       await context.close();
     }
   }
-  mkdirSync('docs/upscale', { recursive: true });
-  writeFileSync(`docs/upscale/omega-${quick ? 'quick' : 'full'}.json`, JSON.stringify({ total, count: readings.length, readings }, null, 2));
+  mkdirSync('.validation/omega', { recursive: true });
+  writeFileSync(`.validation/omega/omega-${quick ? 'quick' : 'full'}.json`, JSON.stringify({ total, count: readings.length, readings }, null, 2));
   console.log(`Omega total ${total} across ${readings.length} renderings`);
   if (process.env.XELRA_OMEGA_REPORT_ONLY !== '1') expect(total).toBe(0);
 });

@@ -7,13 +7,14 @@ type FamilySlots = ComponentPropsWithRef<"section"> & {
   aside?: ReactNode; actions?: ReactNode; pagination?: ReactNode; status?: ReactNode;
 };
 function Family({ kind, heading, filters, tabs, kpis, aside, actions, pagination, status, children, className = "", ...props }: FamilySlots & { kind: PageFamily }) {
-  return <section {...props} className={`family family-${kind} ${className}`} data-family={kind}>
+  const Frame = kind === "detail" ? "aside" : "section";
+  return <Frame {...props} className={`family family-${kind} ${className}`} data-family={kind}>
     {heading && <header className="family-header">{heading}{actions}</header>}
     {status}{kpis && <div className="family-kpis">{kpis}</div>}
     {filters && <div className="family-filters">{filters}</div>}{tabs}
     {aside ? <div className="family-columns"><div className="family-body">{children}</div><aside className="family-aside">{aside}</aside></div> : children}
     {!heading && actions}{pagination}
-  </section>;
+  </Frame>;
 }
 export function Overview(props: FamilySlots) { return <Family {...props} kind="overview" />; }
 export function Collection(props: FamilySlots) { return <Family {...props} kind="collection" />; }

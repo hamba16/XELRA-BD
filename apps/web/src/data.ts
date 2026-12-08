@@ -98,7 +98,7 @@ export interface RecordRow {
   title: string;
   division: Division;
   status: string;
-  data: { description?: string };
+  data: { description?: string; asset_class?: string; condition?: string; location?: string; next_survey?: string };
   expires_on?: string;
 }
 export interface Snapshot {
