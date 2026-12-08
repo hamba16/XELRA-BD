@@ -6,7 +6,7 @@ Phase 2–3 complete: Crossing token authority, six layers/five owned sheets, co
 Phase 4–6 complete: shared shell, registry and five families, private reader, snapshot dashboard, legacy CSS/assets removed.
 Phase 7 complete: one design document, generated token/module tables, truthful docs and bounded synthetic evidence.
 Phase 8 complete: all local gates below PASS. These checks do not certify production acceptance.
-Phase 9 complete: main pushed; 10 remote archive tags verified; five extra worktrees and four branches removed.
+Phase 9 complete: main pushed; 11 remote archive tags verified; five extra worktrees and four branches removed.
 Baseline CSS: 305746 bytes, 9 app sheets, 100 duplicate variable owners, 367 duplicate selector owners.
 Final CSS: 27618 bytes, 6 app sheets including entry, 0 duplicate variable/selector owners.
 Baseline → final: hex outside tokens 363→0; !important 51→15 (accessibility only); backdrop declarations 139→3.
