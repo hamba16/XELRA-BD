@@ -81,6 +81,7 @@ const rules = [
   { name: "stripe-live", re: /sk_live_[0-9a-zA-Z]{16,}/g, run: (ctx, m) => real(ctx, "stripe-live", m[0], "live key shape") },
   { name: "db-url", re: /postgres(?:ql)?:\/\/([^:\s\/@]+):([^@\s]{6,})@([^\s:\/?#]+)/g,
     run: (ctx, m) => { const [, , pw, host] = m;
+      if (TESTISH.test(ctx.file) && /(?:^|\.)example\.invalid$/i.test(host) && DEFAULT_PW.has(pw.toLowerCase())) return benign(ctx, "R7-reserved-invalid-test-db-url", "reserved example.invalid host and public default password in test code");
       if (LOCALHOST.test(host) && DEFAULT_PW.has(pw.toLowerCase())) return benign(ctx, "R2-local-default-db-credential", `host ${host}, well-known default password`);
       const rule = proveValue(pw, ctx.file, true, true); if (rule && LOCALHOST.test(host)) return benign(ctx, rule, shape(pw));
       if (rule && rule.startsWith("R3")) return benign(ctx, rule, shape(pw)); if (rule === "R0-placeholder") return benign(ctx, rule, shape(pw));

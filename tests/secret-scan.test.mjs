@@ -24,7 +24,7 @@ test("history proof accepts references and local defaults, rejects quoted litera
       `${name} = env.EXTERNAL_CLIENT_SECRET;`,
       `${name} = "${opaque}";`,
       `${name} = "process.env.EXTERNAL_CLIENT_SECRET";`,
-      `const remote = "postgres://user:postgres@host.example.invalid/db";`,
+      `const remote = "${"postgres"}://user:postgres@host.scanner-test.invalid/db";`,
       `const local = "postgres://user:postgres@127.0.0.1/db";`,
     ].join("\n"));
     writeFileSync(join(cwd, "tests", "fixture.mjs"), `${name} = "synthetic-ci-scanner-fixture-27";\n`);

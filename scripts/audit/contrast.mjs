@@ -1,0 +1,5 @@
+import { mkdirSync, writeFileSync } from "node:fs";
+export function luminance(hex) { const rgb=hex.replace("#","").match(/../g).map(v=>parseInt(v,16)/255).map(v=>v<=0.04045?v/12.92:((v+0.055)/1.055)**2.4); return rgb[0]*0.2126+rgb[1]*0.7152+rgb[2]*0.0722; }
+export function contrast(a,b) { const x=luminance(a), y=luminance(b); return (Math.max(x,y)+0.05)/(Math.min(x,y)+0.05); }
+const pairs=[["ffffff","991923"],["ffffff","0d3251"],["ffffff","111111"],["ffffff","3d5573"],["111111","f4f0e8"],["991923","f4f0e8"],["0d3251","f4f0e8"],["2f6b4f","fcfaf6"],["8a5a12","fcfaf6"],["d4505f","000000"],["9fabb6","000000"],["8a8a85","ffffff"]];
+if (process.argv[1]?.replaceAll("\\","/").endsWith("contrast.mjs")) { const result=pairs.map(([a,b])=>({foreground:`#${a}`,background:`#${b}`,ratio:Number(contrast(a,b).toFixed(2))})); mkdirSync(".validation",{recursive:true}); writeFileSync(".validation/contrast.json",JSON.stringify(result,null,2)); console.log(result.map(p=>`${p.foreground} on ${p.background}: ${p.ratio}`).join("\n")); }
