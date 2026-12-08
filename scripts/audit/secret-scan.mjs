@@ -1,4 +1,4 @@
-// scripts/audit/secret-scan.mjs  (v2, Amendment 2)
+// scripts/audit/secret-scan.mjs  (v3, contextual proof corrections authorised 2026-12-08)
 // Usage: node scripts/audit/secret-scan.mjs [--remote XELRA]
 // A hit is benign ONLY when a named proof rule applies. No proof => it stays "real". Values are never printed.
 import { spawn, execFileSync } from "node:child_process";
@@ -17,8 +17,8 @@ const DEFAULT_PW = new Set(["postgres", "password", "test", "supabase", "dev", "
 const LOCALHOST = /^(localhost|127\.0\.0\.1|\[?::1\]?|host\.docker\.internal|db|postgres|supabase_db_[\w-]+)$/i;
 const TESTISH = /(^|\/)(tests?|__tests__|fixtures?|e2e|\.github\/workflows|supabase\/seed|scripts\/audit)(\/|$)|\.(test|spec)\.[cm]?[jt]sx?$|docker-compose[^/]*\.ya?ml$|\.env\.example$|\.example$/i;
 const SYNTH = /(fake|dummy|test|synthetic|local|demo|sample|example|ephemeral|dev-?only|ci[-_])/i;
-const PLACEHOLDER = /^(<.*>|\$\{.*\}|process\.env|import\.meta|deno\.env)|^your[-_]|changeme|redacted|x{4,}|\*{3,}|\.\.\./i; // structural placeholders only; words like fake/dummy need R7 (test path + no use elsewhere)
-const EXPR = /(\$\{\{?|\bsecrets\.|\benv\.|process\.env|import\.meta\.env|Deno\.env|\$env:|%[A-Z_]+%|^\$[A-Z_]+|^\{\{)/;
+const PLACEHOLDER = /^(?:<[^>]+>|\$\{[^}]+\}|your[-_]|changeme(?:$|[-_])|redacted(?:$|[-_])|x{4,}$|\*{3,}$|\.\.\.$)/i;
+const EXPR = /^(\$\{\{?|\bsecrets\.|\benv\.|process\.env|import\.meta\.env|Deno\.env|\$env:|%[A-Z_]+%|^\$[A-Z_]+|^\{\{)/;
 const IDENT = /^[A-Za-z_$][A-Za-z_$.]*(\(\))?$/; // identifiers or property paths, no digits
 
 const fp = (v) => createHash("sha256").update(v).digest("hex").slice(0, 8);
@@ -30,20 +30,20 @@ const crossCache = new Map();
 function crossUse(fragment) { // files OUTSIDE test/CI paths, at any ref tip, that contain the fragment
   if (crossCache.has(fragment)) return crossCache.get(fragment);
   let out = [];
-  try { out = execFileSync("git", ["grep", "-l", "-F", "-e", fragment, ...tips], { encoding: "utf8", maxBuffer: 1 << 26, stdio: ["ignore", "pipe", "ignore"] }).split(/\r?\n/).filter(Boolean); } catch { out = []; }
+  try { out = execFileSync("git", ["grep", "-l", "-F", "-e", fragment, ...tips], { encoding: "utf8", maxBuffer: 1 << 26, stdio: ["ignore", "pipe", "ignore"] }).split(/\r?\n/).filter(Boolean); } catch (error) { if (error.status !== 1) throw new Error("Cross-reference Git lookup failed; proof unavailable"); out = []; }
   const res = [...new Set(out.map((l) => l.slice(l.indexOf(":") + 1)))].filter((f) => !TESTISH.test(f));
   crossCache.set(fragment, res); return res;
 }
 
 const counts = { benign: 0, review: 0, real_unpublished: 0, real_published: 0 };
-const byRule = {}, samples = {}, hits = [], testKeys = new Map();
-const benign = (ctx, rule, sh) => { counts.benign++; byRule[rule] = (byRule[rule] || 0) + 1; const s = (samples[rule] ||= []); if (s.length < 3) s.push({ file: ctx.file, commit: ctx.commit.slice(0, 7), shape: sh }); };
+const byRule = {}, samples = {}, hits = [], benignHits = [], testKeys = new Map();
+const benign = (ctx, rule, sh) => { counts.benign++; benignHits.push({ file: ctx.file, commit: ctx.commit, rule, shape: sh }); byRule[rule] = (byRule[rule] || 0) + 1; const s = (samples[rule] ||= []); if (s.length < 3) s.push({ file: ctx.file, commit: ctx.commit.slice(0, 7), shape: sh }); };
 const real = (ctx, pattern, value, note, extra = {}) => { const published = !unpublished.has(ctx.commit); counts[published ? "real_published" : "real_unpublished"]++; hits.push({ class: "real", pattern, file: ctx.file, commit: ctx.commit.slice(0, 7), published, length: value.length, fingerprint: fp(value), note, shape: shape(value), ...extra }); };
 const review = (ctx, pattern, value, note, extra = {}) => { counts.review++; hits.push({ class: "review", pattern, file: ctx.file, commit: ctx.commit.slice(0, 7), published: !unpublished.has(ctx.commit), length: value.length, fingerprint: fp(value), note, ...extra }); };
 
-function proveValue(v, f) {
-  if (EXPR.test(v)) return "R3-expression-not-literal";
-  if (IDENT.test(v)) return "R3-identifier-not-literal";
+function proveValue(v, f, quoted = false, urlPassword = false) {
+  if ((!quoted || /^(?:\$\{|\$env:|%[A-Z_]+%)/.test(v)) && EXPR.test(v)) return "R3-expression-not-literal";
+  if (!quoted && !urlPassword && /\.(?:[cm]?[jt]sx?|tf)$/.test(f) && IDENT.test(v)) return "R3-identifier-not-literal";
   if (PLACEHOLDER.test(v)) return "R0-placeholder";
   if (TESTISH.test(f) && SYNTH.test(v) && v.length < 64 && crossUse(v).length === 0) return "R7-synthetic-test-or-ci-value";
   return null;
@@ -57,8 +57,6 @@ function judgeJwt(ctx, tok) {
   let host = null; try { host = new URL(payload.iss).host; } catch {}
   const claims = { claimNames: Object.keys(payload), iss: host };
   if (payload.role === "service_role") return real(ctx, "jwt", tok, "service_role JWT not signed with the public demo secret", claims);
-  const syntheticIssuer = !payload.iss || /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host || "") || /dev|test|local|synthetic/i.test(String(payload.iss));
-  if (TESTISH.test(ctx.file) && syntheticIssuer) return benign(ctx, "R7-synthetic-test-jwt", `claims: ${Object.keys(payload).join(",")}`);
   return real(ctx, "jwt", tok, "JWT with real-looking issuer or outside test paths; unproven", claims);
 }
 
@@ -84,11 +82,11 @@ const rules = [
   { name: "db-url", re: /postgres(?:ql)?:\/\/([^:\s\/@]+):([^@\s]{6,})@([^\s:\/?#]+)/g,
     run: (ctx, m) => { const [, , pw, host] = m;
       if (LOCALHOST.test(host) && DEFAULT_PW.has(pw.toLowerCase())) return benign(ctx, "R2-local-default-db-credential", `host ${host}, well-known default password`);
-      const rule = proveValue(pw, ctx.file); if (rule && LOCALHOST.test(host)) return benign(ctx, rule, shape(pw));
+      const rule = proveValue(pw, ctx.file, true, true); if (rule && LOCALHOST.test(host)) return benign(ctx, rule, shape(pw));
       if (rule && rule.startsWith("R3")) return benign(ctx, rule, shape(pw)); if (rule === "R0-placeholder") return benign(ctx, rule, shape(pw));
       return real(ctx, "db-url-password", pw, `non-local host (${/supabase|pooler|aws|azure|gcp/i.test(host) ? "hosted" : "other"}) or unproven value`); } },
-  { name: "secret-assignment", re: /(SERVICE_ROLE_KEY|CLIENT_SECRET|SECRET_ACCESS_KEY|API_TOKEN|R2_SECRET[A-Z_]*|PRIVATE_KEY|AUTH_TOKEN|DATABASE_PASSWORD)\s*[:=]\s*["']?([^\s"'#,;)]{16,})/gi,
-    run: (ctx, m) => { const rule = proveValue(m[2], ctx.file); return rule ? benign(ctx, rule, shape(m[2])) : real(ctx, "secret-assignment", m[2], `unproven literal assigned to ${m[1]}`); } },
+  { name: "secret-assignment", re: /(SERVICE_ROLE_KEY|CLIENT_SECRET|SECRET_ACCESS_KEY|API_TOKEN|R2_SECRET[A-Z_]*|PRIVATE_KEY|AUTH_TOKEN|DATABASE_PASSWORD)\s*[:=]\s*(["'`]?)([^\s"'`#,;)]{16,})/gi,
+    run: (ctx, m) => { const rule = proveValue(m[3], ctx.file, Boolean(m[2])); return rule ? benign(ctx, rule, shape(m[3])) : real(ctx, "secret-assignment", m[3], `unproven literal assigned to ${m[1]}`); } },
 ];
 
 let ctx = { commit: "", file: "" }, pem = null;
@@ -101,7 +99,6 @@ rl.on("line", (line) => {
   if (line.startsWith("@@ ") || line.startsWith("diff ") || line.startsWith("--- ")) { endPem(); return; }
   if (!line.startsWith("+")) { endPem(); return; }
   const text = line.slice(1);
-  if (text.length > 6000) return;
   if (pem) {
     const end = text.search(/-----END [A-Z ]*PRIVATE KEY-----/);
     if (end > -1) { pem.body += text.slice(0, end); endPem(); }
@@ -112,11 +109,14 @@ rl.on("line", (line) => {
     if (end > -1) judgePem({ ...ctx }, pm[1], rest.slice(0, end)); else pem = { ctx: { ...ctx }, label: pm[1], body: rest, lines: 0 }; }
   for (const r of rules) { r.re.lastIndex = 0; let m; while ((m = r.re.exec(text))) r.run({ ...ctx }, m); }
 });
-rl.on("close", () => {
+child.on("error", () => { console.error("History Git process failed; scan incomplete"); process.exitCode = 3; });
+child.on("close", (code) => {
+  if (code !== 0) { console.error("History Git process failed; scan incomplete"); process.exitCode = 3; return; }
   endPem();
   mkdirSync(".validation", { recursive: true });
   writeFileSync(".validation/secret-scan.json", JSON.stringify({ remote, counts, byRule, testKeyFingerprints: [...testKeys.entries()], hits }, null, 2));
   writeFileSync(".validation/secret-triage-samples.json", JSON.stringify(samples, null, 2));
+  writeFileSync(".validation/secret-benign-occurrences.json", JSON.stringify(benignHits, null, 2));
   console.log(JSON.stringify({ counts, byRule }));
   process.exit(counts.real_unpublished > 0 ? 2 : 0);
 });
