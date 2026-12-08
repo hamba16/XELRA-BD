@@ -55,7 +55,9 @@ export default function DocumentWorkspace({ backend, profile, division, sampleMo
   const [filters, setFilters] = useState(() => {
     try {
       const saved = JSON.parse(store.get(preference) || '{}') as { search?: string; status?: string; library?: string };
-      return { search: String(saved.search || '').slice(0, 200), status: STATUSES.includes(saved.status || '') ? saved.status! : 'all', library: String(saved.library || 'all') };
+      // A link such as "Engineering documents →" opens that library directly.
+      const linked = new URLSearchParams(location.search).get('library');
+      return { search: linked ? '' : String(saved.search || '').slice(0, 200), status: linked ? 'all' : STATUSES.includes(saved.status || '') ? saved.status! : 'all', library: String(linked || saved.library || 'all') };
     } catch { return { search: '', status: 'all', library: 'all' }; }
   });
   const [search, setSearch] = useState(filters.search), [offset, setOffset] = useState(0), [selected, setSelected] = useState(''), [error, setError] = useState(''), [message, setMessage] = useState('');

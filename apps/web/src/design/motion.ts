@@ -12,7 +12,8 @@ export function bindPointerLight(root: HTMLElement): () => void {
   if (!ok) return () => {};
   let raf = 0;
   const move = (event: PointerEvent) => {
-    const target = (event.target as HTMLElement).closest<HTMLElement>(".lg");
+    // Glass cards catch a faint light that follows the pointer.
+    const target = (event.target as HTMLElement).closest<HTMLElement>(".lg, .x-glass, .morning-tile, .figure-tile, .calm-panel, .division-panel, .eng-stat");
     if (!target) return;
     cancelAnimationFrame(raf);
     raf = requestAnimationFrame(() => {

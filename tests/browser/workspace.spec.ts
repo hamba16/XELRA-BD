@@ -154,18 +154,19 @@ test("button labels stay legible in disabled, dark, and enlarged-text states", a
     await expectButtonLabelsToFit();
   }
 });
-test("Crossing sidebar is solid, scoped and collapsible", async ({
+test("Crossing sidebar is glass, scoped and collapsible", async ({
   page,
 }) => {
   await loginAs(page);
-  // The 2 December redesign replaced the drafting grid with a floating glass rail.
+  // The restored look: a frosted glass side menu (solid when the glass tier is solid).
   await expect(page.locator(".rail-drafting")).toBeHidden();
   const railMaterial = await page.locator(".rail").evaluate((element) => {
     const style = getComputedStyle(element);
     return { position: style.position, backdropFilter: style.backdropFilter, left: element.getBoundingClientRect().left };
   });
   expect(railMaterial.position).toBe("sticky");
-  expect(railMaterial.backdropFilter).toBe("none");
+  const tier = await page.evaluate(() => document.documentElement.dataset.glass);
+  expect(tier === "solid" ? railMaterial.backdropFilter === "none" : railMaterial.backdropFilter.includes("blur")).toBe(true);
   expect(railMaterial.left).toBe(0);
   await expect(page.locator(".rail nav .nav-group-label").first()).toHaveText("Work");
   await expect(page.locator(".rail-profile .profile-icon")).toBeVisible();
@@ -226,8 +227,8 @@ test("home is calm and shortcuts open existing workflows", async ({
 }) => {
   await loginAs(page);
   await page.getByRole("button", { name: "Use light theme" }).click();
-  // The Crossing shell keeps a top bar and a solid side menu.
-  await expect(page.locator(".topbar")).toBeVisible();
+  // The restored shell: no top bar on desktop (its tools live in the glass side menu).
+  await expect(page.locator(".topbar")).toBeHidden();
   const commandButton = page.getByRole("button", { name: /^Search/ });
   const commandMaterial = await commandButton.evaluate((button) => {
     const style = getComputedStyle(button);
@@ -237,12 +238,12 @@ test("home is calm and shortcuts open existing workflows", async ({
       highlight: style.backgroundImage,
     };
   });
-  expect(commandMaterial.radius).toBe("8px"); // shared control radius
-  // Search and the solid side menu have no blur.
+  expect(commandMaterial.radius).toBe("12px"); // search field radius
+  // Search itself has no blur; the side menu is frosted glass unless the glass tier is solid.
   expect(commandMaterial.backdropFilter).toBe("none");
-  expect(
-    await page.locator(".rail").evaluate((element) => getComputedStyle(element).backdropFilter),
-  ).toBe("none");
+  const glassTier = await page.evaluate(() => document.documentElement.dataset.glass);
+  const railBlur = await page.locator(".rail").evaluate((element) => getComputedStyle(element).backdropFilter);
+  expect(glassTier === "solid" ? railBlur === "none" : railBlur.includes("blur")).toBe(true);
   await page.getByRole("button", { name: /^Requests/ }).click();
   const quickActionMaterial = await page
     .locator(".page-action")
@@ -304,7 +305,9 @@ test("home is calm and shortcuts open existing workflows", async ({
   expect(keyboardFocusIsVisible).toBe(true);
   // Home has no background photo or gradient band: decisions come first.
   await expect(page.locator(".dashboard-background")).toHaveCount(0);
-  await expect(page.locator(".family-kpis .x-hero-stats > div")).toHaveCount(4);
+  // A director's home opens on the morning board; the coloured figure row is for single-division views.
+  await expect(page.locator(".family-kpis .x-hero-stats > div")).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Morning board" })).toBeVisible();
   await expect(page.getByRole("heading", { name: /^(Waiting on you|Needs your decision)/ })).toBeVisible();
   await page.getByRole("button", { name: /^Documents/ }).click();
   await page.getByRole("button", { name: /New field report/ }).click();

@@ -6,13 +6,25 @@
  --canvas:var(--brand-cream); --sheet:var(--brand-white); --text:var(--brand-ink); --text-muted:#55534f; --rule:#dcdcd9; --control-border:#8a8a85;
  --section:var(--brand-ink); --section-on:var(--brand-white); --section-text:var(--brand-ink); --focus:var(--section-text); --action:var(--brand-ink); --action-on:var(--brand-white);
  --ok:#2f6b4f; --warn:#8a5a12; --danger:var(--brand-red);
- --r-0:0; --r-1:4px; --r-2:8px; --r-3:12px; --r-pill:999px; --r-sig:28px 6px 28px 6px; --brand-radius-signature:var(--r-sig);
+ --r-0:0; --r-1:4px; --r-2:8px; --r-3:12px; --r-4:18px; --r-5:24px; --r-pill:999px; --r-sig:28px 6px 28px 6px; --brand-radius-signature:var(--r-sig);
  --elev-0:none; --elev-1:0 2px 8px rgb(0 0 0 / .08); --elev-2:0 12px 36px rgb(0 0 0 / .18);
  --t-fast:120ms; --t-base:200ms; --t-slow:320ms; --ease:ease-out; --ease-snap:var(--ease); --ease-soft:var(--ease);
- --fs-1:.75rem; --fs-2:.8125rem; --fs-3:.875rem; --fs-4:1rem; --fs-5:1.25rem; --fs-6:1.5rem; --fs-7:2rem; --fs-8:2.75rem;
- --lh-body:1.5; --lh-heading:1.15; --font-ui:"Inter Variable",system-ui,sans-serif; --font-display:var(--font-ui); --font-sans:var(--font-ui); --font-mono:ui-monospace,Consolas,monospace;
+ --fs-1:.75rem; --fs-2:.8125rem; --fs-3:.875rem; --fs-4:1rem; --fs-5:1.25rem; --fs-6:1.5rem; --fs-7:2rem; --fs-8:2.75rem; --fs-9:2.375rem; --fs-10:3.25rem; --fs-11:clamp(4.5rem,9.5vw,9.625rem);
+ --lh-body:1.5; --lh-heading:1.15; --font-ui:"Montserrat Variable","Inter Variable",system-ui,sans-serif; --font-display:var(--font-ui); --font-sans:var(--font-ui); --font-mono:ui-monospace,Consolas,monospace;
  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px; --s8:64px;
  --rail-width:248px; --rail-collapsed:76px; --rail-bg:var(--brand-black); --rail-text:var(--brand-cream); --rail-muted:var(--indigo-200); --rail-line:#393939; --rail-marker:var(--indigo-300);
+
+ /* Restored XELRA look: glass surfaces over the Dreniak arcs (light values; dark values below). */
+ --x-bg:linear-gradient(100deg,#f7efe9 0%,#f4f0e8 45%,#eaeef3 100%); --x-arc-eng:#c4323d; --x-arc-amg:#3d7bb5; --x-arc-opacity:.16;
+ --x-glass:rgb(255 255 255 / .62); --x-glass-quiet:rgb(255 255 255 / .48); --x-glass-edge:rgb(17 17 17 / .09); --x-glass-edge-hover:rgb(17 17 17 / .2);
+ --x-glass-hi:rgb(255 255 255 / .7); --x-glass-shadow:0 12px 32px -14px rgb(15 18 24 / .22); --x-glass-blur:blur(22px) saturate(140%); --x-light:rgb(255 255 255 / .55);
+ --x-rail:rgb(20 22 26 / .86); --x-rail-edge:rgb(255 255 255 / .12); --x-rail-active:rgb(255 255 255 / .1); --x-rail-hover:rgb(255 255 255 / .06); --x-rail-shadow:12px 0 40px -20px rgb(0 0 0 / .45);
+ --x-chip:rgb(255 255 255 / .1); --x-chip-edge:rgb(255 255 255 / .2); --x-field:rgb(255 255 255 / .06); --x-field-edge:rgb(255 255 255 / .18); --x-field-focus:rgb(244 240 232 / .12);
+ --x-warn-tint:rgb(138 90 18 / .1); --x-warn-line:rgb(138 90 18 / .38); --x-ok-tint:rgb(47 107 79 / .1); --x-ok-line:rgb(47 107 79 / .35);
+ --x-eng-glass:rgb(153 25 35 / .86); --x-eng-edge:rgb(212 80 95 / .45); --x-eng-glow:rgb(212 80 95 / .35); --x-eng-shadow:0 18px 44px -16px rgb(153 25 35 / .45);
+ --x-amg-glass:rgb(13 50 81 / .86); --x-amg-edge:rgb(83 102 122 / .5); --x-amg-glow:rgb(83 102 122 / .4); --x-amg-shadow:0 18px 44px -16px rgb(13 50 81 / .45);
+ --x-rail-warn:#e6be7e; --x-band-warn:#e6be7e; --x-pop:rgb(255 255 255 / .9); --x-pop-edge:rgb(17 17 17 / .12); --x-tick:#2f6b4f; --x-symbol-tile:#151515;
+ --x-on-band:#ffffff; --x-band-tile:rgb(255 255 255 / .08); --x-band-edge:rgb(255 255 255 / .2); --x-scrim:rgb(6 7 9 / .55); --x-dash:#9a968f; --x-marker:#f4f0e8;
  --glass-fill:color-mix(in srgb,var(--sheet) 94%,transparent); --backdrop:rgb(0 0 0 / .4); --hover:color-mix(in srgb,var(--text) 6%,var(--sheet)); --z-notice:60;
  /* Existing lab and chart names remain aliases in this same file. */
  --ink:var(--brand-ink); --paper:var(--canvas); --surface:var(--sheet); --surface-solid:var(--sheet); --raised:var(--sheet); --overlay:var(--sheet); --night:var(--brand-black);
@@ -23,6 +35,7 @@
 }
 [data-section="engineering"] { --section:var(--brand-red); --section-text:var(--brand-red); --rail-marker:var(--red-300); }
 [data-section="asset"], [data-section="assets"] { --section:var(--brand-indigo); --section-text:var(--brand-indigo); --rail-marker:var(--indigo-300); }
+html[data-theme="dark"] { --x-bg:linear-gradient(100deg,#1a1012 0%,#0f1114 45%,#0c1520 100%); --x-arc-opacity:.24; --x-glass:rgb(30 33 39 / .56); --x-glass-quiet:rgb(30 33 39 / .44); --x-glass-edge:rgb(255 255 255 / .1); --x-glass-edge-hover:rgb(255 255 255 / .24); --x-glass-hi:rgb(255 255 255 / .08); --x-glass-shadow:0 12px 32px -10px rgb(0 0 0 / .55); --x-light:rgb(255 255 255 / .085); --x-rail:rgb(26 28 33 / .46); --x-warn-tint:rgb(230 190 126 / .13); --x-warn-line:rgb(230 190 126 / .4); --x-ok-tint:rgb(149 201 171 / .1); --x-ok-line:rgb(149 201 171 / .35); --x-eng-glass:rgb(153 25 35 / .48); --x-amg-glass:rgb(13 50 81 / .5); --x-eng-shadow:0 18px 44px -16px rgb(153 25 35 / .55); --x-amg-shadow:0 18px 44px -16px rgb(13 50 81 / .55); --x-pop:rgb(28 30 36 / .86); --x-pop-edge:rgb(255 255 255 / .16); --x-tick:#95c9ab; }
 html[data-theme="dark"] { --canvas:#151515; --sheet:#212121; --text:var(--brand-cream); --text-muted:#c4c0b8; --rule:#4b4b47; --control-border:#96968f; --section-text:var(--brand-cream); --action:var(--brand-cream); --action-on:var(--brand-ink); --ok:#95c9ab; --warn:#e6be7e; --danger:var(--red-300); color-scheme:dark; }
 html[data-theme="dark"] [data-section="engineering"], html[data-theme="dark"][data-section="engineering"] { --section-text:var(--red-300); }
 html[data-theme="dark"] [data-section="asset"], html[data-theme="dark"][data-section="asset"], html[data-theme="dark"] [data-section="assets"] { --section-text:var(--indigo-200); }

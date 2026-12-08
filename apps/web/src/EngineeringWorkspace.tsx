@@ -22,9 +22,9 @@ const ugx = (n: number) => `UGX ${n >= 1e9 ? `${(n / 1e9).toFixed(2)}bn` : n >= 
 const shortDate = (value: string | Date) => new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 const firstLine = (text: string | null | undefined) => (text || 'Site note').split(/\r?\n/)[0].slice(0, 90);
 
-export default function EngineeringWorkspace({ backend, data, onOpenDocuments, onOpenProjects, onOpenRequests, onOpenFieldReports, onNewFieldReport, onDecide, onRefresh }: {
+export default function EngineeringWorkspace({ backend, data, onOpenDocuments, onOpenProjects, onOpenRequests, onOpenFieldReports, onNewFieldReport, onOpenTimesheets, onDecide, onRefresh }: {
   backend: Backend; data: Snapshot;
-  onOpenDocuments: () => void; onOpenProjects: () => void; onOpenRequests: () => void; onOpenFieldReports: () => void; onNewFieldReport: () => void;
+  onOpenDocuments: () => void; onOpenProjects: () => void; onOpenRequests: () => void; onOpenFieldReports: () => void; onNewFieldReport: () => void; onOpenTimesheets: () => void;
   onDecide: (id: string, approve: boolean, comment?: string) => Promise<void>; onRefresh?: () => void;
 }) {
   const projects = data.projects.filter(p => p.division === 'ENG');
@@ -81,22 +81,25 @@ export default function EngineeringWorkspace({ backend, data, onOpenDocuments, o
   ].sort((a, b) => a.date.getTime() - b.date.getTime()).slice(0, 4);
 
   return <div className="eng-v2">
-    <section className="eng-band" aria-labelledby="eng-title">
+    <section className="eng-band x-glass" aria-labelledby="eng-title">
       <div className="eng-band-head">
-        <span className="eng-band-mark" aria-hidden="true"><i /><i /><i /><i /></span>
         <h1 id="eng-title" className="eng-band-name">Engineering</h1>
         {onRefresh && <RefreshButton onClick={onRefresh} />}
       </div>
-      <dl className="eng-band-stats">
-        <div><dt>Projects on track</dt><dd>{projects.length ? `${onTrack} of ${projects.length}` : '—'}</dd></div>
-        <div><dt>Budget burn</dt><dd>{budget ? <>{Math.round(actual / budget * 100)}%<small>spent · {avgProgress}% done</small></> : '—'}</dd></div>
-        <div className={decisions.length ? "is-key" : undefined}><dt>Approvals waiting</dt><dd><CountUp value={decisions.length} /></dd></div>
-        <div><dt>Site reports this week</dt><dd>{reports.error ? '—' : <CountUp value={reportsThisWeek} />}</dd></div>
-      </dl>
+      <div className="eng-band-stats">
+        <button type="button" className="eng-stat" onClick={onOpenProjects} title={projects.length ? `${onTrack} of ${projects.length} projects on track` : undefined}>
+          <span>Projects on track</span><strong>{projects.length ? <CountUp value={onTrack} /> : '—'}</strong></button>
+        <button type="button" className="eng-stat" onClick={onOpenProjects} title={budget ? `${avgProgress}% of the work is done` : undefined}>
+          <span>Budget burn</span><strong>{budget ? <CountUp value={`${Math.round(actual / budget * 100)}%`} /> : '—'}</strong></button>
+        <button type="button" className={`eng-stat${decisions.length ? ' is-key' : ''}`} onClick={onOpenRequests}>
+          <span>Approvals waiting</span><strong><CountUp value={decisions.length} /></strong></button>
+        <button type="button" className="eng-stat" onClick={onOpenFieldReports}>
+          <span>Site reports this week</span><strong>{reports.error ? '—' : <CountUp value={reportsThisWeek} />}</strong></button>
+      </div>
     </section>
 
     <div className="eng-v2-row">
-      <section className="eng-card eng-delivery" aria-labelledby="eng-delivery">
+      <section className="eng-card x-glass eng-delivery" aria-labelledby="eng-delivery">
         <header><h2 id="eng-delivery">Delivery board</h2><button type="button" className="link-button eng-link" onClick={onOpenProjects}>All projects →</button></header>
         {projects.length ? <ul className="eng-board">
           {projects.map(p => {
@@ -116,7 +119,7 @@ export default function EngineeringWorkspace({ backend, data, onOpenDocuments, o
         </ul> : <p className="muted">No Engineering projects are in view for your profile.</p>}
       </section>
 
-      <section className="eng-card eng-approvals" aria-labelledby="eng-approvals">
+      <section className="eng-card x-glass eng-approvals" aria-labelledby="eng-approvals">
         <header><h2 id="eng-approvals">Waiting on approval</h2><button type="button" className="link-button eng-link" onClick={onOpenRequests}>All →</button></header>
         {decisions.length ? <div className="approval-list">
           {decisions.slice(0, 3).map(r => <ApprovalCard key={r.id} onDecide={onDecide} a={{
@@ -129,7 +132,7 @@ export default function EngineeringWorkspace({ backend, data, onOpenDocuments, o
     </div>
 
     <div className="eng-v2-trio">
-      <section className="eng-card" aria-labelledby="eng-site">
+      <section className="eng-card x-glass" aria-labelledby="eng-site">
         <header><h2 id="eng-site">Site follow-up</h2>{engReports.length > 0 && <span className="eng-count">{reportsThisWeek} this week</span>}</header>
         {reports.error ? <p className="muted">Site reports are not available for your profile.</p>
           : engReports.length ? <ul className="eng-list">{engReports.slice(0, 3).map(r => <li key={r.id}>
@@ -139,17 +142,17 @@ export default function EngineeringWorkspace({ backend, data, onOpenDocuments, o
         <footer><button type="button" className="link-button eng-link" onClick={onOpenFieldReports}>All field reports →</button><button type="button" onClick={onNewFieldReport}>New field report</button></footer>
       </section>
 
-      <section className="eng-card" aria-labelledby="eng-time">
+      <section className="eng-card x-glass" aria-labelledby="eng-time">
         <header><h2 id="eng-time">Timesheets</h2></header>
         {timesheets.error ? <p className="muted">Timesheets are not available for your profile.</p>
           : toApprove.length ? <ul className="eng-list">{toApprove.slice(0, 3).map(t => <li key={t.id} className="is-row">
             <span>{t.starts && t.ends ? `${shortDate(t.starts)} – ${shortDate(t.ends)}` : 'Timesheet'}</span><strong>{hours(t)} h</strong>
           </li>)}</ul>
           : !timesheets.loading && <p className="muted">No timesheets waiting for approval.</p>}
-        <footer><button type="button" className="link-button eng-link" onClick={onOpenRequests}>Review in Requests →</button></footer>
+        <footer><button type="button" className="link-button eng-link" onClick={onOpenTimesheets}>Review in People →</button></footer>
       </section>
 
-      <section className="eng-card" aria-labelledby="eng-docs">
+      <section className="eng-card x-glass" aria-labelledby="eng-docs">
         <header><h2 id="eng-docs">Documents</h2></header>
         {working.length ? <ul className="eng-list">{working.slice(0, 3).map(d => <li key={d.id}>
           <strong>{d.title}</strong><small className="doc-no">{d.doc_no} · {d.status === 'in_review' ? 'in review' : 'draft'}</small>
@@ -158,7 +161,7 @@ export default function EngineeringWorkspace({ backend, data, onOpenDocuments, o
       </section>
     </div>
 
-    <section className="eng-card eng-coming" aria-labelledby="eng-coming">
+    <section className="eng-card x-glass eng-coming" aria-labelledby="eng-coming">
       <h2 id="eng-coming">Coming up</h2>
       {coming.length ? <ul>{coming.map(c => <li key={c.key} className={`is-${c.tone}`}>
         <strong>{shortDate(c.date)} · {c.title}</strong><small>{c.meta}</small>

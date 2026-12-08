@@ -5,27 +5,25 @@ test("XELRA brand, ink actions and decision-first dashboard survive themes and l
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/");
   await expect(page.locator('.signin-lockup')).toBeVisible();
-  await expect(page.locator('.signin-wordmark')).toHaveAttribute('src', '/brand/xelra/wordmark-dark.svg');
-  await expect.poll(() => page.locator('.signin-wordmark').evaluate((img) => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
-  await expect(page.getByRole('button', { name: 'Log in', exact: true })).toHaveCSS('color', 'rgb(17, 17, 17)');
-  await expect(page.locator('.signin-wordmark')).toHaveAttribute('src', '/brand/xelra/wordmark-dark.svg');
-  await expect.poll(() => page.locator('.signin-wordmark').evaluate((img) => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  // The restored sign-in: the XELRA symbol as its X, "by DRENIAK", and the statement line.
+  await expect(page.locator('.signin-symbol')).toHaveAttribute('src', '/brand/xelra/symbol-dark.svg');
+  await expect.poll(() => page.locator('.signin-symbol').evaluate((img) => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
   await expect(page.getByRole('button', { name: 'Log in', exact: true })).toHaveCSS('color', 'rgb(17, 17, 17)');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sign in');
-  await expect(page.locator('.signin')).not.toContainText('Live the Future');
+  await expect(page.locator('.signin')).toContainText('Live the Future.');
   await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', '/manifest.webmanifest');
   await expect(page.locator('link[rel="icon"][type="image/svg+xml"]')).toHaveAttribute('href', '/brand/xelra/favicon.svg');
-  expect(await page.evaluate(() => document.fonts.check('16px "Inter Variable"'))).toBe(true);
+  expect(await page.evaluate(() => document.fonts.check('16px "Montserrat Variable"'))).toBe(true);
   await page.screenshot({ path: '.validation/brand/signin-desktop.png' });
   const signInScan = await new AxeBuilder({ page }).analyze();
   expect(signInScan.violations.filter(v => ['serious', 'critical'].includes(v.impact || ''))).toEqual([]);
   await page.getByRole('button', { name: 'Log in', exact: true }).click();
   await expect(page.getByRole('region', { name: /Good .* overview/ })).toBeVisible();
   await expect(page.locator('main')).toBeFocused();
-  await expect(page.getByRole('button', { name: 'XELRA overview' })).toBeVisible();
-  await expect(page.locator('.brand-wordmark img')).toHaveAttribute('src', '/brand/xelra/wordmark-dark.svg');
-  await expect(page.locator('.morning-tile').first()).toHaveCSS('border-top-left-radius', '8px');
-  await expect(page.locator('.morning-tile').first()).toHaveCSS('border-top-right-radius', '8px');
+  await expect(page.getByRole('button', { name: 'XELRA by DRENIAK overview' })).toBeVisible();
+  await expect(page.locator('.brand-lockup .brand-mark')).toHaveAttribute('src', '/brand/xelra/symbol-dark.svg');
+  await expect(page.locator('.morning-tile').first()).toHaveCSS('border-top-left-radius', '18px');
+  await expect(page.locator('.morning-tile').first()).toHaveCSS('border-top-right-radius', '18px');
   // The plan's morning board first, then the decision with what needs attention beside it, then divisions, then activity.
   const hero = await page.locator('.x-hero').boundingBox();
   const board = await page.getByRole('region', { name: 'Morning board' }).boundingBox();

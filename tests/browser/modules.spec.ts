@@ -136,9 +136,9 @@ test("theme switch sits beside the profile and sync status lives in Field report
   await expect(page.locator(".rail-bottom").getByRole("button", { name: /Saved/ })).toHaveCount(0);
   await expect(menu.getByRole("button", { name: /mode$/ })).toHaveCount(0);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await page.locator(".top-actions").getByRole("button", { name: "Use light theme" }).click();
+  await page.locator(".rail-tools-row").getByRole("button", { name: "Use light theme" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  await page.locator(".top-actions").getByRole("button", { name: "Use dark theme" }).click();
+  await page.locator(".rail-tools-row").getByRole("button", { name: "Use dark theme" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await menu.getByRole("button", { name: /^Field reports/ }).click();
   const status = page.getByRole("region", { name: "Sync status" });

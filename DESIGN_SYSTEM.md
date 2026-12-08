@@ -1,6 +1,6 @@
 # The Crossing System
 
-XELRA uses matte content surfaces, a solid black rail and glass only on floating chrome.
+XELRA uses frosted glass cards and a glass side menu over the Dreniak arcs (see `docs/decisions/2026-12-08-restored-glass-look.md`).
 The shared token authority is `packages/lab/src/ui/tokens.css`.
 
 The sole entry is `apps/web/src/style.css`: tokens, base, chrome, surfaces, pages, accessibility.
@@ -11,10 +11,10 @@ Engineering uses red, Asset Management indigo, corporate content ink on cream.
 Primary actions use ink; dark mode reverses them to cream. Destructive actions retain words and icons.
 Status always has text. Division identity never grants permission.
 
-Inter Variable is self-hosted. The type scale is 12, 13, 14, 16, 20, 24, 32 and 44 pixels at the default root size.
+Montserrat Variable is self-hosted (Inter remains the fallback). The type scale is 12, 13, 14, 16, 20, 24, 32, 38, 44 and 52 pixels, plus one display size for the sign-in statement.
 Figures use tabular numerals. Headings use negative tracking and sentence case.
-Radii are 4, 8 and 12 pixels, with a pill for status/lens controls and the Crossing signature for the sign-in card.
-Content uses rules with no shadow. Floating chrome uses the elevation tokens.
+Radii are 4, 8, 12, 18 (cards) and 24 pixels (division bands, sign-in card), with a pill for status and lens controls.
+Glass cards carry a thin light edge and a soft shadow; rows inside them use rules.
 
 `apps/web/src/design/PageParts.tsx` owns Overview, Collection, Detail, Workflow and Reader, with named slots for heading, filters, tabs, key figures, status, actions, aside and pagination.
 Existing RPCs, draft storage, field queue identity boundaries and private file delivery remain responsible for behaviour.
@@ -22,7 +22,7 @@ The registry in `apps/web/src/modules.ts` supplies navigation and module truth. 
 
 The rail is 248 pixels, or 76 collapsed. Below 768 pixels, a navigation sheet and scrolling bottom bar use the same labels and order.
 Controls use a minimum 44 pixel height; focus is visible. Reduced motion, reduced transparency and forced-colour preferences have explicit fallbacks.
-Glass declarations occur only on glass-prefixed selectors in the chrome sheet. Cards, tables, charts and forms are matte.
+Backdrop blur occurs only on glass-prefixed selectors in the chrome sheet; glass colours and edges are tokens. Tables, charts and form fields are not glass.
 
 Dashboard figures come from the permission-filtered snapshot or the profile-scoped local queue.
 Missing records use explicit empty states. Synthetic records remain in development-only modules.
@@ -55,6 +55,7 @@ Browser evidence and remaining acceptance boundaries are recorded in `docs/STATE
 | --fs-6 | 1.5rem |
 | --fs-7 | 2rem |
 | --fs-8 | 2.75rem |
+| --fs-9 | 2.375rem |
 | --rail-width | 248px |
 | --rail-collapsed | 76px |
 <!-- tokens:end -->

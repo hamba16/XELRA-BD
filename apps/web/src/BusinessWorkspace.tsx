@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { live, type Backend, type Snapshot } from "./data";
 import { Action, DivisionField, LoadState, Records, RpcForm, Timeline, options, text, useRpc, type Field, type Row } from "./workflow-ui";
 import { parseCsv } from "../../../packages/lab/src/lib/finance";
@@ -70,15 +70,51 @@ function TicketDetail({ backend, data, id, onChanged }: Props & { id: string }) 
     <Timeline events={detail.data!.timeline} />
   </>}</section>;
 }
+type Milestone = { id: string; title: string; due_on: string | null; completed_at: string | null };
+/** A project's milestones on one line: finished ones filled, the next one marked, and where today sits between them. */
+function MilestoneLine({ milestones, tone }: { milestones: Milestone[]; tone: string }) {
+  const list = [...milestones].filter(m => m.due_on || m.completed_at)
+    .sort((a, b) => String(a.due_on || a.completed_at).localeCompare(String(b.due_on || b.completed_at))).slice(-6);
+  if (!list.length) return null;
+  const at = (i: number) => ((i + 1) / list.length) * 100;
+  const lastDone = list.reduce((n, m, i) => (m.completed_at ? i : n), -1);
+  const next = list.findIndex(m => !m.completed_at);
+  const today = next < 0 ? 100 : ((lastDone < 0 ? 0 : at(lastDone)) + at(next)) / 2;
+  const summary = next < 0 ? "All milestones complete." : `Next milestone: ${list[next].title}${list[next].due_on ? `, ${dayMonth(String(list[next].due_on))}` : ""}.`;
+  return <span className={`milestone-line is-${tone}`}>
+    <span className="visually-hidden">{summary}</span>
+    <span className="milestone-track" aria-hidden="true">
+      <span className="milestone-fill" style={{ width: `${today}%` }} />
+      <span className="milestone-stop is-done is-first" style={{ left: "0%" }}><i /><small>Start</small></span>
+      {list.map((m, i) => <span key={m.id} className={`milestone-stop${m.completed_at ? " is-done" : i === next ? " is-next" : ""}${i === list.length - 1 ? " is-last" : ""}`} style={{ left: `${at(i)}%` }}>
+        <i /><small>{m.title}{i === next && m.due_on ? ` · ${dayMonth(String(m.due_on))}` : ""}</small>
+      </span>)}
+      {next >= 0 && <span className="milestone-today" style={{ left: `${today}%` }}><small>Today</small></span>}
+    </span>
+  </span>;
+}
 function Projects(props: Props) {
   const { backend, data } = props, profile = data.profile;
-  const [selected, setSelected] = useState(data.projects[0]?.code || ""), [newProject, setNewProject] = useState(false), [tab, setTab] = useState<"active" | "done">("active");
+  // Links such as "All projects →" on a division page open the register on that division.
+  const linked = new URLSearchParams(location.search);
+  const [division, setDivision] = useState(() => { const d = linked.get("division"); return d === "ENG" || d === "AMG" ? d : ""; });
+  const inView = data.projects.filter(p => !division || p.division === division);
+  const [selected, setSelected] = useState(() => { const code = linked.get("project"); return inView.find(p => p.code === code)?.code || inView[0]?.code || ""; }), [newProject, setNewProject] = useState(false), [tab, setTab] = useState<"active" | "done">("active");
+  const [milestones, setMilestones] = useState<Record<string, Milestone[]>>({});
+  const codeList = inView.map(p => p.code).join(",");
+  useEffect(() => {
+    let current = true;
+    void Promise.all(codeList.split(",").filter(Boolean).map(code => backend.rpc("project_detail", { p_code: code })
+      .then(r => [code, ((r as { milestones?: Milestone[] }).milestones || [])] as const).catch(() => [code, []] as const)))
+      .then(rows => { if (current) setMilestones(Object.fromEntries(rows)); });
+    return () => { current = false; };
+  }, [backend, codeList]);
   const manage = profile.permissions.includes("projects.manage");
   const health = (p: Snapshot["projects"][number]) => {
     const spent = p.budget_ugx ? p.actual_ugx / p.budget_ugx * 100 : 0;
     return !p.budget_ugx ? { key: "neutral" as const, text: "No budget" } : spent <= p.progress + 5 ? { key: "ok" as const, text: "On track" } : spent <= p.progress + 15 ? { key: "warn" as const, text: "Watch" } : { key: "bad" as const, text: "Over spend" };
   };
-  const live = data.projects.filter(p => p.progress < 100), done = data.projects.filter(p => p.progress >= 100);
+  const live = inView.filter(p => p.progress < 100), done = inView.filter(p => p.progress >= 100);
   const shown = tab === "active" ? live : done;
   const budget = live.reduce((n, p) => n + (p.budget_ugx || 0), 0), spent = live.reduce((n, p) => n + (p.actual_ugx || 0), 0);
   const atRisk = live.filter(p => ["warn", "bad"].includes(health(p).key)).length;
@@ -86,12 +122,14 @@ function Projects(props: Props) {
   return <div className="calm-page">
     <FigureRow items={[
       { label: "Live projects", value: live.length },
-      { label: "Budget", value: budget ? ugxShort(budget) : "—" },
+      { label: "Budget", value: budget ? ugxShort(budget).replace(/m$/, "M") : "—" },
       { label: "Spent", value: budget ? `${Math.round(spent / budget * 100)}%` : "—" },
       { label: "At risk", value: atRisk, alert: atRisk > 0 },
     ]} />
     <div className="calm-row">
-      <Panel id="projects-register" title="Project register" action={<Segmented label="Project stage" value={tab} options={[["active", "In progress"], ["done", "Completed and rated"]]} onChange={setTab} />}>
+      <Panel id="projects-register" title="Project register" action={<span className="calm-row">
+        {division && <button type="button" className="filter-chip" onClick={() => { setDivision(""); history.replaceState({}, "", "/projects"); }} aria-label={`Showing ${DIVISION_NAME[division]} only. Show every division`}>{DIVISION_NAME[division]} only <span aria-hidden="true">×</span></button>}
+        <Segmented label="Project stage" value={tab} options={[["active", "In progress"], ["done", "Completed and rated"]]} onChange={setTab} /></span>}>
         {shown.length ? <div className="calm-table" role="group" aria-label="Projects">
           <div className="calm-tr is-head projects-grid" aria-hidden="true"><span>Project</span><span className="calm-hide-narrow">Progress</span><span className="calm-hide-narrow">Spend</span><span>Health</span></div>
           {shown.map(p => {
@@ -101,6 +139,7 @@ function Projects(props: Props) {
               <span className="calm-hide-narrow calm-bar-cell"><small>{p.progress}%</small><span className={`calm-bar is-${tone}`} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, p.progress)} aria-label={`${p.code} progress`}><i style={{ width: `${Math.min(100, p.progress)}%` }} /></span></span>
               <span className="calm-hide-narrow calm-bar-cell"><small>{pct}%</small><span className="calm-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={`${p.code} budget spent`}><i style={{ width: `${pct}%` }} /></span></span>
               <span><Chip tone={h.key}>{h.text}</Chip></span>
+              <MilestoneLine milestones={milestones[p.code] || []} tone={tone} />
             </button>;
           })}
         </div> : <p className="calm-empty">{tab === "active" ? "No projects in progress in this view." : "No completed projects yet. Completed projects show their final cost and rating here."}</p>}
@@ -417,11 +456,21 @@ export function NotificationHistory({ backend }: { backend: Backend }) {
   </details>;
 }
 const sentence = (value: unknown) => text(value).replaceAll(/[._]/g, " ").replace(/^./, c => c.toUpperCase());
-export function NotificationsCard({ backend, embedded = false, heading = false, emptyText = "You are all caught up." }: {
-  backend: Backend; embedded?: boolean; heading?: boolean; emptyText?: string;
+/** "2 hours ago", "13 days ago": how long since something happened. */
+const ago = (iso: string) => {
+  const minutes = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+  if (!Number.isFinite(minutes)) return "";
+  if (minutes < 60) return minutes <= 1 ? "Just now" : `${minutes} minutes ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours} hour${hours === 1 ? "" : "s"} ago`;
+  const days = Math.round(hours / 24);
+  return `${days} day${days === 1 ? "" : "s"} ago`;
+};
+export function NotificationsCard({ backend, embedded = false, heading = false, emptyText = "You are all caught up.", limit = 5 }: {
+  backend: Backend; embedded?: boolean; heading?: boolean; emptyText?: string; limit?: number;
 }) {
   const list = useRpc<Row[]>(backend, "notification_page");
-  const rows = (list.data || []).slice(0, 5);
+  const rows = (list.data || []).slice(0, limit);
   const Wrap = embedded ? "div" : "section";
   return <Wrap className={embedded ? "home-activity-group" : "home-card x-glass"} aria-labelledby={embedded ? undefined : "home-notifications"}>
     {embedded ? heading && rows.length > 0 && <h3 className="home-subhead">Notifications</h3>
@@ -430,6 +479,7 @@ export function NotificationsCard({ backend, embedded = false, heading = false, 
     {rows.length ? <ul className="home-list">{rows.map(row => <li key={String(row.id)}>
       <span className={`home-dot${row.read_at ? "" : " is-unread"}`} aria-hidden="true" />
       <div className="home-list-main"><strong>{sentence(row.event)}</strong><small>{row.read_at ? "Read" : "Unread"}{row.failed_at ? " · Delivery failed" : ""}</small></div>
+      {row.created_at ? <small className="home-when">{ago(String(row.created_at))}</small> : null}
       {!row.read_at && <Action backend={backend} name="read_notification" args={{ p_id: row.id }} onDone={list.reload}>Mark read</Action>}
     </li>)}</ul> : !list.loading && !list.error && <p className="home-empty">{emptyText}</p>}
   </Wrap>;
@@ -467,7 +517,11 @@ export function MorningBoard({ backend, pending, oldestDays, onOpenFinance, show
   const cashUnset = !d?.cash_state || /not configured|no opening/i.test(d.cash_state);
   return <section className="morning-board" aria-label="Morning board">
     {showFinance && <div className="morning-tile"><p>Cash position</p>
-      {d ? cashUnset ? <><strong className="is-muted">Not set up yet</strong><button type="button" className="link-button morning-link" onClick={onOpenFinance}>Add opening balance →</button></>
+      {d ? cashUnset ? <><strong className="visually-hidden">Not set up yet</strong>
+          <span className="morning-example" title="Example line until Finance is set up">
+            <svg viewBox="0 0 228 30" aria-hidden="true" focusable="false"><polyline points="1,22 46,19 91,20 137,15 182,16 227,10" /></svg>
+          </span>
+          <button type="button" className="link-button morning-link" onClick={onOpenFinance}>Add opening balance →</button></>
         : <strong className="is-text">{sentence(d.cash_state)}</strong> : <strong className="is-muted">{summary.error ? "Unavailable" : "…"}</strong>}
     </div>}
     <div className="morning-tile"><p>Project health</p>

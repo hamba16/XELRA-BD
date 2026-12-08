@@ -80,7 +80,7 @@ export default function AssetWorkspace({ backend, data, onOpenDocuments, onOpenP
   const refresh = () => { list.reload(); reports.reload(); onRefresh?.(); };
 
   return <div className="amg-v2">
-    <section className="amg-band" aria-labelledby="amg-title">
+    <section className="amg-band x-glass" aria-labelledby="amg-title">
       <div className="amg-band-head">
         <svg className="amg-band-mark" viewBox="0 0 26 22" aria-hidden="true"><path d="M2 20 A 4 4 0 0 1 6 16" /><path d="M2 20 A 10 10 0 0 1 12 10" /><path d="M2 20 A 16 16 0 0 1 18 4" /></svg>
         <h1 id="amg-title" className="amg-band-name">Asset Management</h1>
@@ -97,7 +97,7 @@ export default function AssetWorkspace({ backend, data, onOpenDocuments, onOpenP
     {!manages && <div className="notice">The portfolio register is managed from the Central Director profile. Ask the Central Director or IT Administrator for portfolio access; your Asset Management assignments and documents are below.</div>}
 
     <div className="amg-v2-row">
-      {manages && <section className="amg-card-panel amg-portfolio" aria-label="Portfolio register">
+      {manages && <section className="amg-card-panel x-glass amg-portfolio" aria-label="Portfolio register">
         <header><h2>Portfolio</h2><span className="muted">{surveyed} of {assets.length} surveyed</span></header>
         <div className="amg-condition-bar" role="img" aria-label={CONDITIONS.map(c => `${counts[c]} ${c}`).join(', ')}>
           {CONDITIONS.map(c => counts[c] > 0 && <span key={c} className={`is-${c}`} style={{ flexGrow: counts[c] }} />)}
@@ -145,14 +145,14 @@ export default function AssetWorkspace({ backend, data, onOpenDocuments, onOpenP
 
       <aside className="amg-v2-side">
         {manages && (current ? <AssetDetail key={`${current.id}:${current.version}`} backend={backend} profile={profile} asset={current} onClose={() => setSelected('')} onSaved={list.reload} />
-          : <section className="amg-card-panel" aria-label="Survey schedule">
+          : <section className="amg-card-panel x-glass" aria-label="Survey schedule">
             <header><h2>Survey schedule</h2></header>
             {due.length ? <ol className="amg-due">{due.map(a => { const d = daysUntil(a.data.next_survey)!; return <li key={a.id}>
               <button type="button" onClick={() => setSelected(a.id)}><strong>{a.title}</strong><small>{dayMonth(String(a.data.next_survey))} · {a.data.location}</small></button>
               <span className={`amg-due-chip${d < 0 ? ' is-overdue' : d <= 14 ? ' is-soon' : ''}`}>{d < 0 ? `${-d}d overdue` : d === 0 ? 'Today' : `${d}d`}</span></li>; })}</ol>
               : <p className="muted">No condition surveys due in the next 30 days.</p>}
           </section>)}
-        <section className="amg-card-panel amg-approvals" aria-labelledby="amg-approvals">
+        <section className="amg-card-panel x-glass amg-approvals" aria-labelledby="amg-approvals">
           <header><h2 id="amg-approvals">Waiting on approval</h2><button type="button" className="link-button amg-link" onClick={onOpenRequests}>All →</button></header>
           {decisions.length ? <div className="approval-list">
             {decisions.slice(0, 3).map(r => <ApprovalCard key={r.id} onDecide={onDecide} a={{
@@ -165,7 +165,7 @@ export default function AssetWorkspace({ backend, data, onOpenDocuments, onOpenP
     </div>
 
     <div className="amg-v2-trio">
-      {manages && <section className="amg-card-panel" aria-labelledby="amg-types">
+      {manages && <section className="amg-card-panel x-glass" aria-labelledby="amg-types">
         <header><h2 id="amg-types">Value by asset type</h2></header>
         {byType.length ? <ul className="amg-types">{byType.map(([type, total]) => <li key={type}>
           <span>{type}</span>
@@ -174,7 +174,7 @@ export default function AssetWorkspace({ backend, data, onOpenDocuments, onOpenP
         </li>)}</ul> : <p className="muted">Values appear once assets are registered.</p>}
       </section>}
 
-      <section className="amg-card-panel" aria-labelledby="amg-assignments">
+      <section className="amg-card-panel x-glass" aria-labelledby="amg-assignments">
         <header><h2 id="amg-assignments">Assignments</h2><button type="button" className="link-button amg-link" onClick={onOpenProjects}>All projects →</button></header>
         {amgProjects.length ? <ul className="amg-assignments">{amgProjects.map(p => {
           const spent = p.budget_ugx ? Math.min(100, Math.round((p.actual_ugx || 0) / p.budget_ugx * 100)) : 0; const next = nextMilestone(p.code); const note = latestNote(p.code);
@@ -192,7 +192,7 @@ export default function AssetWorkspace({ backend, data, onOpenDocuments, onOpenP
         })}</ul> : <p className="muted">No Asset Management assignments in view.</p>}
       </section>
 
-      <section className="amg-card-panel" aria-labelledby="amg-docs">
+      <section className="amg-card-panel x-glass" aria-labelledby="amg-docs">
         <header><h2 id="amg-docs">Documents</h2></header>
         {working.length ? <ul className="amg-doc-list">{working.slice(0, 3).map(d => <li key={d.id}>
           <strong>{d.title}</strong><small className="doc-no">{d.doc_no} · {d.status === 'in_review' ? 'in review' : 'draft'}</small>
@@ -205,7 +205,7 @@ export default function AssetWorkspace({ backend, data, onOpenDocuments, onOpenP
 
 function AssetDetail({ backend, profile, asset, onClose, onSaved }: { backend: Backend; profile: Snapshot['profile']; asset: Asset; onClose: () => void; onSaved: () => void }) {
   const surveys = [...(asset.data?.surveys || [])].sort((a, b) => b.date.localeCompare(a.date));
-  return <section className="amg-card-panel amg-detail" aria-label="Asset details">
+  return <section className="amg-card-panel x-glass amg-detail" aria-label="Asset details">
     <div className="amg-section-head"><div><p className="eyebrow">{asset.data?.asset_class || 'Asset'}</p><h3>{asset.title}</h3></div><button type="button" onClick={onClose}>Close</button></div>
     <dl className="amg-facts">
       <div><dt>Location</dt><dd>{asset.data?.location || '—'}</dd></div>
