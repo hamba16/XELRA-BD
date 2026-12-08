@@ -20,3 +20,6 @@ The owner authorised fixing the defective credential classifier on 8 December. Q
 | worktree-xelra-head | archive/worktree-xelra-head-54309fe |
 | worktree-XELRA-MAIN-FIX-4 | archive/worktree-XELRA-MAIN-FIX-4-1498a78 |
 | worktree-XELRA-WP0-MAIN | archive/worktree-XELRA-WP0-MAIN-4b3551d |
+| integrate/one | archive/integrate-one-eec82e1 |
+
+All ten tags were verified against the remote before removing the five extra worktrees and four non-main branches. Existing non-UI behaviour was already present on main; the Crossing implementation supersedes the historical UI/CSS and conflicting design documentation. The WP0 snapshot preserves its uncommitted evidence report. Main and XELRA/main now share the consolidated history.

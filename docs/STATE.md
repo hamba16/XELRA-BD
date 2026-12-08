@@ -6,7 +6,7 @@ Phase 2–3 complete: Crossing token authority, six layers/five owned sheets, co
 Phase 4–6 complete: shared shell, registry and five families, private reader, snapshot dashboard, legacy CSS/assets removed.
 Phase 7 complete: one design document, generated token/module tables, truthful docs and bounded synthetic evidence.
 Phase 8 complete: all local gates below PASS. These checks do not certify production acceptance.
-Phase 9 pending: fast-forward main, push, verify archives, remove extra worktrees and branches.
+Phase 9 complete: main pushed; 10 remote archive tags verified; five extra worktrees and four branches removed.
 Baseline CSS: 305746 bytes, 9 app sheets, 100 duplicate variable owners, 367 duplicate selector owners.
 Final CSS: 27618 bytes, 6 app sheets including entry, 0 duplicate variable/selector owners.
 Baseline → final: hex outside tokens 363→0; !important 51→15 (accessibility only); backdrop declarations 139→3.
@@ -34,8 +34,9 @@ Samples R7-synthetic-test-or-ci-value: [{"file":"infrastructure/terraform/tests/
 Samples R4-pem-header-only-mention: [{"file":"tests/auth-session.test.mjs","commit":"707a556","shape":"header with 5 base64 chars (no key body)"},{"file":"tests/auth-session.test.mjs","commit":"707a556","shape":"header with 22 base64 chars (no key body)"},{"file":"tests/auth-session.test.mjs","commit":"707a556","shape":"header with 22 base64 chars (no key body)"}]
 supabase.exe migration list PASS: all 22 local/hosted versions match through 20261207220000; no migrations applied.
 Existing migrations, both blueprint authorities and Worker/infrastructure source remain byte-identical to the consolidation base.
-Hosted api.documents security_invoker/advisors, R2 acceptance and live Vercel deployment result UNVERIFIED.
+Hosted api.documents security_invoker/advisors and R2 acceptance UNVERIFIED. Vercel status success at eec82e1; production runtime acceptance UNVERIFIED.
 Legacy Auth0 acceptance UNVERIFIED; current application uses Supabase Auth. Provider settings and DNS unchanged.
 Brand font licensing, module vocabulary owner sign-off, physical-device and WebKit acceptance UNVERIFIED.
 Evidence: .validation/*-release* logs; archive mapping: docs/decisions/2026-12-08-one-branch-one-design.md.
-NEXT: finish Phase 9 and record final clean repository state.
+Final repository: main and XELRA/main only; one E:/XELRA worktree; empty stash; clean tracked tree.
+NEXT: external acceptance only; GitHub foundation-ci and latest Vercel status remain independently observable.
