@@ -44,7 +44,7 @@ Spacing: 4, 8, 12, 16, 20, 24, 32, 40, 56 and 72 px. Elevation belongs to dialog
 
 ## Brand assets and placement
 
-The supplied XELRA artwork is available under `apps/web/public/brand/xelra/`. The app uses the endorsed light or dark lockup on sign-in, the product wordmark in the expanded rail, the symbol tile in the collapsed rail, and the supplied favicon, installed-app icons, share card and crossing pattern. The signed-in shell identifies XELRA alone; “by Dreniak” appears in the footer.
+The supplied XELRA artwork is available under `apps/web/public/brand/xelra/`. Sign-in pairs the supplied dark product wordmark with its descriptor and quiet “by Dreniak” endorsement. The expanded rail uses the product wordmark, the collapsed rail uses the symbol tile, and the app uses the supplied favicon, installed-app icons, share card and crossing pattern. The signed-in shell identifies XELRA alone; “by Dreniak” appears in the footer.
 
 The Crossing appears in the supplied mark, division accents, the layered page and navigation rules, the signature corner, and the sign-in pattern. It does not sit behind records or charts. Dreniak Decoded assets are not XELRA assets and are not used in the product.
 
