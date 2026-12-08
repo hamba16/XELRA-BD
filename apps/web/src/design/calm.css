@@ -6,11 +6,11 @@
    4. One card, one list row, one button set on every page. */
 
 :root:not([data-theme="dark"]) {
-  --x-canvas: #ece6db;
+  --x-canvas: var(--brand-cream);
   --x-glass: rgb(255 255 255 / 52%);
   --x-glass-strong: rgb(255 255 255 / 72%);
 }
-[data-theme="dark"] { --x-canvas: #0f1114; }
+[data-theme="dark"] { --x-canvas: #111111; }
 
 /* 1. Canvas: a single soft light, the same on every page. */
 .app-canvas::before,
@@ -166,10 +166,11 @@
 }
 @media (max-width: 340px) { .app-canvas .home-card .quick-action-grid { grid-template-columns: 1fr; } }
 
-/* ---------- Typeface: Montserrat (self-hosted, SIL OFL) ---------- */
+/* ---------- Typeface: Inter Variable (self-hosted, SIL OFL) ---------- */
 :root {
-  --font-ui: "Montserrat Variable", "Montserrat", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-ui: var(--brand-font-sans);
   --font-sans: var(--font-ui);
+  --font-display: var(--font-ui);
 }
 body, button, input, select, textarea { font-family: var(--font-ui); }
 .app-canvas h1, .app-canvas h2, .app-canvas h3 { letter-spacing: -.02em; }
@@ -395,11 +396,11 @@ body, button, input, select, textarea { font-family: var(--font-ui); }
 .signin .brand-panel::before, .signin .brand-panel::after { display: none; }
 .signin .brand-panel > svg { width: 94px; }
 .signin .brand-panel .eyebrow {
-  margin-top: 32px; font-family: Georgia, "Times New Roman", serif; font-size: 1rem; font-weight: 700; letter-spacing: .14em;
+  margin-top: 32px; font-family: var(--font-ui); font-size: 1rem; font-weight: 700; letter-spacing: .14em;
 }
 .signin .brand-panel h1.signin-title { font-size: clamp(3.5rem, 15vw, 13.75rem); letter-spacing: .14em; margin-top: 18px; }
 .signin .brand-panel .signin-lede {
-  margin-top: 22px; font-family: Georgia, "Times New Roman", serif; font-weight: 400;
+  margin-top: 22px; font-family: var(--font-ui); font-weight: 400;
   font-size: clamp(2rem, 5.5vw, 5rem); letter-spacing: -.02em; line-height: 1.1;
 }
 @media (min-width: 901px) {
@@ -464,12 +465,8 @@ body, button, input, select, textarea { font-family: var(--font-ui); }
 }
 
 /* calmer home (from canvas) */
-@font-face {
-  font-family: "Merriweather"; font-style: normal; font-weight: 700; font-display: swap;
-  src: url("./fonts/merriweather-latin-700-normal.woff2") format("woff2");
-}
 .app-canvas main.home-page .x-hero .eyebrow { font-size: 1.25rem; letter-spacing: .14em; }
-.app-canvas main.home-page .x-hero h1 { font-family: "Merriweather", Georgia, serif; font-size: clamp(2.2rem, 3.4vw, 3.125rem); letter-spacing: -.03em; }
+.app-canvas main.home-page .x-hero h1 { font-family: var(--font-display); font-size: clamp(2.2rem, 3.4vw, 3.125rem); letter-spacing: -.03em; }
 .app-canvas .home-calm { display: grid; gap: 24px; }
 .app-canvas .home-row-top { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 24px; align-items: stretch; }
 .app-canvas .home-row-top.has-pulse { grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); }
@@ -822,7 +819,7 @@ body, button, input, select, textarea { font-family: var(--font-ui); }
 /* side-menu pages, calm layout (from canvas) */
 .app-canvas .x-hero.is-calm { padding-bottom: 4px; }
 .app-canvas .x-hero.is-calm .eyebrow { font-size: .8125rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--x-text-2); }
-.app-canvas .x-hero.is-calm h1 { font-family: "Merriweather", Georgia, serif; font-size: clamp(1.9rem, 2.6vw, 2.375rem); letter-spacing: -.03em; margin: 6px 0 0; }
+.app-canvas .x-hero.is-calm h1 { font-family: var(--font-display); font-size: clamp(1.9rem, 2.6vw, 2.375rem); letter-spacing: -.03em; margin: 6px 0 0; }
 .app-canvas .calm-page { display: grid; gap: 22px; min-width: 0; }
 .app-canvas .calm-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .app-canvas .calm-actions > button { min-height: 42px; border-radius: 12px; }

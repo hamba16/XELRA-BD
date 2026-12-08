@@ -1,0 +1,352 @@
+/* Application of the supplied XELRA brand to existing, data-backed surfaces. */
+
+/* The expanded rail uses the wordmark; the collapsed rail uses the product symbol tile. */
+.rail .brand-link {
+  gap: 12px;
+  letter-spacing: 0;
+  background: transparent;
+  background-image: none;
+  box-shadow: none;
+}
+.rail .brand-mark {
+  display: none;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  overflow: hidden;
+  background: transparent;
+  border-radius: 9px;
+  box-shadow: none;
+}
+.rail .brand-mark img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.rail .brand-wordmark {
+  display: block;
+  width: min(142px, 100%);
+  min-width: 0;
+}
+.rail .brand-wordmark img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 26px;
+  object-fit: contain;
+}
+.sidebar-collapsed .rail .brand-mark {
+  display: grid;
+}
+.sidebar-collapsed .rail .brand-wordmark {
+  display: none;
+}
+
+/* The Crossing's two-line rule marks the current page and page heading. */
+.rail nav button[aria-current="page"] {
+  box-shadow: none;
+}
+.rail nav button[aria-current="page"]::before,
+.rail nav button[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  inset-block: 8px;
+  pointer-events: none;
+}
+.rail nav button[aria-current="page"]::before {
+  left: 0;
+  border-left: 1px solid var(--rail-text);
+}
+.rail nav button[aria-current="page"]::after {
+  left: 3px;
+  border-left: 1px solid var(--section-text);
+}
+.app-canvas .page-heading {
+  position: relative;
+  border-bottom: 0;
+}
+.app-canvas .page-heading::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 5px;
+  border-top: 1px solid var(--workspace-rule);
+  border-bottom: 1px solid var(--section-text);
+  pointer-events: none;
+}
+
+/* Dashboard figures follow the brand's signature corner; values remain on solid surfaces. */
+.app-canvas .summary {
+  border-radius: var(--brand-radius-signature);
+  background: var(--surface);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.app-canvas .summary-card {
+  background: transparent;
+}
+.app-canvas :is(.morning-tile, .figure-tile) {
+  border-radius: var(--brand-radius-signature);
+  background: var(--surface);
+  background-image: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.app-canvas :is(.calm-panel, .home-card, .settings-card, .matte, .form-panel, .queue-panel, .request-detail, .finance-chart-card) {
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  background-image: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.app-canvas .quick-action {
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  background-image: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.app-canvas::before,
+.app-canvas[data-section="engineering"]::before,
+.app-canvas[data-section="asset"]::before {
+  background: var(--x-canvas);
+}
+.app-canvas .empty-mark,
+.app-canvas .art-corp::after {
+  display: none;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .signin {
+    background-image: none;
+  }
+  .signin .signin-form {
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (forced-colors: active) {
+  .signin {
+    color: CanvasText;
+    background: Canvas;
+    background-image: none;
+  }
+  .signin .signin-form {
+    color: CanvasText;
+    background: Canvas;
+    border: 1px solid CanvasText;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .signin .signin-form h1,
+  .signin .signin-form .muted,
+  .signin .signin-form footer {
+    color: CanvasText;
+  }
+}
+
+:root[data-theme] .signin .signin-form .notice {
+  color: var(--brand-ink);
+  background: var(--cream-200);
+  border-color: var(--cream-300);
+}
+:root[data-theme] .signin .signin-form .notice.error {
+  color: var(--brand-alert-700);
+  background: var(--brand-alert-50);
+  border-color: var(--brand-alert-700);
+}
+:root[data-theme] .signin .signin-form :is(input, select, textarea) {
+  color: var(--brand-ink);
+  background: var(--brand-white);
+  border-color: #646464;
+}
+@media (max-width: 600px) {
+  :root[data-theme] .topbar .lq-seg {
+    flex: 1 1 100%;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  :root[data-theme] .topbar .lq-seg::-webkit-scrollbar {
+    display: none;
+  }
+  :root[data-theme] .topbar .lq-opt {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    padding-inline: 12px;
+  }
+}
+
+/* Entry surface: ink brand panel against a cream sign-in canvas. */
+:root[data-theme] .signin {
+  display: grid;
+  grid-template-columns: minmax(0, 560px) minmax(320px, 440px);
+  align-items: center;
+  justify-content: center;
+  gap: clamp(24px, 5vw, 80px);
+  min-height: 100dvh;
+  padding: clamp(24px, 4vw, 56px);
+  color: var(--brand-ink);
+  background: var(--brand-cream);
+}
+:root[data-theme] .signin .brand-panel {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  width: 100%;
+  max-width: 560px;
+  min-height: min(640px, calc(100dvh - 112px));
+  min-width: 0;
+  padding: clamp(32px, 6vw, 72px);
+  overflow: hidden;
+  border-radius: var(--brand-radius-signature);
+  color: var(--brand-cream);
+  background-color: var(--brand-black);
+  background-image: url("/brand/xelra/pattern-crossing-dark.svg");
+  background-position: 0 0;
+  background-repeat: repeat;
+  background-size: 96px 96px;
+}
+:root[data-theme] .signin .brand-panel .signin-lockup {
+  display: grid;
+  position: relative;
+  z-index: 1;
+  width: min(100%, 418px);
+  justify-items: center;
+  gap: 14px;
+}
+:root[data-theme] .signin .brand-panel .signin-wordmark {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+:root[data-theme] .signin .brand-panel .signin-descriptor {
+  color: var(--brand-cream);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-align: center;
+  text-transform: uppercase;
+}
+:root[data-theme] .signin .brand-panel .signin-endorsement {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid rgb(244 240 232 / 24%);
+  color: var(--brand-cream);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+:root[data-theme] .signin .signin-form {
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 40px 36px 32px;
+  color: var(--brand-ink);
+  background: rgb(255 255 255 / 92%);
+  border: 1px solid rgb(17 17 17 / 12%);
+  border-radius: var(--brand-radius-signature);
+  -webkit-backdrop-filter: blur(24px) saturate(1.35);
+  backdrop-filter: blur(24px) saturate(1.35);
+  box-shadow: var(--x-shadow);
+}
+:root[data-theme] .signin .signin-form h1 {
+  margin: 0 0 8px;
+  color: var(--brand-ink);
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+:root[data-theme] .signin .signin-form .muted,
+:root[data-theme] .signin .signin-form footer {
+  color: #646464;
+}
+:root[data-theme] .signin .signin-form button.primary {
+  color: var(--brand-white);
+  font-weight: 600;
+  background: var(--brand-ink);
+  background-image: none;
+  border-color: var(--brand-ink);
+  box-shadow: none;
+}
+:root[data-theme] .signin .signin-form button.primary:not(:disabled) {
+  color: var(--brand-white) !important;
+}
+:root[data-theme] .signin .signin-form button.primary:disabled {
+  color: #646464 !important;
+  background: var(--cream-200);
+  border-color: var(--cream-300);
+}
+
+@media (max-width: 1023px) {
+  :root[data-theme] .signin {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 16px;
+    min-height: 100dvh;
+    padding: 16px;
+  }
+  :root[data-theme] .signin .brand-panel {
+    max-width: none;
+    min-height: 0;
+    padding: 24px;
+  }
+  :root[data-theme] .signin .brand-panel .signin-lockup {
+    width: min(100%, 320px);
+  }
+  :root[data-theme] .signin .signin-form {
+    max-width: 560px;
+    padding: 28px 24px 24px;
+  }
+}
+
+@media (max-width: 1100px) {
+  .app-canvas .home-row-top,
+  .app-canvas .home-row-top.has-pulse {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-theme] .signin .brand-panel {
+    background-image: none;
+  }
+  :root[data-theme] .signin .signin-form {
+    background: var(--brand-white);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+}
+
+@media (forced-colors: active) {
+  :root[data-theme] .signin {
+    color: CanvasText;
+    background: Canvas;
+  }
+  :root[data-theme] .signin .brand-panel {
+    color: Canvas;
+    background: CanvasText;
+    background-image: none;
+  }
+  :root[data-theme] .signin .signin-form {
+    color: CanvasText;
+    background: Canvas;
+    border: 1px solid CanvasText;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+  :root[data-theme] .signin .signin-form h1,
+  :root[data-theme] .signin .signin-form .muted,
+  :root[data-theme] .signin .signin-form footer {
+    color: CanvasText;
+  }
+}
