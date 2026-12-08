@@ -3,6 +3,7 @@ import { CountUp } from './design/Animate';
 import type { Backend, Snapshot } from './data';
 import { RefreshButton } from './design/PageHero';
 import { useRpc } from './workflow-ui';
+import { formatViewerDate, useCountryContext } from './CountryContext';
 import { ApprovalCard, type Approval } from '../../../packages/lab/src/ui/ApprovalCard';
 
 /* Engineering, as the Central Director sees it: one red band that says "Engineering" the moment the page
@@ -27,6 +28,7 @@ export default function EngineeringWorkspace({ backend, data, onOpenDocuments, o
   onOpenDocuments: () => void; onOpenProjects: () => void; onOpenRequests: () => void; onOpenFieldReports: () => void; onNewFieldReport: () => void;
   onDecide: (id: string, approve: boolean, comment?: string) => Promise<void>; onRefresh?: () => void;
 }) {
+  const { timeZone } = useCountryContext();
   const projects = data.projects.filter(p => p.division === 'ENG');
   const codes = useMemo(() => new Set(projects.map(p => p.code)), [projects]);
   const docs = data.documents.filter(d => d.division === 'ENG');
@@ -121,7 +123,7 @@ export default function EngineeringWorkspace({ backend, data, onOpenDocuments, o
         {decisions.length ? <div className="approval-list">
           {decisions.slice(0, 3).map(r => <ApprovalCard key={r.id} onDecide={onDecide} a={{
             id: r.id, kind: r.kind as Approval['kind'], title: r.payload.title, requester: r.requester_name, amountUgx: r.amount_ugx,
-            submittedAt: new Date(r.created_at).toLocaleDateString('en-GB'), step: r.current_step, steps: r.steps, waitingOn: r.waiting_on,
+            submittedAt: formatViewerDate(r.created_at, timeZone, false), step: r.current_step, steps: r.steps, waitingOn: r.waiting_on,
           }} />)}
           {decisions.length > 3 && <p className="muted">{decisions.length - 3} more in Requests.</p>}
         </div> : <p className="muted">{waitingElsewhere ? `Nothing needs you. ${waitingElsewhere} Engineering request${waitingElsewhere === 1 ? ' is' : 's are'} with another approver.` : 'Nothing in Engineering is waiting on approval.'}</p>}
@@ -133,7 +135,7 @@ export default function EngineeringWorkspace({ backend, data, onOpenDocuments, o
         <header><h2 id="eng-site">Site follow-up</h2>{engReports.length > 0 && <span className="eng-count">{reportsThisWeek} this week</span>}</header>
         {reports.error ? <p className="muted">Site reports are not available for your profile.</p>
           : engReports.length ? <ul className="eng-list">{engReports.slice(0, 3).map(r => <li key={r.id}>
-            <strong>{firstLine(r.note)}</strong><small>{r.project} · {shortDate(r.captured_at)}{r.photos?.length ? ` · ${r.photos.length} photo${r.photos.length === 1 ? '' : 's'}` : ''}</small>
+            <strong>{firstLine(r.note)}</strong><small>{r.project} · {formatViewerDate(r.captured_at, timeZone, false)}{r.photos?.length ? ` · ${r.photos.length} photo${r.photos.length === 1 ? '' : 's'}` : ''}</small>
           </li>)}</ul>
           : !reports.loading && <p className="muted">No site reports yet. Use the site inspection or diary outline in Documents, capture observations and photos in Field reports, then sync and review the confirmed record.</p>}
         <footer><button type="button" className="link-button eng-link" onClick={onOpenFieldReports}>All field reports →</button><button type="button" onClick={onNewFieldReport}>New field report</button></footer>

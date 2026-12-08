@@ -3,7 +3,8 @@ import { downloadFile, type Backend, type Profile } from './data';
 import { LoadState, useRpc } from './workflow-ui';
 import { LocalFileStore, downloadLocal } from './local-files';
 import { EmptyState } from './design/EmptyState';
-import { Chip, DIVISION_TONE, FigureRow, dayMonth } from './design/PageParts';
+import { Chip, DIVISION_TONE, FigureRow } from './design/PageParts';
+import { formatViewerDate, useCountryContext } from './CountryContext';
 interface Report {
   id: string; project: string; captured_at: string; note: string;
   photos: { id: string; name: string; size: number; sha256: string }[];
@@ -25,6 +26,7 @@ export function FieldFigures({ backend, queueCount }: { backend: Backend; queueC
 export default function FieldReportHistory({ backend, profile, sampleMode, divisionOf = () => undefined }: {
   backend: Backend; profile: Profile; sampleMode: boolean; divisionOf?: (project: string) => string | undefined;
 }) {
+  const { timeZone } = useCountryContext();
   const [offset, setOffset] = useState(0), [error, setError] = useState('');
   const list = useRpc<{ items: Report[]; has_more: boolean }>(backend, 'field_report_page', { p_offset: offset });
   return <section className="calm-panel field-history" aria-label="Synced field reports">
@@ -35,7 +37,7 @@ export default function FieldReportHistory({ backend, profile, sampleMode, divis
     {!!list.data?.items.length && <ul className="calm-list field-list">{list.data.items.map(report => <li key={report.id}><article className="field-item">
       <span>
         <strong>{(report.note || 'Site note').split(/\r?\n/)[0].slice(0, 120)}</strong>
-        <small>{dayMonth(report.captured_at)} · {new Date(report.captured_at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}{report.photos.length ? ` · ${report.photos.length} photo${report.photos.length === 1 ? '' : 's'}` : ''}</small>
+        <small>{formatViewerDate(report.captured_at, timeZone)}{report.photos.length ? ` · ${report.photos.length} photo${report.photos.length === 1 ? '' : 's'}` : ''}</small>
         {report.note && report.note.length > 120 && <small className="field-note">{report.note}</small>}
         {report.photos.length > 0 && <span className="actions">{report.photos.map(photo => <button key={photo.id} onClick={async () => {
           setError('');

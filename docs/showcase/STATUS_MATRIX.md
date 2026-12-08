@@ -21,8 +21,12 @@ Batch 1 implementation is locally tested, including synthetic browser evidence. 
 | Inventory | Equipment/custody register | Stock movements, weighted-average valuation, stocktake |
 | Real estate | Property portfolio | Lease terms, schedules, invoices/receipts and arrears |
 | Helpdesk | Tickets and private threads | Accepted external delivery and connector integration |
-| Administration | Existing health/audit tools | Country primitives, connectors, queue and backup acceptance |
-| Settings | Account/appearance and existing control reference | Countries and Primitives; reporting preference; ladder editor; walkthrough archive |
+| Administration | Existing health/audit tools | Connectors, queue and backup acceptance |
+| Settings | Account/appearance, personal time zone and Countries and Primitives | Hosted country acceptance; reporting preference; ladder editor; walkthrough archive |
 | Sample roles | Existing isolated reference practice | Guided role walkthroughs, audited show/hide/archive/restore and scheduled archive |
 
 Evidence labels: implemented means code exists; locally tested means the recorded checks ran; synthetic browser evidence is isolated local UI verification; needs hosted acceptance and needs owner acceptance are separate gates. [CHECKPOINT](CHECKPOINT.md) records the current batch and [ACCEPTANCE_PACK](ACCEPTANCE_PACK.md) records unresolved gates.
+
+Batch 2 adds one legal entity and three active operating regions; Director/Admin Region and clock controls; country assignment on visible records; personal notification time zones; and Countries and Primitives. Optional registrations and primitive values start empty. Changes are versioned and audited; source verification and Director acceptance are separate manual actions. Filtering precedes page limits, retains unassigned records and preserves permissions. Requests, checklists, personal history, payroll and journals remain workspace-wide, as disclosed beside the filter.
+
+Country controls are implemented and locally tested with synthetic browser evidence. Hosted migration/API acceptance and owner review remain required. Configuration structures do not implement statutory calculations or certify values.

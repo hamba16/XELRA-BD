@@ -4,6 +4,7 @@ import type { Backend, Snapshot } from "./data";
 /* Director-only settings (Master Plan section 6 and blueprint section 6.10). The spending ladder is the one implemented by
    fin.expense_ladder: thresholds in UGX before scaling by fin.settings.spend_scale, which Directors will set once the
    client supplies it. "Approve all safe" and setting cover from XELRA are not built yet; the sections say so plainly. */
+const CountrySettings = lazy(() => import("./CountrySettings"));
 const AuditPanel = lazy(() => import("./BusinessWorkspace").then(m => ({ default: m.AuditPanel })));
 
 const LADDER: [string, string, string][] = [
@@ -14,13 +15,14 @@ const LADDER: [string, string, string][] = [
 ];
 
 const isDirector = (data: Snapshot) => data.profile.permissions.includes("view.combined") || data.profile.permissions.includes("expense.depthead");
-export const settingsNav = (data: Snapshot): [string, string][] => [
+export const settingsNav = (data: Snapshot, countryManage = false): [string, string][] => [
   ...(isDirector(data) ? [["#settings-approvals", "Approvals and delegation"] as [string, string]] : []),
   ["#settings-notifications", "Notifications"],
+  ...(countryManage ? [["#settings-countries", "Countries and Primitives"] as [string, string]] : []),
   ...(data.profile.permissions.includes("audit.read") ? [["#settings-company", "Company controls"] as [string, string]] : []),
 ];
 
-export default function MoreSettings({ backend, data }: { backend: Backend; data: Snapshot }) {
+export default function MoreSettings({ backend, data, onChanged }: { backend: Backend; data: Snapshot; onChanged: () => void }) {
   const auditor = data.profile.permissions.includes("audit.read");
   return <>
     {isDirector(data) && <section id="settings-approvals" className="settings-card">
@@ -52,12 +54,14 @@ export default function MoreSettings({ backend, data }: { backend: Backend; data
         <p>How XELRA reaches you.</p>
       </div>
       <div className="settings-controls director-settings">
+        <TimeZoneSettings key={`${data.profile.id}:${data.country?.viewer_time_zone}`} backend={backend} value={data.country?.viewer_time_zone || "Africa/Kampala"} readOnly={!!data.profile.impersonation?.active} onChanged={onChanged} />
         <ul className="calm-list">
           <li><span><strong>Quiet time</strong><small>Notifications pause, in your own time zone</small></span><span className="calm-meta">12:30 – 1:00 pm</span></li>
           <li><span><strong>Email</strong><small>Replies and decisions happen inside XELRA</small></span><span className="calm-meta">A link only</span></li>
         </ul>
       </div>
     </section>
+    {data.country?.can_manage && <Suspense fallback={<p role="status">Loading country settings…</p>}><CountrySettings backend={backend} profileId={data.profile.id} /></Suspense>}
     {auditor && <section id="settings-company" className="settings-card">
       <div className="settings-section-copy">
         <p className="eyebrow">Directors</p>
@@ -76,4 +80,21 @@ function AuditOnDemand({ backend, data }: { backend: Backend; data: Snapshot }) 
   const [open, setOpen] = useState(false);
   if (!open) return <button type="button" className="calm-link" onClick={() => setOpen(true)}>Open audit trail →</button>;
   return <Suspense fallback={<p>Loading audit verification…</p>}><AuditPanel backend={backend} data={data} onChanged={() => {}} /></Suspense>;
+}
+
+function TimeZoneSettings({ backend, value, readOnly, onChanged }: { backend: Backend; value: string; readOnly: boolean; onChanged: () => void }) {
+  const [zone, setZone] = useState(value), [busy, setBusy] = useState(false), [error, setError] = useState("");
+  const zones = [...new Set([value, ...Intl.supportedValuesOf('timeZone'), 'Africa/Kampala', 'Africa/Nairobi', 'Europe/London', 'UTC'])].sort();
+  return <form className="country-assignment" aria-label="Notification time zone" onSubmit={async event => {
+    event.preventDefault(); if (busy || readOnly) return;
+    setBusy(true); setError('');
+    try { await backend.rpc('save_viewer_time_zone', { p_time_zone: zone }); onChanged(); }
+    catch (failure) { setError(failure instanceof Error ? failure.message : 'Time zone could not be saved.'); }
+    finally { setBusy(false); }
+  }}>
+    <label>Your time zone<select disabled={busy || readOnly} value={zone} onChange={event => setZone(event.target.value)}>{zones.map(item => <option key={item} value={item}>{item.replaceAll('_', ' ')}</option>)}</select></label>
+    <button disabled={busy || readOnly || zone === value}>{busy ? 'Saving…' : 'Save time zone'}</button>
+    <small>Dates and quiet-time delivery use this zone. The Region filter does not change it.</small>
+    {error && <p className="notice error" role="alert">{error}</p>}
+  </form>;
 }

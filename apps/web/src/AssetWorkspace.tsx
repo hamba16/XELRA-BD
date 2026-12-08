@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { CountUp } from './design/Animate';
 import type { Backend, Snapshot } from './data';
 import { LoadState, RpcForm, useRpc, type Row } from './workflow-ui';
+import { formatViewerDate, useCountryContext } from './CountryContext';
 import { RefreshButton } from './design/PageHero';
 import { ApprovalCard, type Approval } from '../../../packages/lab/src/ui/ApprovalCard';
 
@@ -35,6 +36,7 @@ export default function AssetWorkspace({ backend, data, onOpenDocuments, onOpenP
   backend: Backend; data: Snapshot; onOpenDocuments: () => void; onOpenProjects: () => void; onOpenRequests: () => void;
   onDecide: (id: string, approve: boolean, comment?: string) => Promise<void>; onRefresh?: () => void;
 }) {
+  const { timeZone } = useCountryContext();
   const profile = data.profile;
   const manages = profile.permissions.includes('registers.manage');
   const [search, setSearch] = useState(''), [selected, setSelected] = useState(''), [adding, setAdding] = useState(false), [condition, setCondition] = useState<'all' | Condition>('all');
@@ -157,7 +159,7 @@ export default function AssetWorkspace({ backend, data, onOpenDocuments, onOpenP
           {decisions.length ? <div className="approval-list">
             {decisions.slice(0, 3).map(r => <ApprovalCard key={r.id} onDecide={onDecide} a={{
               id: r.id, kind: r.kind as Approval['kind'], title: r.payload.title, requester: r.requester_name, amountUgx: r.amount_ugx,
-              submittedAt: new Date(r.created_at).toLocaleDateString('en-GB'), step: r.current_step, steps: r.steps, waitingOn: r.waiting_on,
+              submittedAt: formatViewerDate(r.created_at, timeZone, false), step: r.current_step, steps: r.steps, waitingOn: r.waiting_on,
             }} />)}
           </div> : <p className="muted">{waitingElsewhere ? `Nothing needs you. ${waitingElsewhere} Asset Management request${waitingElsewhere === 1 ? ' is' : 's are'} with another approver.` : 'Nothing in Asset Management is waiting on approval.'}</p>}
         </section>
@@ -186,7 +188,7 @@ export default function AssetWorkspace({ backend, data, onOpenDocuments, onOpenP
             </div>
             <small>
               {p.budget_ugx ? `${ugx(p.actual_ugx || 0)} of ${short(p.budget_ugx)} spent · ` : ''}
-              {next ? `Next: ${next.title}, ${dayMonth(String(next.due_on))}` : note ? `Latest field note ${dayMonth(note.captured_at)}: ${(note.note || 'Site note').split(/\r?\n/)[0].slice(0, 60)}` : 'No field survey notes yet'}
+              {next ? `Next: ${next.title}, ${dayMonth(String(next.due_on))}` : note ? `Latest field note ${formatViewerDate(note.captured_at, timeZone, false)}: ${(note.note || 'Site note').split(/\r?\n/)[0].slice(0, 60)}` : 'No field survey notes yet'}
             </small>
           </li>;
         })}</ul> : <p className="muted">No Asset Management assignments in view. Use the Understand, Manage, Invest, Digitise, Protect and Grow reference stages to shape a project brief, then agree milestones and review evidence in Projects.</p>}

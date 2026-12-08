@@ -1,3 +1,4 @@
+import { useCountryContext, formatViewerDate } from "./CountryContext";
 import { Detail } from "./design/PageParts";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { DecisionToast, useUndoDecision } from '../../../packages/lab/src/ui/UndoDecision';
@@ -18,11 +19,6 @@ const stateLabel = (s: string) =>
     : s === "cancelled"
       ? "Withdrawn"
       : s.charAt(0).toUpperCase() + s.slice(1);
-const date = (s: string) =>
-  new Date(s).toLocaleString("en-GB", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
 const divisionNames = {
   ENG: "Engineering",
   AMG: "Asset Management",
@@ -97,6 +93,8 @@ export function RequestWorkspace({
   division: Division | null;
   onChanged: () => Promise<void>;
 }) {
+  const { timeZone } = useCountryContext();
+  const date = (value: string) => formatViewerDate(value, timeZone);
   const storageKey = `xelra-request-view:${data.profile.id}:${division || "all"}`;
   const [filters, setFilters] = useState(() => {
     try {

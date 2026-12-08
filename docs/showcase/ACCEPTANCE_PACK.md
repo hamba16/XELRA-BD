@@ -18,3 +18,7 @@ Date: 2026-12-08. Local source changes and passing synthetic tests do not establ
 | Provider consent / statutory sources | Authorised provider and legal/finance owners | Verify official sources, effective dates and consent before acceptance | All new rates empty/unaccepted; new connectors remain disabled. |
 
 The requested hosted RLS/file acceptance command entry points are not implemented yet; this pack deliberately does not list a nonexistent script as executable. Later batches must add and test them before replacing this boundary.
+
+Batch 2 country checks: `node --test tests/country.test.mjs tests/country-backend.test.mjs tests/country-configuration.test.mjs tests/country-scope.test.mjs` and `npm run test:browser -- tests/browser/country-workspace.spec.ts --workers=1`. These cover current roles, denied principals, View as write blocking, stale versions, privacy, filtering before caps, London daylight saving, draft recovery and accessible controls. Ladder/report/archive checks remain planned.
+
+Hosted country acceptance requires separately reviewed application of both new country migrations, then real-user allowed/denied RPC and regional-view checks. Do not deploy this frontend against an unmigrated database: its snapshot requires the new regional RPCs. No hosted migration or publication occurred during this batch.

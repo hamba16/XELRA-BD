@@ -6,6 +6,7 @@ import type { Backend, Division, Snapshot } from "./data";
 import { WorkspaceIcon } from "./WorkspaceMotifs";
 import { RequestWorkspace } from "./RequestWorkspace";
 import { EmptyState } from "./design/EmptyState";
+import { formatViewerDate, useCountryContext } from "./CountryContext";
 const NotificationHistory = lazy(() => import("./BusinessWorkspace").then(m => ({ default: m.NotificationHistory })));
 const OperationalOverview = lazy(() => import("./BusinessWorkspace").then(m => ({ default: m.OperationalOverview })));
 const Empty = ({ title, text }: { title: string; text: string }) => <EmptyState title={title} body={text} />;
@@ -14,6 +15,7 @@ export function InboxDashboard({ backend, data, lens, queueCount, dashboardActio
   backend: Backend; data: Snapshot; lens: Lens; queueCount: number; dashboardActions: DashboardAction[];
   refresh: () => Promise<void>; setMessage: (message: string) => void; setError: (message: string) => void;
 }) {
+  const { timeZone } = useCountryContext();
   const profileId = data.profile.id;
   const inLens = (row: { division: string }) => lens === "combined" || row.division === (lens === "eng" ? "ENG" : "AMG");
   const projects = data.projects.filter(inLens), requests = data.requests.filter(inLens);
@@ -91,9 +93,7 @@ export function InboxDashboard({ backend, data, lens, queueCount, dashboardActio
                         title: r.payload.title,
                         requester: r.requester_name,
                         amountUgx: r.amount_ugx,
-                        submittedAt: new Date(r.created_at).toLocaleDateString(
-                          "en-GB",
-                        ),
+                        submittedAt: formatViewerDate(r.created_at, timeZone, false),
                         step: r.current_step,
                         steps: r.steps,
                         waitingOn: r.waiting_on,

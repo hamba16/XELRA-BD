@@ -1,9 +1,11 @@
 // Synthetic adapters only. This module is reachable solely through the DEV import.
 import type { Profile, Snapshot } from "../data";
+import { sampleCountry, sampleCountryCapabilities, sampleMatchesRegion, sampleRegion } from './country-samples';
 type Row = Record<string, unknown>;
 const names = new Set(["create_ticket", "ticket_page", "ticket_detail", "reply_ticket", "update_ticket", "save_project", "project_detail", "save_milestone", "people_workspace", "add_contract", "adjust_leave", "capture_attendance", "change_person_status", "register_page", "create_record", "record_detail", "update_record", "assign_asset", "return_asset", "checklist_workspace", "create_checklist_template", "start_checklist", "check_checklist_item", "complete_checklist", "notification_page", "read_notification", "verify_audit", "audit_page", "financial_page", "save_financial_record", "submit_financial_record", "reopen_financial_record", "journal_page", "save_account", "post_journal", "payroll_workspace", "create_payroll_period", "save_payroll_line", "submit_payroll_period", "lock_payroll_period"]);
 export function createWorkflowSamples(profile: Profile, snapshot: Snapshot) {
   for (const name of ["audit_finding_page", "submit_audit_finding", "dashboard", "health", "set_support_calendar", "assign_project_member", "project_thread", "post_project_message", "timesheet_page", "save_timesheet", "submit_timesheet", "export_audit_archive", "verify_audit_archive"]) names.add(name);
+  for (const name of ['regional_register_page', 'regional_financial_page', 'regional_dashboard', 'assign_country']) names.add(name);
   const tables = new Map<string, Row[]>();
   const table = (name: string) => { if (!tables.has(name)) tables.set(name, []); return tables.get(name)!; };
   const can = (permission: string) => profile.permissions.includes(permission);
@@ -99,30 +101,70 @@ export function createWorkflowSamples(profile: Profile, snapshot: Snapshot) {
   table("periods").push(
     { id: "sample-payroll-period", title: "November 2026 · shadow preparation", starts: "2026-11-01", ends: "2026-11-30", division: "COR", status: "preparing" },
   );
+  for (const row of [...table('registers'), ...table('financial')]) Object.assign(row, { country_code: 'UG', entity_id: 'dreniak-limited' });
   const require = (permission: string) => { if (!can(permission)) throw Error("This action is not assigned to your profile."); };
-  const add = (name: string, row: Row) => { const record = { id: crypto.randomUUID(), created_at: new Date().toISOString(), created_by: profile.id, version: 1, ...row }; table(name).unshift(record); return record; };
+  const add = (name: string, row: Row) => { const record = { id: crypto.randomUUID(), created_at: new Date().toISOString(), created_by: profile.id, version: 1, ...(['registers', 'financial'].includes(name) ? { country_code: 'UG', entity_id: 'dreniak-limited' } : {}), ...row }; table(name).unshift(record); return record; };
   const find = (name: string, id: unknown) => { const row = table(name).find(r => r.id === id); if (!row) throw Error("This record is not available."); return row; };
-  const log = (action: string, entity: unknown) => add("audit", { seq: table("audit").length + 1, at: new Date().toISOString(), actor: profile.name, action, entity_id: entity });
+  const log = (action: string, entity: unknown, detail?: Row) => add("audit", { seq: table("audit").length + 1, at: new Date().toISOString(), actor: profile.name, action, entity_id: entity, detail });
   const registerPermission = (module: unknown) => ["benefits", "recruitment", "appraisals", "contracts"].includes(String(module)) ? "hr.manage" : module === "suppliers" ? "suppliers.manage" : "registers.manage";
   return {
     has: (name: string) => names.has(name),
+    audit: (action: string, entity: string, detail: Row) => { log(action, entity, detail); },
     async rpc(name: string, a: Row): Promise<unknown> {
+      const regional = name.startsWith('regional_');
+      const country = regional ? sampleRegion(a.p_country) : undefined;
+      if (regional) name = name.slice('regional_'.length);
       switch (name) {
         case "audit_finding_page": if (profile.principal !== "auditor" && !can("audit.finding.approve")) throw Error("An active auditor seat is required."); if (!snapshot.projects.some(project => project.code === a.p_project)) throw Error("This project is not available to your seat."); return structuredClone(table("findings").filter(f => f.project === a.p_project));
         case "submit_audit_finding": if (profile.principal !== "auditor") throw Error("An active auditor seat is required."); if (!snapshot.projects.some(project => project.code === a.p_project)) throw Error("This project is not available to your seat."); return add("findings", { project: a.p_project, title: a.p_title, body: a.p_body, seat_holder: profile.name, initials: profile.name.split(" ").map(s => s[0]).slice(0, 2).join(""), approval_status: "pending" }).id;
         case "dashboard": {
           const headcount = new Map<string, number>();
-          for (const person of snapshot.people.filter(person => person.status === "active")) {
+          for (const person of snapshot.people.filter(person => person.status === "active" && sampleMatchesRegion(person, country))) {
             const division = person.principal === "it_admin" ? "COR" : person.id.includes("asset") ? "AMG" : "ENG";
             headcount.set(division, (headcount.get(division) || 0) + 1);
           }
           return {
-            projects: snapshot.projects.map(p => ({ ...p, health: !p.budget_ugx ? "unavailable" : p.actual_ugx / p.budget_ugx * 100 <= p.progress + 5 ? "green" : "amber" })),
+            projects: snapshot.projects.filter(project => sampleMatchesRegion(project, country)).map(p => ({ ...p, health: !p.budget_ugx ? "unavailable" : p.actual_ugx / p.budget_ugx * 100 <= p.progress + 5 ? "green" : "amber" })),
             headcount: [...headcount].map(([division, people]) => ({ division, role_code: "Sample staff", people })),
             pending_on_me: snapshot.requests.filter(r => r.can_decide && r.status === "pending").length,
             my_open_checklists: table("runs").filter(r => r.owner_id === profile.id && r.status === "open").length,
             cash_state: "No opening statement balance is configured",
+            ...(regional ? { scopes: { country: country ?? null, includes_unclassified: true, pending_on_me: 'workspace', my_open_checklists: 'workspace', cash_state: 'workspace' } } : {}),
           };
+        }
+        case 'assign_country': {
+          if (profile.impersonation?.active) throw Error('Read-only while viewing as another user.');
+          if (!sampleCountryCapabilities(profile).manage || snapshot.people.find(person => person.id === profile.id)?.status !== 'active') throw Error('Only a current Director or Admin can assign an operating country.');
+          const next = sampleRegion(a.p_country) ?? null;
+          if (!['project', 'record', 'financial', 'person'].includes(String(a.p_kind)) || typeof a.p_id !== 'string'
+            || !Number.isInteger(a.p_version) || Number(a.p_version) < 1) throw Error('Choose a supported record and its current version.');
+          let row: Row | undefined;
+          const versionKey = a.p_kind === 'person' ? 'country_version' : 'version';
+          if (a.p_kind === 'project') {
+            const project = snapshot.projects.find(project => project.code === a.p_id);
+            row = project as unknown as Row | undefined;
+            if (row?.status === 'closed') throw Error('A closed project cannot change country.');
+          } else if (a.p_kind === 'person') {
+            if (a.p_id !== profile.id && !can('people.read')) throw Error('This person is not available to you.');
+            row = snapshot.people.find(person => person.id === a.p_id) as Row | undefined;
+          } else if (a.p_kind === 'financial') {
+            row = table('financial').find(item => item.id === a.p_id && (curatedDemo || !String(item.id).startsWith('sample-financial-')));
+            if (row && !(can('finance.read') || (['expense', 'requisition'].includes(String(row.kind)) && row.created_by === profile.id))) throw Error('This financial record is not available to you.');
+            if (row && row.status !== 'draft') throw Error('Only a financial draft can change country.');
+          } else {
+            row = table('registers').find(item => item.id === a.p_id && !item.deleted_at && (curatedDemo || !String(item.id).startsWith('sample-register-')));
+            if (row && !(can(registerPermission(row.module)) || (row.created_by === profile.id && !['benefits', 'recruitment', 'appraisals', 'contracts', 'suppliers'].includes(String(row.module))))) throw Error('This record is not available to you.');
+          }
+          if (!row) throw Error('This record is not available to you.');
+          const version = Number(row[versionKey] ?? 1);
+          if (version !== a.p_version) throw Error('This country assignment changed. Refresh before saving.');
+          const before = sampleCountry(row);
+          if (before !== next) {
+            row.country_code = next;
+            row[versionKey] = version + 1;
+            log('country.assigned', `${String(a.p_kind)}:${a.p_id}`, { kind: a.p_kind, id: a.p_id, before, after: next, previous_version: version, version: version + 1 });
+          }
+          return { kind: a.p_kind, id: a.p_id, country_code: next, version: Number(row[versionKey] ?? 1) };
         }
         case "set_support_calendar": require("helpdesk.manage"); table("calendars").push({ division: a.p_division, calendar: a.p_calendar }); return "saved";
         case "assign_project_member": require("projects.manage"); return "assigned";
@@ -138,7 +180,7 @@ export function createWorkflowSamples(profile: Profile, snapshot: Snapshot) {
         case "ticket_detail": { const ticket = find("tickets", a.p_id); if ((!curatedDemo && String(ticket.id).startsWith("sample-ticket-")) || (!can("helpdesk.manage") && ticket.created_by !== profile.id)) throw Error("This ticket is not available to your profile."); return structuredClone({ ticket, calendar: table("calendars").find(c => c.division === ticket.division && (curatedDemo || !String(c.id).startsWith("sample-calendar-")))?.calendar, messages: table("messages").filter(m => m.ticket_id === a.p_id), timeline: table("audit").filter(m => m.entity_id === a.p_id) }); }
         case "reply_ticket": { const t = find("tickets", a.p_id); if ((!curatedDemo && String(t.id).startsWith("sample-ticket-")) || (!can("helpdesk.manage") && t.created_by !== profile.id)) throw Error("This ticket is not available to your profile."); if (t.status === "closed") throw Error("This ticket is closed."); const m = add("messages", { ticket_id: a.p_id, body: a.p_body, actor: profile.name, at: new Date().toISOString() }); log("ticket.reply", t.id); return m.id; }
         case "update_ticket": { require("helpdesk.manage"); const t = find("tickets", a.p_id); if (t.version !== a.p_version) throw Error("This ticket changed. Refresh before saving."); Object.assign(t, { status: a.p_status, priority: a.p_priority, assigned_to: a.p_assigned, version: Number(t.version) + 1 }); log("ticket.updated", t.id); return t.version; }
-        case "save_project": { require("projects.manage"); let p = snapshot.projects.find(p => p.code === a.p_code); if (!p) { p = { code: String(a.p_code), division: a.p_division as "ENG", title: String(a.p_title), budget_ugx: 0, actual_ugx: 0, progress: 0 }; snapshot.projects.push(p); } Object.assign(p, { title: a.p_title, budget_ugx: a.p_budget, actual_ugx: a.p_actual, progress: a.p_progress, status: a.p_status, version: Number(a.p_version || 0) + 1 }); log("project.saved", p.code); return Number(a.p_version || 0) + 1; }
+        case "save_project": { require("projects.manage"); let p = snapshot.projects.find(p => p.code === a.p_code); if (!p) { p = { code: String(a.p_code), division: a.p_division as "ENG", title: String(a.p_title), budget_ugx: 0, actual_ugx: 0, progress: 0 }; Object.assign(p, { country_code: "UG", entity_id: "dreniak-limited" }); snapshot.projects.push(p); } Object.assign(p, { title: a.p_title, budget_ugx: a.p_budget, actual_ugx: a.p_actual, progress: a.p_progress, status: a.p_status, version: Number(a.p_version || 0) + 1 }); log("project.saved", p.code); return Number(a.p_version || 0) + 1; }
         case "project_detail": { const p = snapshot.projects.find(p => p.code === a.p_code); if (!p) throw Error("This project is not available."); return structuredClone({ project: { status: "active", version: 1, ...p, variance_ugx: p.budget_ugx - p.actual_ugx, health: !p.budget_ugx ? "unavailable" : p.actual_ugx / p.budget_ugx * 100 <= p.progress + 5 ? "green" : p.actual_ugx / p.budget_ugx * 100 <= p.progress + 15 ? "amber" : "red" }, milestones: table("milestones").filter(m => m.project === p.code && (curatedDemo || !String(m.id).startsWith("sample-milestone-"))), timeline: table("audit").filter(m => m.entity_id === p.code && (curatedDemo || !String(m.id).startsWith("sample-audit-"))) }); }
         case "save_milestone": { require("projects.manage"); const m = a.p_id ? find("milestones", a.p_id) : add("milestones", { project: a.p_project }); Object.assign(m, { title: a.p_title, due_on: a.p_due, published: a.p_published || false, completed_at: a.p_completed ? new Date().toISOString() : null }); log("project.milestone", a.p_project); return m.id; }
         case "people_workspace": { const target = a.p_person || profile.id; if (target !== profile.id) require("hr.manage"); const visible = (row: Row) => curatedDemo || !String(row.id).startsWith("sample-"); return structuredClone({ person: snapshot.people.find(p => p.id === target), contracts: table("contracts").filter(r => r.person_id === target && visible(r)), balances: Object.entries(table("leave").filter(r => r.person_id === target && visible(r)).reduce<Record<string, number>>((s, r) => { s[String(r.kind)] = (s[String(r.kind)] || 0) + Number(r.units); return s; }, {})).map(([kind, units]) => ({ kind, units })), leave_history: table("leave").filter(r => r.person_id === target && visible(r)), leave_calendar: [], attendance: table("attendance").filter(r => r.person_id === target && visible(r)) }); }
@@ -146,7 +188,7 @@ export function createWorkflowSamples(profile: Profile, snapshot: Snapshot) {
         case "adjust_leave": require("hr.manage"); return add("leave", { person_id: a.p_person, kind: a.p_kind, units: a.p_units, reason: a.p_reason }).id;
         case "capture_attendance": { const old = table("attendance").find(r => r.client === a.p_client); return old?.id || add("attendance", { person_id: profile.id, client: a.p_client, kind: a.p_event, at: new Date().toISOString() }).id; }
         case "change_person_status": { require("people.manage"); const p = snapshot.people.find(p => p.id === a.p_person); if (!p || p.id === profile.id) throw Error("You cannot change this profile."); p.status = String(a.p_status); return p.status; }
-        case "register_page": return can(registerPermission(a.p_module)) ? structuredClone(table("registers").filter(r => (curatedDemo || !String(r.id).startsWith("sample-register-")) && r.module === a.p_module && !r.deleted_at && String(r.title).toLowerCase().includes(String(a.p_search || "").toLowerCase())).slice(Number(a.p_offset || 0), Number(a.p_offset || 0) + 50)) : [];
+        case "register_page": return can(registerPermission(a.p_module)) ? structuredClone(table("registers").filter(r => (curatedDemo || !String(r.id).startsWith("sample-register-")) && r.module === a.p_module && !r.deleted_at && sampleMatchesRegion(r, country) && String(r.title).toLowerCase().includes(String(a.p_search || "").toLowerCase())).slice(Number(a.p_offset || 0), Number(a.p_offset || 0) + 50)) : [];
         case "create_record": { require(registerPermission(a.p_module)); const r = add("registers", { module: a.p_module, title: a.p_title, division: a.p_division, data: a.p_data, expires_on: a.p_expires, status: "active", owner_id: profile.id }); log("record.created", r.id); return r.id; }
         case "record_detail": { const r = find("registers", a.p_id); require(registerPermission(r.module)); return structuredClone({ record: r, custody: table("custody").filter(c => c.asset === r.id), timeline: table("audit").filter(e => e.entity_id === r.id) }); }
         case "update_record": { const r = find("registers", a.p_id); require(registerPermission(r.module)); if (r.version !== a.p_version) throw Error("This record changed."); Object.assign(r, { title: a.p_title, data: a.p_data, status: a.p_status, expires_on: a.p_expires, version: Number(r.version) + 1 }); log("record.updated", r.id); return r.version; }
@@ -161,7 +203,7 @@ export function createWorkflowSamples(profile: Profile, snapshot: Snapshot) {
         case "read_notification": { const notification = table("notifications").find(row => row.id === a.p_id); if (!notification) return false; notification.read_at = new Date().toISOString(); return true; }
         case "verify_audit": if (!can("audit.read") && !can("ops.read")) throw Error("You cannot verify the audit chain."); return { ok: true, checked: curatedDemo ? table("audit").length : table("audit").filter(row => !String(row.id).startsWith("sample-audit-")).length, first_bad_seq: null };
         case "audit_page": require("audit.read"); return structuredClone(table("audit").filter(e => (curatedDemo || !String(e.id).startsWith("sample-audit-")) && Number(e.seq) > Number(a.p_after || 0)).reverse().slice(0, 50));
-        case "financial_page": return structuredClone(table("financial").filter(row => (curatedDemo || !String(row.id).startsWith("sample-financial-")) && (can("finance.read") || row.created_by === profile.id)));
+        case "financial_page": return structuredClone(table("financial").filter(row => (curatedDemo || !String(row.id).startsWith("sample-financial-")) && (can("finance.read") || row.created_by === profile.id) && sampleMatchesRegion(row, country)).slice(Number(a.p_offset || 0), Number(a.p_offset || 0) + 50));
         case "save_financial_record": { if (!["expense", "requisition"].includes(String(a.p_kind))) require("finance.manage"); const lines = a.p_lines as Row[]; const total = lines.reduce((n, l) => n + Number(l.quantity) * Number(l.unit_ugx), 0); if (total <= 0) throw Error("Enter an amount above zero."); const fields = { kind: a.p_kind, title: a.p_title, division: a.p_division, lines, total_ugx: total, status: "draft", document_id: a.p_document, supplier_id: a.p_supplier, project: a.p_project, due_on: a.p_due }; if (a.p_id) { const draft = find("financial", a.p_id); if (draft.version !== a.p_version || draft.status !== "draft") throw Error("This draft changed or is not editable."); Object.assign(draft, fields, { version: Number(draft.version) + 1 }); return draft.id; } return add("financial", fields).id; }
         case "submit_financial_record": { const r = find("financial", a.p_id); if (r.kind === "expense" && !r.document_id) throw Error("Attach a receipt document before submitting this claim."); r.status = "submitted"; r.approval_status = "pending"; return crypto.randomUUID(); }
         case "reopen_financial_record": throw Error("The synthetic claim has not been returned or withdrawn.");

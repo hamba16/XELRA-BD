@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { Backend, Profile } from "./data";
+import { useCountryContext, formatViewerDate } from "./CountryContext";
+import { COUNTRY_META, isCountryCode } from "./country";
 import { EmptyState, type EmptyStateProps } from './design/EmptyState';
 
 export interface Field {
@@ -97,6 +99,8 @@ export function Action({ backend, name, args, children, onDone }: { backend: Bac
 }
 export function Records({ rows, columns, onSelect, label = "Records", state, empty }: { rows: Row[]; columns: [string, string][]; onSelect?: (row: Row) => void; label?: string; state?: { loading: boolean; error: string }; empty?: EmptyStateProps }) {
   const [selected, setSelected] = useState<string | null>(null);
+  const { timeZone } = useCountryContext();
+  const display = (key: string, value: unknown) => key === "country_code" ? isCountryCode(value) ? COUNTRY_META[value].name : "Unassigned" : typeof value === "string" && /^\d{4}-\d{2}-\d{2}T/.test(value) ? formatViewerDate(value, timeZone) : text(value);
   if (state?.loading || state?.error) return null;
   return rows.length ? <div className="table-wrap responsive-records" tabIndex={0} role="region" aria-label={label} onKeyDown={e => {
     if (!["j", "k"].includes(e.key) || e.target instanceof HTMLInputElement) return;
@@ -104,9 +108,10 @@ export function Records({ rows, columns, onSelect, label = "Records", state, emp
     const current = buttons.indexOf(document.activeElement as HTMLButtonElement);
     buttons[Math.max(0, Math.min(buttons.length - 1, current + (e.key === "j" ? 1 : -1)))]?.focus(); e.preventDefault();
   }}><table role="table"><thead><tr role="row">{columns.map(([key, title]) => <th className={/ugx|progress|quantity|units|^seq$/.test(key) ? 'num' : undefined} scope="col" role="columnheader" key={key}>{title}</th>)}</tr></thead><tbody role="rowgroup">
-    {rows.map((row, index) => <tr role="row" data-selected={selected === String(row.id ?? row.code ?? index)} key={String(row.id ?? row.code ?? index)}>{columns.map(([key, title], col) => <td className={/ugx|progress|quantity|units|^seq$/.test(key) ? 'num' : undefined} role="cell" key={key}><span className="mobile-cell-label" aria-hidden="true">{title}</span><span className="record-value">{col === 0 && onSelect ? <button onClick={() => { setSelected(String(row.id ?? row.code ?? index)); onSelect(row); }}>{text(row[key])}</button> : text(row[key])}</span></td>)}</tr>)}
+    {rows.map((row, index) => <tr role="row" data-selected={selected === String(row.id ?? row.code ?? index)} key={String(row.id ?? row.code ?? index)}>{columns.map(([key, title], col) => <td className={/ugx|progress|quantity|units|^seq$/.test(key) ? 'num' : undefined} role="cell" key={key}><span className="mobile-cell-label" aria-hidden="true">{title}</span><span className="record-value">{col === 0 && onSelect ? <button onClick={() => { setSelected(String(row.id ?? row.code ?? index)); onSelect(row); }}>{text(row[key])}</button> : display(key, row[key])}</span></td>)}</tr>)}
   </tbody></table></div> : <EmptyState {...(empty || { title: 'No records in this view.', body: 'Check filters or add a record using the actions in this workspace.' })} />;
 }
 export function Timeline({ events }: { events: Row[] }) {
-  return <section><h3>History</h3><ol className="workflow-timeline">{events.map((event, i) => <li key={i}><strong>{text(event.action).replaceAll(".", " ")}</strong> · {new Date(String(event.at)).toLocaleString("en-GB")}{event.actor ? ` · ${text(event.actor)}` : ""}</li>)}</ol></section>;
+  const { timeZone } = useCountryContext();
+  return <section><h3>History</h3><ol className="workflow-timeline">{events.map((event, i) => <li key={i}><strong>{text(event.action).replaceAll(".", " ")}</strong> · {formatViewerDate(String(event.at), timeZone)}{event.actor ? ` · ${text(event.actor)}` : ""}</li>)}</ol></section>;
 }

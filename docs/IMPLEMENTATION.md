@@ -21,7 +21,7 @@ The registry describes local implementation, not production certification. Datab
 | Real estate | partial | Property and land portfolio, condition, surveys and recorded values | Leases, rent collection and statutory valuation acceptance |
 | Helpdesk | partial | Tickets and private threads | External delivery acceptance |
 | Administration | partial | Operations health and audit tools | Backup and alert acceptance |
-| Settings | live | Account and browser appearance preferences | Hosted profile media acceptance |
+| Settings | live | Account, appearance, personal time zone and permission-controlled Countries and Primitives | Hosted country migration/profile media acceptance; reporting preference, ladder editor and walkthrough archive |
 | Sample roles | live | Every seeded role and composed job persona with isolated sample tasks, documents and permission reference | Real account provisioning and role-owner acceptance remain separate |
 <!-- modules:end -->
 

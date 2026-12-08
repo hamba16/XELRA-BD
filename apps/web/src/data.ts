@@ -1,3 +1,4 @@
+import type { CountryCode, CountryWorkspace } from "./country";
 import { createClient } from "@supabase/supabase-js";
 import { authToken, authLogout, tokenForProfile } from "./auth-session";
 import { createFileDelivery } from './file-delivery';
@@ -70,6 +71,8 @@ export interface ApprovalAttention {
   technical_only: boolean;
 }
 export interface Project {
+  country_code?: CountryCode | null;
+  version?: number;
   code: string;
   title: string;
   division: Division;
@@ -78,6 +81,7 @@ export interface Project {
   progress: number;
 }
 export interface DocumentRow {
+  country_code?: CountryCode | null;
   id: string;
   doc_no: string;
   title: string;
@@ -93,6 +97,8 @@ export interface DocumentRow {
   created_at?: string;
 }
 export interface RecordRow {
+  country_code?: CountryCode | null;
+  version?: number;
   id: string;
   module: string;
   title: string;
@@ -102,11 +108,15 @@ export interface RecordRow {
   expires_on?: string;
 }
 export interface Snapshot {
+  country?: CountryWorkspace;
+  region?: CountryCode;
   profile: Profile;
   requests: RequestRow[];
   projects: Project[];
   documents: DocumentRow[];
   people: {
+    country_code?: CountryCode | null;
+    country_version?: number;
     id: string;
     full_name: string;
     principal: string;
@@ -115,7 +125,7 @@ export interface Snapshot {
   records: RecordRow[];
 }
 export interface Backend {
-  load(): Promise<Snapshot>;
+  load(country?: CountryCode): Promise<Snapshot>;
   rpc(name: string, args: Record<string, unknown>): Promise<unknown>;
   signOut(): Promise<void>;
 }
@@ -193,38 +203,18 @@ async function checked<T>(result: {
   return result.data as NonNullable<T>;
 }
 export const live: Backend = {
-  async load() {
+  async load(region) {
     const profile = (await checked(await supabase!.rpc("profile"))) as Profile;
-    const [requests, projects, documents, people, records] = await Promise.all([
+    const [requests, snapshot, countries] = await Promise.all([
       supabase!.rpc("inbox"),
-      supabase!
-        .from("projects")
-        .select("code,title,division,budget_ugx,actual_ugx,progress")
-        .order("code")
-        .limit(50),
-      supabase!
-        .from("documents")
-        .select("id,doc_no,title,division,project,revision,status,can_manage,can_release,has_file")
-        .order("created_at", { ascending: false })
-        .limit(50),
-      supabase!
-        .from("people")
-        .select("id,full_name,principal,status")
-        .order("full_name")
-        .limit(50),
-      supabase!
-        .from("records")
-        .select("id,module,title,division,status,data,expires_on")
-        .order("created_at", { ascending: false })
-        .limit(50),
+      supabase!.rpc("regional_snapshot", { p_country: region ?? null }),
+      supabase!.rpc("country_workspace"),
     ]);
     return {
-      profile,
+      profile, region,
+      ...(await checked(snapshot) as Pick<Snapshot, "projects" | "documents" | "people" | "records">),
       requests: await checked(requests),
-      projects: await checked(projects),
-      documents: (await checked(documents)) as DocumentRow[],
-      people: await checked(people),
-      records: await checked(records),
+      country: await checked(countries) as CountryWorkspace,
     };
   },
   async rpc(name, args) {

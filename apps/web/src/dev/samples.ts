@@ -8,6 +8,8 @@ import type {
   RequestDetail,
 } from "../data";
 import { createWorkflowSamples } from "./workflows";
+import { createCountrySamples, sampleCountry, sampleMatchesRegion, sampleRegion } from './country-samples';
+import type { CountryCode } from '../country';
 export const marker = "__XELRA_DEV_SWITCHER__";
 const defaultProfile: Profile = {
   id: "dev-director",
@@ -125,13 +127,13 @@ export function createSampleBackend(profile: Profile): Backend {
         ]
       : [],
     projects: profile.permissions.includes("projects.read")
-      ? sampleProjects.filter(
+      ? structuredClone(sampleProjects.filter(
           (p) =>
             profile.permissions.includes("view.combined") ||
             profile.divisions.includes(p.division),
-        )
+        ))
       : profile.principal === "auditor" && curatedDemo
-        ? sampleProjects.filter(project => project.code === "P014")
+        ? structuredClone(sampleProjects.filter(project => project.code === "P014"))
         : [],
     documents: sampleDocuments(profile),
     people: [
@@ -151,6 +153,8 @@ export function createSampleBackend(profile: Profile): Backend {
     ],
     records: [],
   };
+  for (const project of state.projects) Object.assign(project, { country_code: 'UG', entity_id: 'dreniak-limited', version: 1 });
+  for (const person of state.people) Object.assign(person, { country_code: 'UG', entity_id: 'dreniak-limited', country_version: 1 });
   const details = new Map<string, Pick<RequestDetail, "steps" | "timeline">>();
   let sequence = 0;
   for (const request of state.requests)
@@ -207,15 +211,28 @@ export function createSampleBackend(profile: Profile): Backend {
     }));
   }
   const workflows = createWorkflowSamples(profile, state);
+  const countries = createCountrySamples(profile, state, workflows.audit);
+  const regionalDocuments = (country?: CountryCode) => state.documents.map(document => ({ ...document,
+    country_code: sampleCountry(state.projects.find(project => project.code === document.project) ?? {}),
+  })).filter(document => sampleMatchesRegion(document, country));
+  const regionalSnapshot = (country?: CountryCode) => ({
+    projects: state.projects.filter(project => sampleMatchesRegion(project, country)).slice(0, 50),
+    documents: regionalDocuments(country).slice(0, 50),
+    people: state.people.filter(person => sampleMatchesRegion(person, country)).slice(0, 50),
+    records: state.records.filter(record => sampleMatchesRegion(record, country)).slice(0, 50),
+  });
   const revisionParents = new Map<string, string>();
   const documentEvents = new Map<string, { at: string; actor: string; action: string }[]>();
   const logDocument = (id: string, action: string) => documentEvents.set(id, [...(documentEvents.get(id) || []), { at: new Date().toISOString(), actor: profile.name, action }]);
   return {
-    async load() {
-      return structuredClone(state);
+    async load(country?: CountryCode) {
+      sampleRegion(country);
+      return structuredClone({ ...state, ...regionalSnapshot(country), country: countries.workspace(), region: country });
     },
     async signOut() {},
     async rpc(name, args) {
+      if (countries.has(name)) return countries.rpc(name, args);
+      if (name === 'regional_snapshot') return structuredClone(regionalSnapshot(sampleRegion(args.p_country)));
       if (name === "field_report_page") {
         const rows = [...reports.values()].map(value => {
           const row = JSON.parse(value) as { p_client: string; p_project: string; p_captured: string; p_body: { note: string; attachments?: { id: string; name: string; size: number; sha256: string }[] } };
@@ -224,17 +241,18 @@ export function createSampleBackend(profile: Profile): Backend {
         const offset = Number(args.p_offset || 0);
         return { items: rows.slice(offset, offset + 50), has_more: rows.length > offset + 50 };
       }
-      if (name === "document_library" || name === "document_facets") {
+      if (["document_library", "document_facets", "regional_document_library", "regional_document_facets"].includes(name)) {
+        const documents = regionalDocuments(name.startsWith('regional_') ? sampleRegion(args.p_country) : undefined);
         const typeOf = (d: DocumentRow) => d.doc_no.split("-")[3];
         const corporate = (d: DocumentRow) => !d.project || d.project === "CORP";
-        if (name === "document_facets") {
-          const count = (key: (d: DocumentRow) => string) => state.documents.reduce<Record<string, number>>((all, d) => ({ ...all, [key(d)]: (all[key(d)] || 0) + 1 }), {});
-          const projects = [...new Set(state.documents.filter(d => !corporate(d)).map(d => d.project))].sort()
-            .map(code => ({ code, division: state.documents.find(d => d.project === code)!.division, count: state.documents.filter(d => d.project === code).length }));
-          return structuredClone({ total: state.documents.length, divisions: count(d => d.division), types: count(typeOf), projects, awaiting_review: state.documents.filter(d => d.status === "in_review").length });
+        if (name.endsWith("document_facets")) {
+          const count = (key: (d: DocumentRow) => string) => documents.reduce<Record<string, number>>((all, d) => ({ ...all, [key(d)]: (all[key(d)] || 0) + 1 }), {});
+          const projects = [...new Set(documents.filter(d => !corporate(d)).map(d => d.project))].sort()
+            .map(code => ({ code, division: documents.find(d => d.project === code)!.division, count: documents.filter(d => d.project === code).length }));
+          return structuredClone({ total: documents.length, divisions: count(d => d.division), types: count(typeOf), projects, awaiting_review: documents.filter(d => d.status === "in_review").length });
         }
         const search = String(args.p_search || "").toLowerCase();
-        const rows = state.documents.filter(d => (!args.p_division || d.division === args.p_division)
+        const rows = documents.filter(d => (!args.p_division || d.division === args.p_division)
           && (!args.p_status || args.p_status === "all" || d.status === args.p_status)
           && (!args.p_type || typeOf(d) === args.p_type)
           && (!args.p_project || (args.p_project === "CORP" ? corporate(d) : args.p_project === "ANY" ? !corporate(d) : d.project === args.p_project))

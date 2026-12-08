@@ -24,6 +24,10 @@ import {
 } from "./data";
 import { writeWorkspacePreferences, readWorkspacePreferences, type WorkspacePreferences } from "./workspace-preferences";
 import "./style.css";
+import { isCountryCode, type CountryCode } from "./country";
+import { regionBackend } from "./country-backend";
+import { CountryClockStrip, RegionControl } from "./CountryControls";
+import { CountryContext, formatViewerDate } from "./CountryContext";
 import { modules } from "./modules";
 import { PageLayout, Workflow, Panel } from "./design/PageParts";
 import { GlassProvider } from "./design/GlassProvider";
@@ -173,16 +177,28 @@ function App() {
       .catch(() => {});
   }, []);
   const sampleMode = backend !== null && backend !== live;
-  async function refresh(b = backend) {
+  const requestedRegion = useRef<CountryCode | undefined>(undefined);
+  const loadGeneration = useRef(0);
+  const hasCountry = Boolean(data?.country);
+  const scopedBackend = useMemo(() => backend && hasCountry ? regionBackend(backend, data?.region) : backend, [backend, hasCountry, data?.region]);
+  async function refresh(b = backend, country: CountryCode | null = requestedRegion.current ?? null) {
     if (!b) return;
+    const generation = ++loadGeneration.current;
+    requestedRegion.current = country ?? undefined;
     setLoading(true);
     try {
-      setData(await b.load());
+      let next = await b.load(country ?? undefined);
+      if (country && (!next.country?.can_manage || (data && data.profile.id !== next.profile.id))) {
+        next = await b.load();
+        if (generation === loadGeneration.current) requestedRegion.current = undefined;
+      }
+      if (generation !== loadGeneration.current) return;
+      setData(next);
       setError("");
     } catch (e) {
-      setError((e as Error).message);
+      if (generation === loadGeneration.current) setError((e as Error).message);
     } finally {
-      setLoading(false);
+      if (generation === loadGeneration.current) setLoading(false);
     }
   }
   useEffect(() => {
@@ -214,8 +230,9 @@ function App() {
         history.replaceState({}, "", "/inbox");
         setPage("inbox");
       }
-      void refresh(backend);
-    } else setTheme("dark");
+      requestedRegion.current = undefined;
+      void refresh(backend, null);
+    } else { loadGeneration.current++; requestedRegion.current = undefined; setTheme("dark"); }
   }, [backend]);
   useEffect(() => {
     const pop = () => { setPage(location.pathname.split("/")[1] || "inbox"); setPlanned(new URLSearchParams(location.search).get("planned") || ""); };
@@ -782,7 +799,8 @@ function App() {
   const pending = requests.filter(
     (r) => r.status === "pending" && r.can_decide,
   );
-  const hour = new Date().getHours();
+  const viewerZone = data.country?.viewer_time_zone || "Africa/Kampala";
+  const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: viewerZone }).format(new Date()));
   const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
   const greetingName = sampleMode ? data.profile.name.replace(/^Sample /, "") : data.profile.name.split(" ")[0];
   const title =
@@ -1007,6 +1025,7 @@ function App() {
   );
   const sectionDivision = page === "engineering" ? "ENG" : page === "assets" ? "AMG" : lens === "eng" ? "ENG" : lens === "amg" ? "AMG" : "COR";
   return (
+    <CountryContext.Provider value={{ canManage: data.country?.can_manage ?? false, timeZone: viewerZone, region: data.region }}>
     <SectionScope division={sectionDivision} arcs={bothDivisions}>
     <div className={`app${sidebarCollapsed ? " sidebar-collapsed" : ""}${page === "settings" ? " settings-page" : ""}`} data-impersonating={data.profile.impersonation?.active ? "true" : "false"}>
       <a className="skip" href="#main">
@@ -1017,7 +1036,7 @@ function App() {
           <strong>Viewing as {data.profile.impersonation.target_name || data.profile.name}</strong>
           <span>
             {data.profile.impersonation.expires_at
-              ? `Expires ${new Date(data.profile.impersonation.expires_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
+              ? `Expires ${new Date(data.profile.impersonation.expires_at).toLocaleTimeString("en-GB", { timeZone: viewerZone, hour: "2-digit", minute: "2-digit" })}`
               : "Read-only session"}
           </span>
           <button type="button" onClick={() => void endImpersonation()}>Exit</button>
@@ -1158,6 +1177,7 @@ function App() {
               <strong>{canSee.eng ? "Engineering" : canSee.amg ? "Asset Management" : "Dreniak"}</strong>
             )
           ) : <strong>{data.profile.principal === "client" ? "Your projects" : data.profile.principal === "contractor" ? "Your engagements" : "Audit workspace"}</strong>}
+          {data.country?.can_manage && <RegionControl value={data.region || 'all'} onChange={value => void refresh(backend, isCountryCode(value) ? value : null)} />}
           <div className="top-actions">
             {canViewAs && <button type="button" onClick={() => setImpersonationOpen(true)}>View as…</button>}
             <button className="search-command" onClick={() => setPalette(true)}>
@@ -1167,18 +1187,20 @@ function App() {
             <button type="button" onClick={() => nav("settings")}>Profile</button>
             {themeButton}
           </div>
+          {data.country?.can_manage && <CountryClockStrip />}
         </header>
         <main
           id="main"
           className={page === "inbox" ? "home-page" : undefined}
           tabIndex={-1}
         >
+          {data.region && <p className="region-scope-note">Region applies to projects, linked documents, people and business registers. Unassigned records remain visible. Requests, checklists, personal history, payroll and journals cover all regions.</p>}
           <PageLayout kind={modules.find(m => m.id === page)?.family || "overview"} kpis={page === "inbox" ? <HeroFigures stats={heroStats.inbox || []} /> : undefined} heading={<>
           {!["assets", "engineering", "documents", "__style"].includes(page) && (knownPages.includes(page) ? (
             <PageHero
               tone={heroTone}
               eyebrow={page === "inbox"
-                ? `${new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })} · ${lens === "combined" ? "Dreniak workspace" : lens === "eng" ? "Engineering" : "Asset Management"}${sampleMode ? " · Synthetic samples" : ""}`
+                ? `${new Date().toLocaleDateString("en-GB", { timeZone: viewerZone, weekday: "long", day: "numeric", month: "long" })} · ${lens === "combined" ? "Dreniak workspace" : lens === "eng" ? "Engineering" : "Asset Management"}${sampleMode ? " · Synthetic samples" : ""}`
                 : calmGroup[page] || (lens === "combined" ? "Dreniak" : lens === "eng" ? "Engineering" : "Asset Management")}
               title={title}
               subtitle={page === "inbox" || calmGroup[page] ? undefined : heroCopy[page]}
@@ -1357,7 +1379,7 @@ function App() {
               <div className={`home-calm${bothDivisions ? " is-director" : ""}`}>
                 {bothDivisions && (
                   <Suspense fallback={<p role="status">Loading…</p>}>
-                    <MorningBoard showFinance={managesFinance} showPeople={managesPeople} backend={backend} pending={pending.length} oldestDays={oldest} onOpenFinance={() => nav("finance")} />
+                    <MorningBoard showFinance={managesFinance} showPeople={managesPeople} backend={scopedBackend!} pending={pending.length} oldestDays={oldest} onOpenFinance={() => nav("finance")} />
                   </Suspense>
                 )}
                 <div className={`home-row-top${bothDivisions ? " has-pulse" : ""}`}>
@@ -1382,7 +1404,7 @@ function App() {
                               title: r.payload.title,
                               requester: r.requester_name,
                               amountUgx: r.amount_ugx,
-                              submittedAt: new Date(r.created_at).toLocaleDateString("en-GB"),
+                              submittedAt: formatViewerDate(r.created_at, viewerZone, false),
                               step: r.current_step,
                               steps: r.steps,
                               waitingOn: r.waiting_on,
@@ -1498,23 +1520,23 @@ function App() {
               onChanged={() => refresh()}
             />
           )}
-          {page === "projects" && <Suspense fallback={<p>Loading workspace…</p>}><BusinessWorkspace mode="projects" backend={backend} data={data} onChanged={() => void refresh()} /></Suspense>}
-          {page === "engineering" && <Suspense fallback={<p>Loading Engineering…</p>}><EngineeringWorkspace
-            backend={backend} data={data} onOpenDocuments={() => nav("documents")} onOpenProjects={() => nav("projects")}
+          {page === "projects" && <Suspense fallback={<p>Loading workspace…</p>}><BusinessWorkspace key={`${data.profile.id}:${data.region || "all"}`} mode="projects" backend={scopedBackend!} data={data} onChanged={() => void refresh()} /></Suspense>}
+          {page === "engineering" && <Suspense fallback={<p>Loading Engineering…</p>}><EngineeringWorkspace key={`${data.profile.id}:${data.region || "all"}`}
+            backend={scopedBackend!} data={data} onOpenDocuments={() => nav("documents")} onOpenProjects={() => nav("projects")}
             onOpenRequests={() => nav("requests")} onOpenFieldReports={() => nav("capture")}
             onNewFieldReport={() => nav("capture")} onDecide={decide} onRefresh={() => void refresh()} /></Suspense>}
-          {page === "assets" && <Suspense fallback={<p>Loading Asset Management…</p>}><AssetWorkspace
-            backend={backend} data={data} onOpenDocuments={() => nav("documents")} onOpenProjects={() => nav("projects")}
+          {page === "assets" && <Suspense fallback={<p>Loading Asset Management…</p>}><AssetWorkspace key={`${data.profile.id}:${data.region || "all"}`}
+            backend={scopedBackend!} data={data} onOpenDocuments={() => nav("documents")} onOpenProjects={() => nav("projects")}
             onOpenRequests={() => nav("requests")} onDecide={decide} onRefresh={() => void refresh()} /></Suspense>}
           {page === "documents" && <Suspense fallback={<p>Loading documents…</p>}><DocumentWorkspace
-            key={`${data.profile.id}-${lens}`} backend={backend} profile={data.profile}
+            key={`${data.profile.id}-${lens}:${data.region || "all"}`} backend={scopedBackend!} profile={data.profile}
             division={lens === "combined" ? null : lens === "eng" ? "ENG" : "AMG"}
             sampleMode={sampleMode} onChanged={() => void refresh()} tone={heroTone}
             onNewFieldReport={canFieldReport ? () => nav("capture") : undefined} /></Suspense>}
-          {page === "people" && <Suspense fallback={<p>Loading workspace…</p>}><BusinessWorkspace mode="people" backend={backend} data={data} onChanged={() => void refresh()} /></Suspense>}
+          {page === "people" && <Suspense fallback={<p>Loading workspace…</p>}><BusinessWorkspace key={`${data.profile.id}:${data.region || "all"}`} mode="people" backend={scopedBackend!} data={data} onChanged={() => void refresh()} /></Suspense>}
           {page === "profiles" && (canExploreRoles ? <Suspense fallback={<p>Loading sample roles…</p>}><RoleExplorer key={data.profile.id} onExit={() => nav("admin")} /></Suspense> : <Empty title="Sample roles are restricted." text="Sign in as IT Admin and end any live View as session to explore reference profiles." />)}
-          {(page === "work-orders" || page === "maintenance" || page === "procurement" || page === "inventory") && (navItems.some(([id]) => id === page) ? <Suspense fallback={<p>Loading operations…</p>}><OperationsWorkspace key={`${data.profile.id}:${page}`} mode={page} backend={backend} data={data} onChanged={() => void refresh()} onDocuments={() => nav("documents")} /></Suspense> : <Empty title="This operation is restricted." text="Your current profile does not have this workflow assigned. IT Admin can inspect its role context in Sample roles." />)}
-          {page === "real-estate" && (can("registers.manage") ? <Suspense fallback={<p>Loading property portfolio…</p>}><AssetWorkspace backend={backend} data={data} onOpenDocuments={() => nav("documents")} onOpenProjects={() => nav("projects")} onOpenRequests={() => nav("requests")} onDecide={decide} onRefresh={() => void refresh()} /></Suspense> : <Empty title="The property register is restricted." text="Register management permission is required." />)}
+          {(page === "work-orders" || page === "maintenance" || page === "procurement" || page === "inventory") && (navItems.some(([id]) => id === page) ? <Suspense fallback={<p>Loading operations…</p>}><OperationsWorkspace key={`${data.profile.id}:${page}:${data.region || "all"}`} mode={page} backend={scopedBackend!} data={data} onChanged={() => void refresh()} onDocuments={() => nav("documents")} /></Suspense> : <Empty title="This operation is restricted." text="Your current profile does not have this workflow assigned. IT Admin can inspect its role context in Sample roles." />)}
+          {page === "real-estate" && (can("registers.manage") ? <Suspense fallback={<p>Loading property portfolio…</p>}><AssetWorkspace key={`${data.profile.id}:${data.region || "all"}`} backend={scopedBackend!} data={data} onOpenDocuments={() => nav("documents")} onOpenProjects={() => nav("projects")} onOpenRequests={() => nav("requests")} onDecide={decide} onRefresh={() => void refresh()} /></Suspense> : <Empty title="The property register is restricted." text="Register management permission is required." />)}
           {page === "capture" && (
             <div className="calm-page field-page">
               <Suspense fallback={<p role="status">Loading…</p>}><FieldFigures key={queueCount} backend={backend} queueCount={queueCount} /></Suspense>
@@ -1569,7 +1591,7 @@ function App() {
               </div>
             </div>
           )}
-          {page === "finance" && <Suspense fallback={<p>Loading finance workspace…</p>}><FinanceWorkspace backend={backend} data={data} chartStyle={financeChartStyle} /></Suspense>}
+          {page === "finance" && <Suspense fallback={<p>Loading finance workspace…</p>}><FinanceWorkspace key={`${data.profile.id}:${data.region || "all"}`} backend={scopedBackend!} data={data} chartStyle={financeChartStyle} /></Suspense>}
           {page === "settings" && plannedModule && <section className="planned-status matte" aria-label="Planned module status"><h2>{plannedModule.label}</h2><p>Planned module</p><p>{plannedModule.exists}</p><p>{plannedModule.missing}</p><button onClick={() => { setPlanned(""); history.replaceState({}, "", "/settings"); }}>Back to settings</button></section>}
           {page === "settings" && !plannedModule && <Suspense fallback={<p>Loading settings…</p>}>
             <SettingsWorkspace
@@ -1583,8 +1605,8 @@ function App() {
               onAvatarStatus={setAvatarStatus}
               onRequestPasswordReset={identity.user?.email ? () => void sendSignedInPasswordReset() : undefined}
               passwordResetBusy={passwordResetBusy}
-              more={<MoreSettings backend={backend} data={data} />}
-              moreNav={settingsNav(data)}
+              more={<MoreSettings backend={backend} data={data} onChanged={() => void refresh()} />}
+              moreNav={settingsNav(data, data.country?.can_manage ?? false)}
             />
             {settingsStatus && <p role="status" className={settingsStatus.includes("could not") || settingsStatus.includes("invalid") ? "notice error" : "muted"}>{settingsStatus}</p>}
           </Suspense>}
@@ -1664,6 +1686,7 @@ function App() {
       )}
     </div>
     </SectionScope>
+    </CountryContext.Provider>
   );
 }
 function DesignStylePage() {

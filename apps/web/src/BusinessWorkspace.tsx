@@ -3,6 +3,8 @@ import { EmptyState } from "./design/EmptyState";
 import { WORKSPACE_EMPTY_STATES } from "./reference/empty-states";
 import { CHECKLIST_REFERENCES, checklistDraft } from "./reference/checklists";
 const ChecklistReferencePicker = lazy(() => import("./ChecklistReferencePicker"));
+import { CountryAssignment, CountryChip } from "./CountryControls";
+import { isCountryCode } from "./country";
 import { live, type Backend, type Snapshot } from "./data";
 import { Action, DivisionField, LoadState, Records, RpcForm, Timeline, options, text, useRpc, type Field, type Row } from "./workflow-ui";
 import { parseCsv } from "../../../packages/lab/src/lib/finance";
@@ -101,7 +103,7 @@ function Projects(props: Props) {
           {shown.map(p => {
             const h = health(p), pct = p.budget_ugx ? Math.min(100, Math.round(p.actual_ugx / p.budget_ugx * 100)) : 0, tone = DIVISION_TONE[p.division] || "neutral";
             return <button key={p.code} type="button" className="calm-tr projects-grid" aria-pressed={selected === p.code} onClick={() => setSelected(p.code)}>
-              <span className="calm-name"><strong><span className={`code is-${tone}`}>{p.code}</span> {p.title}</strong><small>{DIVISION_NAME[p.division] || p.division}</small></span>
+              <span className="calm-name"><strong><span className={`code is-${tone}`}>{p.code}</span> {p.title}</strong><small>{DIVISION_NAME[p.division] || p.division} · <CountryChip country={p.country_code} /></small></span>
               <span className="calm-hide-narrow calm-bar-cell"><small>{p.progress}%</small><span className={`calm-bar is-${tone}`} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, p.progress)} aria-label={`${p.code} progress`}><i style={{ width: `${Math.min(100, p.progress)}%` }} /></span></span>
               <span className="calm-hide-narrow calm-bar-cell"><small>{pct}%</small><span className="calm-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={`${p.code} budget spent`}><i style={{ width: `${pct}%` }} /></span></span>
               <span><Chip tone={h.key}>{h.text}</Chip></span>
@@ -127,7 +129,7 @@ function Projects(props: Props) {
         </Panel>}
       </div>
     </div>
-    {selected && <Panel id="projects-detail" title="Project details"><ProjectDetail key={selected} {...props} code={selected} /></Panel>}
+    {chosen && <Panel id="projects-detail" title="Project details"><ProjectDetail key={selected} {...props} code={selected} /></Panel>}
   </div>;
 }
 const DIVISION_LABEL: Record<string, string> = { ENG: "Engineering", AMG: "Asset Management", COR: "Company" };
@@ -153,11 +155,13 @@ function ProjectCards({ data, selected, onSelect }: { data: Snapshot; selected: 
 function ProjectDetail({ backend, data, code, onChanged }: Props & { code: string }) {
   const detail = useRpc<{ project: Row; milestones: Row[]; timeline: Row[] }>(backend, "project_detail", { p_code: code });
   const [tab, setTab] = useState("overview");
+  const assignment = data.projects.find(project => project.code === code);
   const p = detail.data?.project, manage = data.profile.permissions.includes("projects.manage");
   const amount = (value: unknown) => value == null ? "Not available" : `UGX ${new Intl.NumberFormat("en-UG").format(Number(value))}`;
   const refresh = () => { detail.reload(); onChanged(); };
   return <section className="workflow-stack"><LoadState {...detail} />{p && <>
     <header className="project-heading"><span className="doc-no">{code}</span><h2>{text(p.title)}</h2><span className="status">{text(p.status).replaceAll("_", " ")}</span></header>
+    {assignment && <CountryAssignment backend={backend} profileId={data.profile.id} kind="project" id={code} country={assignment.country_code || null} version={assignment.version || 1} canManage={data.country?.can_manage ?? false} disabled={p.status === "closed"} onChanged={refresh} />}
     <dl className="project-facts">
       <div><dt>Progress</dt><dd>{text(p.progress)}%</dd></div>
       <div><dt>Budget</dt><dd>{amount(p.budget_ugx)}</dd></div>
@@ -239,7 +243,7 @@ function PeopleOverview(props: Props & { selected: string; onSelect: (id: string
         <div className="calm-table" role="group" aria-label="People">
           <div className="calm-tr is-head people-grid" aria-hidden="true"><span>Person</span><span>Role</span><span>Status</span></div>
           {people.map(p => <button key={p.id} type="button" className="calm-tr people-grid" aria-pressed={selected === p.id} onClick={() => onSelect(selected === p.id ? "" : p.id)}>
-            <span className="calm-name"><strong>{p.full_name}</strong>{p.id === profile.id && <small>You</small>}</span>
+            <span className="calm-name"><strong>{p.full_name}</strong>{p.id === profile.id && <small>You</small>}<small><CountryChip country={p.country_code} /></small></span>
             <span className="calm-muted">{PRINCIPAL_LABEL[p.principal] || p.principal}</span>
             <span><Chip tone={p.status === "active" ? "ok" : p.status === "suspended" ? "warn" : "neutral"}>{label(p.status)}</Chip></span>
           </button>)}
@@ -262,6 +266,7 @@ function PeopleOverview(props: Props & { selected: string; onSelect: (id: string
       </div>
     </div>
     {chosen && <Panel id="people-record" title={chosen.full_name} action={<button type="button" className="calm-link" onClick={() => onSelect("")}>Close</button>}>
+      <CountryAssignment backend={backend} profileId={profile.id} kind="person" id={chosen.id} country={chosen.country_code || null} version={chosen.country_version || 1} canManage={data.country?.can_manage ?? false} onChanged={props.onChanged} />
       <PersonRecord {...props} person={chosen.id} embedded />
     </Panel>}
     <div className="calm-trio">
@@ -293,6 +298,7 @@ function PersonRecord({ backend, data, person, embedded = false }: Props & { per
   const w = workspace.data;
   const body = <>
     <LoadState {...workspace} />
+    <p className="muted">Personal employment history covers all regions.</p>
     {w && <div className="calm-row is-even">
       <Panel id={`person-contracts-${person}`} title="Contracts" quiet><Records state={workspace} rows={w.contracts} columns={[["title", "Contract"], ["starts", "Effective from"], ["ends", "Effective to"]]} /></Panel>
       <Panel id={`person-leave-${person}`} title="Leave" quiet>
@@ -368,7 +374,7 @@ function RegisterList({ backend, data, modules, fixedModule }: Props & { modules
   const rows = (list.data || []).map(row => ({ ...row, ...(module === "assets" ? { tag: (row.data as Row)?.tag, location: (row.data as Row)?.location, condition: (row.data as Row)?.condition } : {}) }));
   return <div className="workflow-stack"><div className="form-grid">{!fixedModule && <label>Register<select value={module} onChange={e => { setModule(e.target.value); setSelected(null); setOffset(0); }}>{options(modules).map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>}
     <label>Search register<input value={search} onChange={e => { setSearch(e.target.value); setOffset(0); }} /></label></div>
-    <LoadState {...list} /><Records state={list} rows={rows} empty={search || offset ? undefined : WORKSPACE_EMPTY_STATES[module]} columns={module === "assets" ? [["title", "Asset"], ["tag", "Tag"], ["location", "Location"], ["condition", "Condition"], ["status", "Status"], ["expires_on", "Expiry"]] : [["title", "Record"], ["status", "Status"], ["expires_on", "Expiry"]]} onSelect={setSelected} />
+    <LoadState {...list} /><Records state={list} rows={rows} empty={search || offset ? undefined : WORKSPACE_EMPTY_STATES[module]} columns={module === "assets" ? [["title", "Asset"], ["country_code", "Region"], ["tag", "Tag"], ["location", "Location"], ["condition", "Condition"], ["status", "Status"], ["expires_on", "Expiry"]] : [["title", "Record"], ["country_code", "Region"], ["status", "Status"], ["expires_on", "Expiry"]]} onSelect={setSelected} />
     <div className="actions"><button disabled={!offset} onClick={() => setOffset(n => n - 50)}>Previous records</button><button disabled={(list.data?.length || 0) < 50} onClick={() => setOffset(n => n + 50)}>Next records</button></div>
     <RpcForm key={module} backend={backend} profile={profile} name="create_record" title={`Add ${module} record`} initialKey={module} fields={[DivisionField(profile), titleField, descriptionField, ...(module === "assets" ? assetFields() : []), { name: "p_expires", label: "Expiry date", type: "date" }]}
       build={v => ({ p_module: module, p_division: v.p_division, p_title: v.p_title, p_data: { description: v.p_description, ...(module === "assets" ? assetDetails(v) : {}) }, p_expires: v.p_expires || null })} onSaved={list.reload} />
@@ -378,6 +384,7 @@ function RegisterList({ backend, data, modules, fixedModule }: Props & { modules
 function RecordDetail({ backend, data, row, onChanged }: Props & { row: Row }) {
   const detail = useRpc<{ record: Row; timeline: Row[]; custody?: Row[] }>(backend, "record_detail", { p_id: row.id });
   return <section className="workflow-stack"><LoadState {...detail} />
+    <CountryAssignment backend={backend} profileId={data.profile.id} kind="record" id={String(row.id)} country={isCountryCode(row.country_code) ? row.country_code : null} version={Number(row.version)} canManage={data.country?.can_manage ?? false} onChanged={onChanged} />
     <RpcForm backend={backend} profile={data.profile} name="update_record" title="Update record" initialKey={`${row.id}:${row.version}`} fields={[
       { ...titleField, value: String(row.title) }, { ...descriptionField, value: String((row.data as Row)?.description || "") }, ...(row.module === "assets" ? assetFields(row.data as Row) : []), { name: "p_status", label: "Record status", value: String(row.status), options: options(["active", "inactive"]), required: true }, { name: "p_expires", label: "Expiry date", type: "date", value: String(row.expires_on || "") },
     ]} build={v => ({ p_id: row.id, p_version: row.version, p_title: v.p_title, p_data: { ...(row.data as Row), description: v.p_description, ...(row.module === "assets" ? assetDetails(v) : {}) }, p_status: v.p_status, p_expires: v.p_expires || null, p_owner: row.owner_id })} onSaved={onChanged} />

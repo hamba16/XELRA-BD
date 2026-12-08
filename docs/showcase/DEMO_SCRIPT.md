@@ -12,6 +12,10 @@ Date: 2026-12-08. This is a truthful rehearsal path while showcase implementatio
 | 12–14 | Documents → Browse templates → Operating reference library → Resource type: Report definitions → search “aged receivables” → Aged receivables → Download working copy | This exports a definition for review, not a financial report. The calculation, required evidence and unavailable-data rules are explicit. |
 | 14–15 | Settings → Company controls → Open audit trail, where assigned | The audit workflow remains permission-controlled. Hosted recovery, real-user access and private-file acceptance are separate. |
 
+## Country controls available for local rehearsal
+
+Sign in as the synthetic Showcase Director. Use Region in the top bar and show the Kampala/Nairobi/London clocks. Go to Settings > Countries and Primitives. Select Uganda, Kenya and United Kingdom: all are active; registration fields and primitive values begin empty. Toggle VAT off and back on, then show its audit event under Company controls. Open Add rates to show source/date and separate verification/acceptance steps; leave statutory values empty. Region never assigns a country or increases access. Requests, checklists and the other disclosed workspace-wide lists are not country-filtered. Hosted migration/API acceptance is required before a live demonstration.
+
 ## Required client-call additions not yet available
 
-The eventual demo must include Region/clock controls and reporting currency; Settings → Countries and Primitives with generic country setup; an editable approval ladder with Director confirmation; Settings → Walkthrough show/hide/archive/restore; procurement through payment; work orders through costing; lease through rent; real report export and disabled connector readiness. Do not demonstrate or describe those planned paths as working. Their owning batches are in PLAN; this script must be revised as each is verified.
+Reporting currency; editable approval ladders with Director confirmation; Settings > Walkthrough show/hide/archive/restore; procurement through payment; work orders through costing; lease through rent; real report export; and disabled connector readiness remain planned. Do not describe them as working. Their owning batches are in PLAN.

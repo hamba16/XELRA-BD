@@ -138,3 +138,8 @@ main > * { min-width:0; }
  .home-page .family-kpis { order:2; }
  .home-page .home-calm > .morning-board { order:3; }
 }
+
+.country-assignment { display:flex; flex-wrap:wrap; align-items:end; gap:.6rem; min-width:0; }
+.country-assignment label { flex:1 1 12rem; min-width:0; }
+.country-assignment small,.country-assignment .notice { flex-basis:100%; }
+.region-scope-note { margin:0 0 1rem; color:var(--text-muted); font-size:var(--fs-1); max-width:90ch; }

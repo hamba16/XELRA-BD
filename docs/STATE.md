@@ -48,13 +48,13 @@ npm run test:browser -- --workers=3 --fully-parallel PASS: 73 Chromium tests; Om
 npm run build PASS: 220678 gzip JavaScript bytes / 276480 budget; development markers absent. Current app CSS 28453 bytes; duplicate owners 0.
 Infrastructure, configured static headers, release/host regression, palette and documentation checks PASS; final secret scan review/unpublished/published findings all 0.
 Evidence: .validation/context-*; PROFILE_GUIDE.md explains access. Vercel/CI publication status is independently observable; interactive production JWT and hosted R2 acceptance remain UNVERIFIED.
-
 Showcase update (2026-12-08, Amendment 1):
-Batch 1 code: 75 versioned reference resources, 55 document outlines, checklist starters, guided empty states and exact minor-unit money.
-Reference content is unaccepted; policies require legal review. No live business records or statutory rates were seeded.
-npm run typecheck PASS; npm test PASS: 91 Node, 6 Python, 61 database lab checks, worker/queue/reconciliation simulations.
-npm run build PASS: 256734 gzip JavaScript bytes / 276480 budget; development markers absent.
-Full Chromium suite PASS: 77 tests; Omega 0 across 264 renderings; responsive axe, forced colours and draft/profile isolation PASS.
-Actual SQL policy tests on local Supabase PostgreSQL 17 and local lint PASS; infra, strict palette and full credential scan PASS (unresolved findings 0).
-Country controls, editable ladders, reporting currency, extended lifecycles and audited walkthrough archive remain PLANNED.
-No hosted systems, existing migrations, auth wiring, Worker security, provider settings, DNS or DreniakSite were changed.
+Batch 1 e4c2541: reference resources, document outlines, empty states and exact money; owner/legal acceptance remains required.
+Batch 2: one entity, three active regions, empty primitive configuration, audited/versioned settings, regional reads, clocks and personal zones.
+Resume typecheck PASS; npm test PASS: 111 Node, 6 Python, 61 database lab checks plus worker/queue/reconciliation simulations.
+Build PASS: 265723 gzip JavaScript bytes / 276480 budget; development markers absent. Infra/palette/credential gates PASS; unresolved secrets 0.
+Browser: 83/84 broad run PASS; one dev-source-reload interruption returned to sign-in; interrupted 1280-dark scenario PASS on isolated rerun.
+Final country suite: 8 PASS; serious/critical axe=0 and country Omega=0 at 320px light/dark. Full Omega=0 across 264 renderings.
+All migrations/policy SQL PASS on disposable native PostgreSQL; local Supabase lint PASS. Evidence: .validation/showcase-resume-*.
+CHECKPOINT records recovery; batches 3-13, genuine-JWT and hosted/owner acceptance remain open. No rates/business records seeded.
+No hosted systems, prior migrations, auth wiring, Worker security, providers, DNS or DreniakSite changed.

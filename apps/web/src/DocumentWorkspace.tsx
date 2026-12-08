@@ -9,6 +9,8 @@ import DocumentTemplates from './DocumentTemplates';
 import { DOCUMENT_TEMPLATES, templateDraft, validateDocumentExcerpt } from './document-templates';
 import { PageHero, type HeroTone } from './design/PageHero';
 import { FigureRow } from './design/PageParts';
+import { formatViewerDate, useCountryContext } from './CountryContext';
+import { CountryChip } from './CountryControls';
 
 interface Page { items: DocumentRow[]; has_more: boolean }
 interface Facets { total: number; divisions: Record<string, number>; types: Record<string, number>; projects: { code: string; division: Division; count: number }[]; awaiting_review: number }
@@ -22,7 +24,6 @@ const DIVISION_NAMES: Record<string, string> = { ENG: 'Engineering', AMG: 'Asset
 const STATUSES = ['all', 'draft', 'in_review', 'released', 'superseded', 'withdrawn'];
 const statusLabel = (status: string) => status.replaceAll('_', ' ').replace(/^./, c => c.toUpperCase());
 const typeOf = (d: DocumentRow) => d.doc_type || d.doc_no.split('-')[3] || 'OTH';
-const when = (iso?: string) => iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '';
 const store = {
   get(key: string) { try { return localStorage.getItem(key); } catch { return null; } },
   set(key: string, value: string) { try { localStorage.setItem(key, value); } catch { /* storage unavailable */ } },
@@ -49,6 +50,8 @@ export default function DocumentWorkspace({ backend, profile, division, sampleMo
   backend: Backend; profile: Profile; division: Division | null; sampleMode: boolean; onChanged: () => void; tone?: HeroTone;
   onNewFieldReport?: () => void;
 }) {
+  const { timeZone } = useCountryContext();
+  const when = (iso: string) => formatViewerDate(iso, timeZone, false);
   const [reader, setReader] = useState<DocumentRow | null>(null);
   const profileKey = profile.real_person_id || profile.id;
   const preference = `xelra-documents:${profileKey}:${division || 'all'}`;
@@ -195,6 +198,7 @@ export default function DocumentWorkspace({ backend, profile, division, sampleMo
               <p className="doc-meta"><span className="code">{d.doc_no}</span></p>
               <p className="doc-meta muted">
                 <span className={`doc-division doc-division-${d.division.toLowerCase()}`}>{DIVISION_NAMES[d.division]}</span>
+                {' · '}<CountryChip country={d.country_code} />
                 {d.project && d.project !== 'CORP' && <> · {d.project}</>}
                 {d.created_at && <> · {when(d.created_at)}</>}
                 {DOC_TYPES[typeOf(d)] && <> · {DOC_TYPES[typeOf(d)]}</>}
@@ -218,7 +222,7 @@ export default function DocumentWorkspace({ backend, profile, division, sampleMo
         }}><table><thead><tr><th>Document</th><th>Title</th><th>Status</th><th>Actions</th></tr></thead><tbody>
           {items.map(d => <tr key={d.id}>
             <td><div className="doc-cell"><TypeBadge type={typeOf(d)} /><button className="code" onClick={() => void navigator.clipboard.writeText(d.doc_no).then(() => setMessage('Document number copied.')).catch(() => setError('Copy is unavailable in this browser.'))}>{d.doc_no}</button></div></td>
-            <td><span className="doc-title">{d.title}</span><br /><small>{DIVISION_NAMES[d.division]}{d.project && d.project !== 'CORP' ? ` · ${d.project}` : ''}{d.created_at ? ` · ${when(d.created_at)}` : ''}</small></td>
+            <td><span className="doc-title">{d.title}</span><br /><small>{DIVISION_NAMES[d.division]} · <CountryChip country={d.country_code} />{d.project && d.project !== 'CORP' ? ` · ${d.project}` : ''}{d.created_at ? ` · ${when(d.created_at)}` : ''}</small></td>
             <td><span className={`status ${d.status}`}>{statusLabel(d.status)}</span></td>
             <td><div className="action-stack">{actions(d)}</div></td>
           </tr>)}

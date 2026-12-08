@@ -109,7 +109,7 @@ export default function WorkspaceSettings({
         <a href="#settings-appearance">Appearance</a>
         <a href="#settings-finance">Finance visuals</a>
         {moreNav.map(([href, text]) => <a key={href} href={href}>{text}</a>)}
-        <p>Changes apply to this profile only.</p>
+        <p>Appearance and personal preferences apply to this profile. Company controls apply across the workspace.</p>
       </nav>
       <div className="settings-sections">
         <section id="settings-profile" className="settings-card">

@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { CountryAssignment } from "./CountryControls";
+import { isCountryCode } from "./country";
 import type { Backend, Snapshot } from "./data";
 import { csvExport, parseCsv, statementCsv, groupMatches } from "../../../packages/lab/src/lib/finance";
 import { reconcile, type Line } from "../../../packages/lab/src/lib/recon";
@@ -28,7 +30,7 @@ function FinancialRecordList({ backend, data, procurement = false }: Props & { p
   const draftKey = `${procurement ? "procurement:" : ""}${selected?.id || "new"}:${selected?.version || 0}`;
   return <section className="workflow-stack"><LoadState {...list} />
     {procurement && !list.loading && !list.error && <p className="muted">Showing {rows.length} procurement records from this page of permitted financial records. Other pages may contain more.</p>}
-    <Records state={list} empty={offset ? undefined : WORKSPACE_EMPTY_STATES[procurement ? "procurement" : "finance"]} rows={rows.map(row => ({ ...row, total_ugx: money(Number(row.total_ugx)) }))} columns={[["title", "Record"], ["kind", "Type"], ["number", "Number"], ["total_ugx", "UGX"], ["approval_status", "Approval"], ["status", "Status"]]} onSelect={r => { if (r.status === "draft") setSelected(r); }} />
+    <Records state={list} empty={offset ? undefined : WORKSPACE_EMPTY_STATES[procurement ? "procurement" : "finance"]} rows={rows.map(row => ({ ...row, total_ugx: money(Number(row.total_ugx)) }))} columns={[["title", "Record"], ["country_code", "Region"], ["kind", "Type"], ["number", "Number"], ["total_ugx", "UGX"], ["approval_status", "Approval"], ["status", "Status"]]} onSelect={r => { if (r.status === "draft") setSelected(r); }} />
     <div className="actions"><button disabled={!offset} onClick={() => setOffset(n => n - 50)}>Previous financial records</button><button disabled={(list.data?.length || 0) < 50} onClick={() => setOffset(n => n + 50)}>Next financial records</button>{selected && <button onClick={() => setSelected(null)}>Create another draft</button>}</div>
     {rows.filter(r => r.created_by === profile.id).map(r => <div className="actions" key={String(r.id)}><span>{text(r.title)}</span>
       {r.status === "draft" && ["expense", "requisition"].includes(String(r.kind)) && <Action backend={backend} name="submit_financial_record" args={{ p_id: r.id }} onDone={list.reload}>Submit for approval</Action>}
@@ -36,6 +38,7 @@ function FinancialRecordList({ backend, data, procurement = false }: Props & { p
       {["rejected", "cancelled"].includes(String(r.approval_status)) && <Action backend={backend} name="reopen_financial_record" args={{ p_id: r.id }} onDone={list.reload}>Reopen draft</Action>}
     </div>)}
     <button disabled={!rows.length} onClick={() => saveCsv(procurement ? "xelra-procurement-records.csv" : "xelra-financial-records.csv", csvExport(["number", "kind", "title", "division", "total_ugx", "status"], rows.map(r => [String(r.number || r.id), String(r.kind), String(r.title), String(r.division), Number(r.total_ugx), String(r.approval_status || r.status)])))}>Export visible records</button>
+    {selected && <CountryAssignment backend={backend} profileId={profile.id} kind="financial" id={String(selected.id)} country={isCountryCode(selected.country_code) ? selected.country_code : null} version={Number(selected.version)} canManage={data.country?.can_manage ?? false} disabled={selected.status !== "draft"} onChanged={() => { setSelected(null); list.reload(); }} />}
     <RpcForm key={draftKey} initialKey={draftKey} backend={backend} profile={profile} name="save_financial_record" title={selected ? (procurement ? "Edit procurement draft" : "Edit financial draft") : (procurement ? "New procurement draft" : "New financial draft")} fields={[
       { name: "p_kind", label: "Record type", value: String(selected?.kind || (procurement ? "requisition" : "expense")), options: options(kinds), required: true },
       { ...DivisionField(profile), ...(selected ? { value: String(selected.division) } : {}) }, { name: "p_title", label: "Title", value: String(selected?.title || ""), required: true },
