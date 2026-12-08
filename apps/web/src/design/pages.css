@@ -62,9 +62,9 @@ main > * { min-width:0; }
 .signin > :not(.dreniak-arcs) { position:relative; z-index:1; }
 .signin form { display:grid; gap:1rem; }
 .signin-lockup { display:flex; align-items:center; gap:6px; margin:0 0 0 -6px; line-height:1; }
-.signin-symbol { width:clamp(64px,9.5vw,136px); height:auto; margin:-6px -2px; }
-.signin-name { font-size:var(--fs-11); font-weight:700; letter-spacing:.06em; }
-.signin-endorsement { margin:1.5rem 0 0 2px; font-size:var(--fs-4); font-weight:500; letter-spacing:.42em; color:var(--indigo-200); }
+.signin-symbol { width:clamp(64px,12vw,190px); height:auto; margin:-8px -3px; }
+.signin-name { font-size:var(--fs-11); font-weight:800; letter-spacing:.035em; white-space:nowrap; }
+.signin-endorsement { margin:1.75rem 0 0 2px; font-size:var(--fs-5); font-weight:500; letter-spacing:.42em; color:var(--indigo-200); }
 .signin-endorsement strong { color:var(--brand-cream); font-weight:700; }
 .signin-tagline { margin:3.25rem 0 0; font-size:var(--fs-10); font-weight:300; letter-spacing:-.02em; line-height:1.1; }
 .signin-divisions { display:flex; flex-wrap:wrap; gap:1.75rem; margin:2rem 0 0 2px; font-weight:500; color:var(--indigo-200); }
