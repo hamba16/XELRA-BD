@@ -36,6 +36,7 @@ import { DreniakArcs, SectionScope } from "./design/SectionScope";
 import { CountUp, useRailPill } from "./design/Animate";
 import { bindPointerLight, morphFrom } from "./design/motion";
 import { LiquidSegmented } from "./design/LiquidSegmented";
+import { WorkspaceControls } from "./design/WorkspaceControls";
 import { useRefraction } from "./design/refraction";
 import {
   RevisionOutline,
@@ -1178,8 +1179,10 @@ function App() {
       </aside>
       <div className="workspace">
         <header ref={topbarRef} className="topbar glass-bar chrome-top">
-          <button className="mobile-menu-button" type="button" onClick={() => setMobileMenu(true)} aria-label="Open navigation">Navigation</button>
-          <p className="top-title"><strong>{modules.find(m => m.id === page)?.label || title}</strong><small>{lens === "combined" ? "Your authorised workspace" : lens === "eng" ? "Engineering scope" : "Asset Management scope"}</small></p>
+          <button className="mobile-menu-button" type="button" onClick={() => setMobileMenu(true)} aria-label="Open navigation" title="Navigation"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg></button>
+          <p className="top-title"><strong>{modules.find(m => m.id === page)?.label || title}</strong></p>
+          <WorkspaceControls page={page} label={`${lens === "combined" ? "Combined" : lens === "eng" ? "Engineering" : "Asset Management"}${data.country?.can_manage ? ` · ${data.region || "All regions"}` : ""}`}>
+          <p className="workspace-scope-description">{lens === "combined" ? "Your authorised workspace" : lens === "eng" ? "Engineering scope" : "Asset Management scope"}</p>
           {data.profile.principal === "staff" || data.profile.principal === "it_admin" ? (
             (canSee.eng && canSee.amg) ? (
               <LiquidSegmented
@@ -1197,16 +1200,17 @@ function App() {
             )
           ) : <strong>{data.profile.principal === "client" ? "Your projects" : data.profile.principal === "contractor" ? "Your engagements" : "Audit workspace"}</strong>}
           {data.country?.can_manage && <RegionControl value={data.region || 'all'} onChange={value => void refresh(backend, isCountryCode(value) ? value : null)} />}
+          {data.country?.can_manage && <CountryClockStrip />}
+          {canViewAs && <button className="mobile-view-as" type="button" onClick={() => setImpersonationOpen(true)}>View as…</button>}
+          </WorkspaceControls>
           <div className="top-actions">
-            {canViewAs && <button className="mobile-view-as" type="button" onClick={() => setImpersonationOpen(true)}>View as…</button>}
-            <button className="search-command" onClick={() => setPalette(true)}>
-              Find or do something <kbd>Ctrl K</kbd>
+            <button className="search-command" aria-label="Find or do something" title="Find or do something (Ctrl K)" onClick={() => setPalette(true)}>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 5 5" /></svg><span className="top-action-label">Find</span><kbd>Ctrl K</kbd>
             </button>
-            <button type="button" onClick={() => setNotificationsOpen(true)}>Notifications</button>
-            <button type="button" onClick={() => nav("settings")}>Profile</button>
+            <button type="button" aria-label="Notifications" title="Notifications" onClick={() => setNotificationsOpen(true)}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg></button>
+            <button type="button" aria-label="Profile" title="Profile" onClick={() => nav("settings")}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5" /><path d="M5 21v-2a7 7 0 0 1 14 0v2" /></svg></button>
             {themeButton}
           </div>
-          {data.country?.can_manage && <CountryClockStrip />}
         </header>
         <main
           id="main"

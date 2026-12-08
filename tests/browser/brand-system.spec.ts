@@ -78,7 +78,8 @@ test("brand and dashboard reflow at 320px with reduced motion and forced colours
   await page.getByRole('button', { name: 'Log in', exact: true }).click();
   await expect(page.getByRole('region', { name: /Good .* overview/ })).toBeVisible();
   await expect(page.locator('.mobile-nav')).toBeVisible();
-  await expect(page.getByRole('radio', { name: 'Asset Management' })).toHaveCSS('white-space', 'nowrap');
+  await page.getByLabel('Workspace controls', { exact: true }).click();
+  await expect(page.getByRole('radio', { name: 'Asset Management', exact: true })).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: '.validation/brand/dashboard-mobile.png', fullPage: true });
   const scan = await new AxeBuilder({ page }).analyze();

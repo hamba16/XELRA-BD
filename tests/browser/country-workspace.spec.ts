@@ -42,6 +42,7 @@ test('all three active regions expose ten empty primitives without pre-accepted 
     await expect(panel.getByLabel('Tax registration number', { exact: true })).toHaveValue('');
     await expect(panel).not.toContainText(/Kenya.{0,20}(opening|launch)/i);
   }
+  await page.getByLabel('Workspace controls', { exact: true }).click();
   await expect(page.getByRole('group', { name: 'Operating region clocks', exact: true }).locator('time')).toHaveCount(3);
   expect(errors).toEqual([]);
 });
@@ -137,6 +138,7 @@ test('staff cannot reach management-only region or country controls', async ({ p
 
 test('personal notification time zone saves independently of the region lens', async ({ page }) => {
   await login(page);
+  await page.getByLabel('Workspace controls', { exact: true }).click();
   await page.getByLabel('Region', { exact: true }).selectOption('KE');
   await navigate(page, 'Settings');
   const form = page.getByRole('form', { name: 'Notification time zone', exact: true });
@@ -160,6 +162,7 @@ test('a saved project region changes the region lens while unassigned projects r
   await assignment.getByRole('button', { name: 'Save region', exact: true }).click();
   await expect(assignment.getByLabel('Operating region', { exact: true })).toHaveValue('KE');
   await expect(assignment.getByRole('button', { name: 'Save region', exact: true })).toBeDisabled();
+  await page.getByLabel('Workspace controls', { exact: true }).click();
   await page.getByLabel('Region', { exact: true }).selectOption('UG');
   await expect(projects.getByRole('button', { name: /P014/ })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Kampala infrastructure survey', exact: true })).toHaveCount(0);
