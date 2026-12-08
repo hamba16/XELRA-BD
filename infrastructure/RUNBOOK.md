@@ -2,13 +2,13 @@
 
 **Active deployment decision (2026-12-05):** Vercel is the only frontend deployment, from `main`. Hosted Preview deployments and alternate static-host releases are retired. Cloudflare remains for the authenticated Worker and private R2 buckets. Custom-domain and DNS setup is paused. This decision supersedes older Cloudflare Pages/Netlify release instructions retained in source history.
 
-For the current document/field transport, follow the [private file batch deployment order](../docs/batches/private-file-delivery.md#deployment-order-and-remaining-acceptance). The database reservation migration must precede the compatible Worker and frontend. File verification uses a Worker secret; no service key belongs in a browser variable.
+Current local evidence and hosted acceptance boundaries are recorded in [docs/STATE.md](../docs/STATE.md).
 
 ## Toolchain and state
 
 Use Terraform 1.14.0, Supabase CLI 2.109.1, Node 22, Python 3.11+, Docker for local Supabase, and a PostgreSQL client matching the hosted major version (17 in the supplied config/workflows). Provider versions and checksums are locked. Do not upgrade the CLI to v3 without reviewing commands and configuration. No provider pricing assumption in the simulation is a live quote.
 
-Cloudflare R2 stores Terraform state in a separate private bucket. It is not part of the tiered backup retention policy. Set `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and optionally `TF_STATE_BUCKET`, then review `node infrastructure/scripts/bootstrap-state.mjs`; append `--apply` when provisioning. This handles the state-backend bootstrap dependency; do not put the state bucket under the application stack's destroy lifecycle. Use a new bucket with no public custom domains or lifecycle expiry.
+The intended Terraform backend is a separate private Cloudflare R2 bucket; verify the active backend before an infrastructure operation. It is not part of the tiered backup retention policy. Set `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and optionally `TF_STATE_BUCKET`, then review `node infrastructure/scripts/bootstrap-state.mjs`; append `--apply` when provisioning. This handles the state-backend bootstrap dependency; do not put the state bucket under the application stack's destroy lifecycle. Use a new bucket with no public custom domains or lifecycle expiry.
 
 Create separate bucket-scoped R2 state access keys. Export them as `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` for Terraform's S3 backend. Copy/edit `infrastructure/terraform/backend.hcl.example` outside tracked source; use different keys for `xelra/production.tfstate` and `xelra/github.tfstate`. The backend uses conditional lock files; prove concurrent lock exclusion against the chosen bucket before the first apply. Never disable locking to work around an error. Keep an encrypted offline state copy after approved changes: R2 is not a versioned-state recovery system. Terraform state and saved plans contain passwords even when outputs are marked sensitive.
 
@@ -16,12 +16,12 @@ Create separate bucket-scoped R2 state access keys. Export them as `AWS_ACCESS_K
 
 1. Supply the VAIS account/organisation IDs and chosen region. Confirm cloud entitlements and funding. Terraform creates one XELRA Supabase project; it does not create a hosted staging project or touch the marketing site's project.
 2. Optionally create the dedicated private repository with `infrastructure/github`. Set `GITHUB_TOKEN` and `TF_VAR_github_owner`, initialise its backend using the separate GitHub state key, plan, review and apply. Import an existing repository instead of trying to recreate it. This root does not push local files or initialise Git automatically.
-3. Set `NETLIFY_TOKEN`, `NETLIFY_ACCOUNT_SLUG`, `NETLIFY_SITE_NAME`. Run `node infrastructure/scripts/bootstrap-netlify.mjs` to inspect the create/no-op result; append `--apply` to create the empty site. Capture the returned site ID. The official provider configures existing sites and cannot create one. No Git auto-deployment connection is attached.
-4. Copy `production.tfvars.example` to ignored `production.tfvars` and replace every placeholder. Export `SUPABASE_ACCESS_TOKEN`, `CLOUDFLARE_API_TOKEN`, `NETLIFY_API_TOKEN` (the Terraform provider name) and `TF_VAR_database_password` for new projects only. Bootstrap/release scripts use `NETLIFY_TOKEN`. Account management tokens never become build variables.
+3. Review the existing Vercel Git integration for main. Do not create alternate frontend hosts or hosted Preview deployments.
+4. Copy `production.tfvars.example` to ignored `production.tfvars` and replace every placeholder. Supply only the credentials required by the reviewed saved plan. `TF_VAR_database_password` is for new projects only. Account management tokens never become build variables.
 5. Run `terraform -chdir=infrastructure/terraform init -backend-config=PATH_TO_BACKEND_FILE`, then `terraform -chdir=infrastructure/terraform plan -var-file=production.tfvars -out=production.tfplan`. Review the exact resource changes. Apply that saved plan with `terraform -chdir=infrastructure/terraform apply production.tfplan`. Do not use destroy; deletion protection exists on the project and data buckets.
 6. Verify the hosted PostgreSQL major version. Align local config and backup/restore client versions before proceeding. Review `supabase link --help` and `supabase db push --help`; link only the Terraform-created project, run `supabase db push --linked --dry-run`, review all migrations (including the enhanced spine, approval lifecycle and decision evidence), then apply with `supabase db push --linked`. Never run a database reset against hosted production.
 7. Verify hosted grants and anonymous/authenticated denials; run `supabase db advisors --help` and the supported advisor command. The rollback-only SQL tests in `supabase/tests` are for disposable staging, not live health checks: they briefly modify telemetry and create probe objects.
-8. Configure DNS manually: the `xelra.dreniak.com` CNAME initially points to the Cloudflare Pages project, TTL 300 where supported. Complete Netlify TLS and Cloudflare Pages custom-domain validation. Do not call standby ready until a real cutover/rollback drill proves TLS, redirects, CORS and cache behaviour. No DNS record is changed by Terraform.
+8. Custom-domain and DNS work is paused. Keep the reviewed Vercel origin and verify static routes, headers and genuine unknown-path 404 behaviour without changing DNS.
 
 Both Terraform roots can be validated with `init -backend=false` without account credentials. That is not a provider plan or apply. Resource secrets are not emitted as outputs.
 
@@ -36,8 +36,8 @@ Create `production`, `operations` and `recovery` environments. Secrets are consu
 | Location | Values |
 | --- | --- |
 | Repository variables | `INFRA_OPERATIONS_ENABLED=false`, `APP_RELEASE_ENABLED=false`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `R2_ENDPOINT`, `FILES_ORIGIN`, `APP_URL` (HTTPS origin, no trailing slash) |
-| Production variables | `NETLIFY_SITE_ID`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_PROJECT`, `FALLBACK_URL` (Netlify HTTPS origin), `NETLIFY_FALLBACK_ENABLED=false`, `APP_URL` |
-| Production secrets | `NETLIFY_TOKEN`, narrowly scoped `CLOUDFLARE_PAGES_TOKEN` |
+| Production variables | Reviewed Vercel application origin and the public build configuration from the Auth setup guide |
+| Production secrets | No frontend deployment secrets in browser variables; Vercel uses the existing Git integration |
 | Operations variables | `SUPABASE_URL`, `APP_URL`, `AGE_PUBLIC_KEYS`, `R2_ENDPOINT`, `R2_BACKUP_BUCKET`, comma-separated `R2_BUCKETS` (all four data buckets), `DATABASE_CAPACITY_BYTES`, `R2_CAPACITY_BYTES`, `HOSTING_CAPACITY_CREDITS` |
 | Operations secrets | `BACKUP_DATABASE_URL`, `SUPABASE_SECRET_KEY`, `R2_BACKUP_ACCESS_KEY_ID`, `R2_BACKUP_SECRET_ACCESS_KEY`, `R2_METER_ACCESS_KEY_ID`, `R2_METER_SECRET_ACCESS_KEY` |
 | Recovery variables | `SUPABASE_URL`, `R2_ENDPOINT`, `R2_BACKUP_BUCKET` |
@@ -47,7 +47,7 @@ Use an `sb_secret_...` Supabase server key for operations; the code sends it in 
 
 Use a direct or session-pooler PostgreSQL connection with TLS for `BACKUP_DATABASE_URL`; never transaction pooling. A complete dump must have the necessary read/BYPASSRLS rights. Test the backup account's coverage without publishing its URL. The backup client must not be older than the server.
 
-Capacities must reflect the actual provider plan, not assumed free-tier numbers. R2 usage counts all four buckets, including backups/archives; state storage adds separately to account usage. Hosting credits are entered from Netlify billing through the capacity-meters workflow's `hosting_credits_used` input. No undocumented billing API is guessed. Readings become stale after 30 hours; missing/stale readings fail monitoring. Automate billing collection later only against a verified API. The IT profile has a read-only health panel. Cloudflare monitoring has a separately configured alert webhook; Graph notifications remain disabled until tenant consent and mailbox scope are verified.
+Capacities must reflect the actual provider plan, not assumed free-tier numbers. R2 usage counts all four buckets, including backups/archives; state storage adds separately to account usage. The legacy hosting-capacity meter requires an accepted Vercel measurement contract before operations can be enabled. No undocumented billing API is guessed. Readings become stale after 30 hours; missing/stale readings fail monitoring. Automate billing collection later only against a verified API. The IT profile has a read-only health panel. Cloudflare monitoring has a separately configured alert webhook; Graph notifications remain disabled until tenant consent and mailbox scope are verified.
 
 ## Backup and recovery acceptance
 
@@ -67,7 +67,7 @@ Vercel's Git integration is the only frontend deploy path. `main` is the product
 
 Hosted Preview deployment is retired. Synthetic profiles and sample workflows run only in local Vite development; production and any manually created hosted build must fail the bundle scan if development markers appear. Do not configure `VITE_PREVIEW_*` variables or use a Preview Supabase project.
 
-The active Vercel URL remains the provider-assigned `xelra-eight.vercel.app`; custom-domain and DNS work is paused. Do not deploy Cloudflare Pages or Netlify. The old Pages/Netlify release workflow has been removed. `APP_RELEASE_ENABLED` remains a separate operations probe flag and stays disabled until host acceptance is recorded.
+The repository records the provider-assigned `xelra-eight.vercel.app` origin; verify current provider state independently. Custom-domain and DNS work is paused. Do not deploy Cloudflare Pages or Netlify. The old Pages/Netlify release workflow has been removed. `APP_RELEASE_ENABLED` remains a separate operations probe flag and stays disabled until host acceptance is recorded.
 
 Cloudflare supports the authenticated file Worker and private `DOCS` / `BACKUPS` R2 bindings only. The production Worker origin must match the Vercel application origin. Operations Cron and Graph mail remain disabled until alert delivery, mailbox authorization and verified backup evidence are accepted. File access must keep caller-JWT and RPC authorization; never expose an R2 URL.
 
@@ -77,7 +77,7 @@ Vercel's production deployment history provides rollback candidates. Before roll
 
 Blueprint section 3.1 requires forward-only history. On pull requests CI compares the checked-out merge result with the event's base commit; on main pushes it compares with the pre-push commit. It fetches complete history and rejects missing/invalid baselines. Existing migration content and names cannot change, including deletions and renames; new timestamps must be unique, valid calendar timestamps and later than the baseline's latest migration. CRLF/LF differences alone are normalised. The first push's all-zero Git event baseline admits the initial migration set while still checking its names and timestamps.
 
-Use `python infrastructure/scripts/migration-history.py --base FULL_BASE_COMMIT_SHA` in an established repository. This workspace has not been initialised as a Git repository, so local validation uses disposable Git repositories. Branch protection must require this CI status: the gate cannot protect itself from an authorised change to its own source/workflow. The check protects repository history, not evidence of which migrations were applied to a hosted database. The release workflow relies on main's checks; it does not pretend a tag's empty push baseline proves deployed migration history.
+Use `python infrastructure/scripts/migration-history.py --base FULL_BASE_COMMIT_SHA` in an established repository. Local migration-history regression tests use disposable Git repositories; the workspace itself is a Git repository. Branch protection must require this CI status: the gate cannot protect itself from an authorised change to its own source/workflow. The check protects repository history, not evidence of which migrations were applied to a hosted database. The release workflow relies on main's checks; it does not pretend a tag's empty push baseline proves deployed migration history.
 
 These supplements enforce blueprint sections 2.3/2.5 (static trust boundary, CSP and identical standby) and 3.1 (forward-only migrations). Approvals and attendance retention primitives now exist; business-module completion and live retention acceptance are tracked in docs/IMPLEMENTATION.md.
 

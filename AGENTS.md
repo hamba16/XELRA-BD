@@ -32,7 +32,7 @@ This repository is not feature-complete. Do not present local simulations or pas
 - `apps/web/src/main.tsx`: application shell, authentication state, navigation, command palette, theming, queues, and page composition.
 - `apps/web/src/data.ts`: Supabase client, public backend interface, snapshot types, RPC calls, live table reads, and private file download.
 - `apps/web/src/RequestWorkspace.tsx`: request list/detail, approval decisions, withdrawal, filters, pagination, keyboard navigation, and approval health.
-- `apps/web/src/style.css`: application-specific responsive styling.
+- `apps/web/src/style.css`: the only CSS entry; six layers import shared tokens and five owned sheets in `apps/web/src/design/`.
 - `apps/web/src/dev/samples.ts` and `apps/web/src/dev/profiles.ts`: synthetic local development only.
 - `apps/web/src/queue.ts`: per-profile IndexedDB field-report store.
 - `packages/lab/`: integrated executable lab: reusable UI, offline queue, reconciliation, branding, worker helpers, benchmarks and simulations.
@@ -48,6 +48,10 @@ This repository is not feature-complete. Do not present local simulations or pas
 - `xelra-sim-kit/`: historical Monte Carlo/evidence kit; do not treat it as the active lab.
 
 Generated or runtime-only areas include `node_modules/`, `out/`, `test-results/`, `.validation/`, `.tools/`, and `.terraform/`. Do not edit them as source.
+
+- `apps/web/src/modules.ts`: navigation and module truth registry.
+- `apps/web/src/design/PageParts.tsx`: Overview, Collection, Detail, Workflow and Reader families.
+- `scripts/audit/`: credential, CSS, documentation, route and contrast inventories.
 
 ## Toolchain
 

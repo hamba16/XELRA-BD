@@ -9,7 +9,7 @@ Earlier blueprint/infrastructure documents are archived under `docs/source/`. `x
 | Architecture | Vite/React static SPA, browser user token, thin API schema, private base schemas |
 | Hosting | Vercel is the sole static frontend deployment from `main`; Cloudflare is limited to the authenticated Worker and private R2 buckets. Hosted Preview deployments are retired and custom-domain/DNS work is paused. |
 | Existing safeguards | Keep 15-minute JWTs, invitations, default-deny grants, forward-only migrations, exact manifests and host acceptance |
-| Branding | Supplied mark/enhanced PNG, red/indigo identity, ink actions, D corner, dark tints; system fallback until font licensing settled |
+| Branding | XELRA Crossing mark, red/indigo identity, ink actions, shared tokens and self-hosted Inter; logo font licensing acceptance remains separate |
 | Prototype | Preserve lab separately; never deploy its auth shims or blanket grants |
 | Permissions | Current assignments/grants, active status/expiry, set-based list policies |
 | Consent | Bound, unused Director consent required; browser grant-management helpers remain closed |

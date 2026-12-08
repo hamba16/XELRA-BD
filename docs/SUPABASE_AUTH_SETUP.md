@@ -6,7 +6,7 @@ Supabase Auth is the only supported application sign-in system. The SPA uses inv
 
 Disable all external identity providers in Supabase Auth. Keep email authentication enabled, disable public sign-up, and provision users by invitation through authorized Supabase administration. The SPA calls `signInWithPassword`; it never creates accounts. Users who have not set a password, or need to replace one, use **Set or reset password** on the sign-in screen. This sends a Supabase password-recovery email; the recovery link returns to the application root, where the user chooses a password. Recovery links are not a passwordless sign-in method.
 
-Supabase Auth enforces a minimum password length of 12 characters. Configure and test the approved Supabase Auth email delivery method before inviting users or sending password-recovery messages. Recovery redirects must remain on the configured application root; never add wildcard or unreviewed redirect origins. Supabase service keys must not be put in Vite variables.
+The application requires passwords of at least 12 characters; configure and verify the matching hosted Supabase Auth policy. Configure and test the approved Supabase Auth email delivery method before inviting users or sending password-recovery messages. Recovery redirects must remain on the configured application root; never add wildcard or unreviewed redirect origins. Supabase service keys must not be put in Vite variables.
 
 Production builds require `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` and `VITE_FILES_ORIGIN`. Authentication sessions are stored in the browser tab and refreshed by the Supabase SDK. The Microsoft Graph notification sender and the Worker’s caller-JWT checks are separate service operations, not user sign-in methods.
 

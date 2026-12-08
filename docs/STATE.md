@@ -24,8 +24,20 @@ node.exe --test tests/view-as-impersonation.test.mjs PASS; feature remains off b
 supabase.exe migration list PASS: all 22 local/hosted versions match through 20261207220000.
 Hosted api.documents security_invoker/advisors, Auth0/R2 acceptance and provider deployment state UNVERIFIED.
 All migration blobs identical across branches; main already has matching auth and view-as application/tests.
-Branches: main, backup/before-rebase, feature/view-as-impersonation, wip/XELRA-WP0-MAIN.
+Branches: integrate/one active; main and three archived branches retained until final gates.
 Six worktrees; WP0 Omega report preserved in wip commit 4b3551d; other extra worktrees clean.
 Stash list empty; workspace ZIP already outside repo.
 Remote main advanced to 97ea832 by a push outside this agent; publication not accepted by this audit.
-NEXT: Phase 1 archive refs and integrate; broader test run in progress.
+Phase 1: nine archive tags pushed; ledger in .validation/branch-ledger.md; no missing non-UI migration/auth work.
+Phase 2–3: Crossing token authority, six layers/five owned sheets, conflict register and architecture gates implemented.
+Phase 4–6: registry, shared families, shell, private reader, snapshot dashboard and legacy CSS removal implemented; browser verification ongoing.
+Phase 7: current docs rewritten; retired evidence/doc trees removed; source authorities unchanged.
+node.exe --test tests/docs-truth.test.mjs PASS; token and module tables checked against source.
+Latest npm test PASS: 68 Node, 6 Python, 61 database lab checks plus worker, queue and reconciliation simulations.
+Latest npm run typecheck PASS; npm run build PASS; npm run infra:check PASS; npm run check:palette:strict PASS.
+These results are local evidence only; final reruns remain after the current UI fixes.
+Initial Crossing browser run: six viewport/theme family checks PASS; broader run stopped after actionable regressions.
+Omega first Crossing run FAIL 139/264 renderings, all small touch targets; fixes awaiting remeasurement.
+CSS currently about 27 KB; final ownership and budget measurements pending last fixes.
+Final tree+history secret scan, responsive sweep, main push and archived worktree/branch removal remain open.
+NEXT: finish browser/family regressions, rerun gates, record evidence, then Phase 9 consolidation.
