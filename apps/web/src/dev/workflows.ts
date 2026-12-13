@@ -20,7 +20,7 @@ export function createWorkflowSamples(profile: Profile, snapshot: Snapshot) {
   });
   table("registers").push(
     asset("Lakeside residential block A", "Building", "Munyonyo, Kampala", "good", 2850000000, -40, 140, "P022", "Sample property owner", ["Handover survey. No defects.", "Minor façade staining on the east elevation."]),
-    asset("Lakeside residential block B", "Building", "Munyonyo, Kampala", "fair", 2400000000, -200, 12, "P022", "Sample property owner", ["Handover survey.", "Roof membrane blistering over stair core. Monitor."]),
+    asset("Lakeside residential block B", "Building", "Munyonyo, Kampala", "fair", 2400000000, -200, 12, "P022", "Sample property owner", ["Handover survey.", "Roof membrane blistering over stair core. Monitor. Has the affected area changed since the previous inspection, and should the next review be brought forward?"]),
     asset("Ntinda commercial plot 14", "Land", "Ntinda, Kampala", "good", 1100000000, -90, 90, null, "Dreniak portfolio", ["Boundary beacons verified."]),
     asset("Gulu feeder road, km 0–12", "Road", "Gulu district", "poor", 4300000000, -380, -15, "P027", "Sample local authority", ["Baseline condition survey.", "Potholing between km 4 and km 7; drainage blocked at two culverts."]),
     asset("Kiteezi footbridge", "Bridge", "Kiteezi, Wakiso", "critical", 680000000, -60, 5, null, "Sample district authority", ["Deck timber decay at mid-span. Load restriction recommended."]),
@@ -40,7 +40,7 @@ export function createWorkflowSamples(profile: Profile, snapshot: Snapshot) {
     { id: "sample-milestone-3", project: "P022", title: "Building condition inspections", due_on: day(5), completed_at: null, published: false },
   );
   table("project_messages").push(
-    { id: "sample-project-message-1", project: "P014", body: "Survey control points checked. The east boundary needs one additional level run.", author: "Sample Project Engineer", created_at: at(-1, "14:20") },
+    { id: "sample-project-message-1", project: "P014", body: "Survey control points checked. The east boundary needs one additional level run. Drainage options review: Which survey levels and drawing revision support the proposed drainage alignment?", author: "Sample Project Engineer", created_at: at(-1, "14:20") },
     { id: "sample-project-message-2", project: "P022", body: "Block B roof inspection is booked for the next site visit.", author: "Sample Asset Surveyor", created_at: at(-2, "10:15") },
   );
   for (const person_id of new Set([profile.id, "sample-engineer", "sample-surveyor", "sample-asset-manager"])) {

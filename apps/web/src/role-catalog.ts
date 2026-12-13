@@ -201,11 +201,11 @@ function role(input: RoleInput): RoleDefinition {
 export const roleDefinitions: readonly RoleDefinition[] = [
   role({
     code: "central_director", name: "Central Director", principal: "staff", divisions: ["COR", "ENG", "AMG"],
-    purpose: "Coordinate both divisions and decide cross-company work.",
+    purpose: "Coordinate both divisions, oversee Asset Management and decide cross-company work.",
     responsibilities: ["Review project health and pending approvals.", "Review access consent and controlled document release.", "Oversee people, finance registers and audit findings."],
     capabilityNotes: ["The seeded bundle uses all-division scope and includes the combined lens.", "Approvals still require current eligibility, separation of duties and a pending step."],
     implementationBoundary: "The seeded role exists. Cross-module overview and hosted business acceptance remain partial; payroll preparation and journal posting are separate Finance Manager permissions.",
-    assignmentContext: "A Corporate assignment illustrates a role whose seeded permissions span divisions. No real appointment or consent is created.",
+    assignmentContext: "A Corporate assignment illustrates a role whose seeded permissions span divisions, including the Asset Management Director remit within this same Central Director profile. No second account, new role, real appointment or consent is created.",
     documents: [document("division review brief", "Management report", "draft", "Illustrative cross-division management material."), document("access consent record", "Access consent", "in_review", "A real grant requires a bound approved consent and database checks.")],
   }),
   role({
@@ -327,9 +327,9 @@ export const rolePersonas: readonly RolePersona[] = [
   }),
   persona({
     code: "engineering_pro_consultant", name: "Engineering Pro-Consultant", kind: "composed", principal: "staff", divisions: ["ENG"], roleCodes: ["staff"],
-    purpose: "Provide Engineering review and, when properly delegated, temporary management cover.",
-    responsibilities: ["Prepare technical advice for assigned projects.", "Review a documented cover period before acting.", "Escalate decisions outside the delegation's permission or division."],
-    capabilityNotes: ["The baseline is the Staff bundle; the job title grants no standing approval authority.", "The blueprint's cover uses a separate delegation capped at five days, limited to permissions held by the covered person, with current eligibility and separation-of-duties checks."],
+    purpose: "Provide senior technical advice and Engineering review for assigned projects.",
+    responsibilities: ["Prepare technical advice for assigned projects.", "Review survey evidence and drawing revisions.", "Refer delivery and approval decisions to the eligible Engineering lead."],
+    capabilityNotes: ["The baseline is the Staff bundle; the job title grants no director rights, line management or delegated approval authority.", "The blueprint's cover uses a separately approved delegation capped at five days, limited to permissions held by the covered person, with current eligibility and separation-of-duties checks."],
     implementationBoundary: "Delegation checks exist in SQL. No active delegation, Engineering Director assignment or extra permission is fabricated here.",
     assignmentContext: "Sample Engineering staff assignment; a hypothetical cover arrangement would require separately approved, time-bounded delegation.",
     documents: [document("technical advice note", "Engineering report", "draft", "Own advice draft for an assigned project."), document("cover review checklist", "Delegation checklist", "planned", "Illustrates checks before cover; it does not establish delegated authority.")],

@@ -1,0 +1,44 @@
+[
+  {
+    "websiteId": "darren-kamunuga",
+    "name": "Darren Kamunuga",
+    "websiteTitle": "Central Director",
+    "profileId": "dev-central-director",
+    "existingRoleCodes": [
+      "central_director"
+    ],
+    "portrait": "portraits/darren-ivory.webp",
+    "objectPosition": "50% 0%"
+  },
+  {
+    "websiteId": "derrick-nkurunungi",
+    "name": "Derrick Nkurunungi",
+    "websiteTitle": "Director, Engineering",
+    "profileId": "dev-engineering-director",
+    "existingRoleCodes": [
+      "director_eng"
+    ],
+    "portrait": "portraits/derrick-ivory.webp",
+    "objectPosition": "50% 45%"
+  },
+  {
+    "websiteId": "tania-judith-bita-olielo",
+    "name": "Tania Judith Bita Olielo",
+    "websiteTitle": "Legal Consultant",
+    "profileId": "dev-legal-consultant",
+    "existingRoleCodes": [],
+    "portrait": "portraits/tania-ivory.png",
+    "objectPosition": "50% 0%"
+  },
+  {
+    "websiteId": "jude-karamura",
+    "name": "Jude Karamura",
+    "websiteTitle": "Engineering Pro-Consultant",
+    "profileId": "dev-engineering-pro-consultant",
+    "existingRoleCodes": [
+      "staff"
+    ],
+    "portrait": "portraits/jude-ivory-toned.png",
+    "objectPosition": "50% 0%"
+  }
+]

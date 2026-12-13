@@ -823,6 +823,13 @@ function App() {
   const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: viewerZone }).format(new Date()));
   const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
   const greetingName = sampleMode ? data.profile.name.replace(/^Sample /, "") : data.profile.name.split(" ")[0];
+  // Presentation only: exact local fixture IDs, never a live identity or permission source.
+  const sampleRemit = import.meta.env.DEV && sampleMode ? ({
+    "dev-central-director": page === "assets" || (page !== "engineering" && lens === "amg") ? "Asset Management oversight" : "Both divisions · Asset oversight",
+    "dev-engineering-director": "Divisional delivery review",
+    "dev-engineering-pro-consultant": "Senior technical adviser",
+    "dev-legal-consultant": "Corporate · Planned legal role",
+  } as Record<string, string>)[data.profile.id] : undefined;
   const title =
     (
       {
@@ -1162,7 +1169,7 @@ function App() {
               </svg>}
             </span>
             <strong className="rail-profile-name">{data.profile.name}</strong>
-            <small className="rail-profile-role">{bothDivisions ? "Both divisions" : canSee.eng ? "Engineering" : canSee.amg ? "Asset Management" : label(data.profile.principal)}</small>
+            <small className="rail-profile-role">{sampleRemit || (bothDivisions ? "Both divisions" : canSee.eng ? "Engineering" : canSee.amg ? "Asset Management" : label(data.profile.principal))}</small>
             
           </div>
           {canViewAs && <button className="rail-view-as" type="button" aria-label={sidebarCollapsed ? "View as Read-only access" : undefined} title={sidebarCollapsed ? "View as another person" : undefined} onClick={() => setImpersonationOpen(true)}><NavigationIcon name="view-as" identity={navigationIdentity} /><span>View as{' '}<span className="rail-action-detail">Read-only access</span></span></button>}
