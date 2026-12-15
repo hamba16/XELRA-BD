@@ -51,10 +51,10 @@ test("the unified walkthrough carries sample records through the blueprint works
 
   await page.locator(".rail nav").getByRole("button", { name: "Projects", exact: true }).click();
   await page.getByRole('group', { name: 'Projects', exact: true }).getByRole("button", { name: /P014/ }).click();
-  const projectTabs = page.getByRole("navigation", { name: "Project sections" });
-  await projectTabs.getByRole("button", { name: "Milestones" }).click();
+  const projectTabs = page.getByRole("tablist", { name: "Project sections" });
+  await projectTabs.getByRole("tab", { name: "Milestones" }).click();
   await expect(page.getByRole("region", { name: "Project details", exact: true }).getByText("Drainage options review", { exact: true })).toBeVisible();
-  await projectTabs.getByRole("button", { name: "Activity" }).click();
+  await projectTabs.getByRole("tab", { name: "Activity" }).click();
   await expect(page.getByText("Survey control points checked.")).toBeVisible();
 
   await page.locator(".rail nav").getByRole("button", { name: "People", exact: true }).click();
@@ -78,12 +78,12 @@ test("the unified walkthrough carries sample records through the blueprint works
   await expect(page.getByText(/No cryptographic chain check ran/)).toBeVisible();
 
   await page.locator(".rail nav").getByRole("button", { name: "Finance", exact: true }).click();
-  const finance = page.getByRole("group", { name: "Finance workspace" });
-  await finance.getByRole("button", { name: "Records" }).click();
+  const finance = page.getByRole("tablist", { name: "Finance workspace" });
+  await finance.getByRole("tab", { name: "Records" }).click();
   await expect(page.getByRole("button", { name: "Field transport · P014" })).toBeVisible();
-  await finance.getByRole("button", { name: "Payroll" }).click();
+  await finance.getByRole("tab", { name: "Payroll" }).click();
   await expect(page.getByRole("region", { name: "Records" }).getByText("November 2026 · shadow preparation", { exact: true })).toBeVisible();
-  await finance.getByRole("button", { name: "Journals" }).click();
+  await finance.getByRole("tab", { name: "Journals" }).click();
   await expect(page.getByText("SAMPLE-JRN-001")).toBeVisible();
 
   await page.locator(".rail nav").getByRole("button", { name: /^Field reports/ }).click();
@@ -157,9 +157,9 @@ test("staff see only the places they can use, named for them", async ({ page }) 
   await expect(page.locator(".rail-profile small")).toHaveText("Engineering");
   await page.locator(".rail nav").getByRole("button", { name: "Pay and claims" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Pay and claims" })).toBeVisible();
-  const tabs = page.getByRole("group", { name: "Finance workspace" });
-  await expect(tabs.getByRole("button", { name: "Overview" })).toHaveCount(0);
-  await expect(tabs.getByRole("button", { name: "Records" })).toHaveAttribute("aria-pressed", "true");
+  const tabs = page.getByRole("tablist", { name: "Finance workspace" });
+  await expect(tabs.getByRole("tab", { name: "Overview" })).toHaveCount(0);
+  await expect(tabs.getByRole("tab", { name: "Records" })).toHaveAttribute("aria-selected", "true");
   expect(await serious(page)).toEqual([]);
 });
 test("the Central Director sees both divisions, with one panel per division", async ({ page }) => {

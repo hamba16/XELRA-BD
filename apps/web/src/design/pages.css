@@ -381,3 +381,19 @@ main > * { min-width:0; }
 .glass-app .sync-strip { display:flex; align-items:center; flex-wrap:wrap; gap:1rem; padding:1.75rem; }
 .sync-strip-copy { display:grid; flex:1 1 14rem; gap:.15rem; }
 .sync-strip-copy small { color:var(--text-muted); }
+
+/* Home: context, signals, persistent decisions and a scoped operational workbench. */
+.operational-dashboard { display:grid; gap:1.5rem; min-width:0; }
+.operational-dashboard > * { min-width:0; }
+.dashboard-command { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem; padding:1.25rem; background:var(--sheet); border:1px solid var(--rule); border-inline-start:3px solid var(--section-text); border-radius:var(--r-3); }
+.dashboard-command > * { min-width:0; }
+.dashboard-command p { margin:0; color:var(--text-muted); font-size:var(--fs-2); }
+.dashboard-command strong { display:block; margin:.35rem 0; font-size:var(--fs-4); }
+.dashboard-split { display:grid; grid-template-columns:minmax(0,1.65fr) minmax(0,1fr); align-items:start; gap:1.5rem; }
+.dashboard-primary,.dashboard-secondary { display:grid; gap:1.25rem; min-width:0; }
+.dashboard-workbench { display:grid; gap:1rem; min-width:0; border-top:1px solid var(--rule); padding-top:1.5rem; }
+.dashboard-workbench > .section-heading h2 { margin:0; }
+.dashboard-workbench > .section-heading p { margin:0; color:var(--text-muted); }
+.dashboard-workbench > .section-heading .eyebrow { margin-bottom:.4rem; }
+.finance-context { padding:1.25rem; min-width:0; }
+@media (max-width:1000px) { .dashboard-split { grid-template-columns:minmax(0,1fr); } }

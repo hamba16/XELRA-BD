@@ -363,7 +363,8 @@ test("branded walkthrough: requests, drafts, division lens and offline persisten
   await expect(page.locator(".app-canvas")).toHaveAttribute("data-section", "asset");
   await menu.getByRole("button", { name: /^Home/ }).click();
   await expect(page.locator(".app-canvas")).toHaveAttribute("data-section", "corporate");
-  // The Director's own requests sit behind the slim Activity line on Home.
+  // The Director's own requests remain available in the Home activity workbench.
+  await page.getByRole('tablist', { name: 'Home workbench' }).getByRole('tab', { name: 'Activity', exact: true }).click();
   await page.getByRole("region", { name: "Activity" }).getByRole("button", { name: "My requests" }).click();
   await expect(page.getByText("December leave", { exact: true })).toBeVisible();
   // The Director no longer has a separate "Showing" switch: the division pages in the side menu are the way to focus on one division.
@@ -461,13 +462,13 @@ test("shared workspace design preserves readable metadata, mobile focus and form
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: `.validation/ui-settings-${theme}.png`, fullPage: true });
     await navigate("Finance");
-    await page.getByRole("button", { name: "Records", exact: true }).click();
+    await page.getByRole("tab", { name: "Records", exact: true }).click();
     const title = page.getByLabel("Title", { exact: true });
     await title.fill("Design reflow draft");
     await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
     const overflow = await page.locator("main *").evaluateAll(elements => elements.filter(element => {
       const rect = element.getBoundingClientRect();
-      return rect.width > 0 && rect.right > innerWidth + 1 && !element.closest(".table-wrap");
+      return rect.width > 0 && rect.right > innerWidth + 1 && !element.closest(".table-wrap, .workbench-tabs");
     }).map(element => `${element.tagName}.${element.className}: ${Math.round(element.getBoundingClientRect().right)}`));
     expect(overflow).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -651,12 +652,12 @@ test("settings preferences customize the finance dashboard and stay profile-scop
   await expect(page.getByRole("status")).toContainText("saved for this profile");
 
   await page.getByRole("button", { name: "Finance", exact: true }).click();
-  await page.getByRole("button", { name: "Records", exact: true }).click();
+  await page.getByRole("tab", { name: "Records", exact: true }).click();
   await page.getByLabel("Title", { exact: true }).fill("Dashboard expense");
   await page.getByLabel(/Lines — CSV/).fill("Travel,1,125000");
   await page.getByRole("button", { name: "Save changes", exact: true }).click();
   await expect(page.getByRole("row").filter({ hasText: "Dashboard expense" })).toBeVisible();
-  await page.getByRole("button", { name: "Overview", exact: true }).click();
+  await page.getByRole("tab", { name: "Overview", exact: true }).click();
   await expect(page.getByText("1 records in this view", { exact: true })).toBeVisible();
   await expect(page.getByRole("img", { name: /displayed as a line chart/ })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

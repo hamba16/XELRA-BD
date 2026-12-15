@@ -25,18 +25,23 @@ test("XELRA brand, ink actions and decision-first dashboard survive themes and l
   await expect(page.locator('.brand-wordmark img')).toHaveAttribute('src', '/brand/xelra/wordmark-dark.svg');
   await expect(page.locator('.morning-tile').first()).toHaveCSS('border-top-left-radius', '18px');
   await expect(page.locator('.morning-tile').first()).toHaveCSS('border-top-right-radius', '18px');
-  // The plan's morning board first, then the decision with what needs attention beside it, then divisions, then activity.
+  // Signals precede the persistent decisions, with follow-up beside them and detail in the workbench.
   const hero = await page.locator('.x-hero').boundingBox();
   const board = await page.getByRole('region', { name: 'Morning board' }).boundingBox();
   expect(board!.y).toBeGreaterThan(hero!.y);
   const decisions = await page.locator('.home-focus').boundingBox();
-  const pulse = await page.getByRole('region', { name: 'Needs attention' }).boundingBox();
+  const pulse = await page.locator('.dashboard-secondary').boundingBox();
   const context = await page.getByRole('region', { name: 'Divisions at a glance' }).boundingBox();
-  const activity = await page.getByRole('region', { name: /^Activity/ }).boundingBox();
   expect(decisions!.y).toBeGreaterThan(hero!.y);
   expect(Math.abs(decisions!.y - pulse!.y)).toBeLessThan(2);
   expect(context!.y).toBeGreaterThan(decisions!.y);
-  expect(activity!.y).toBeGreaterThan(context!.y);
+  await expect(page.getByRole('region', { name: 'Needs attention' })).toBeVisible();
+  const workbench = page.getByRole('tablist', { name: 'Home workbench' });
+  await workbench.getByRole('tab', { name: 'Activity', exact: true }).click();
+  await expect(page.getByRole('region', { name: /^Activity/ })).toBeVisible();
+  await expect(page.locator('.home-focus')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Divisions at a glance' })).toBeHidden();
+  await workbench.getByRole('tab', { name: 'Overview', exact: true }).click();
   await page.screenshot({ path: '.validation/brand/dashboard-desktop.png', fullPage: true });
   for (const theme of ['dark', 'light']) {
     if (theme === 'light') await page.getByRole('button', { name: 'Use light theme' }).click();

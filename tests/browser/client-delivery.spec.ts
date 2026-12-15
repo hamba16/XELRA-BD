@@ -36,7 +36,7 @@ test('client landing omits internal costs and offers an accessible project view'
  await expect(page.getByLabel('Your project', { exact: true })).toBeVisible();
  await expect(page.getByText('Recorded cost', { exact: true })).toHaveCount(0);
  await expect(page.getByText('Budget remaining', { exact: true })).toHaveCount(0);
- await page.getByRole('navigation', { name: 'Client project sections' }).getByRole('button', { name: 'Invoices', exact: true }).click();
+ await page.getByRole('tablist', { name: 'Client project sections' }).getByRole('tab', { name: 'Invoices', exact: true }).click();
  await expect(page.getByRole('heading', { name: 'Your invoices and recorded payments' })).toBeVisible();
  await expect(page.getByRole('button', { name: 'Client portfolio', exact: true })).toHaveCount(0);
  await page.setViewportSize({ width: 375, height: 812 });
@@ -48,13 +48,13 @@ test('client landing omits internal costs and offers an accessible project view'
 
 test('client requests retain drafts between sections and can receive a follow-up response', async ({ page }) => {
  await login(page, 'test-client');
- const sections = page.getByRole('navigation', { name: 'Client project sections' });
- await sections.getByRole('button', { name: 'Requests and work' }).click();
+ const sections = page.getByRole('tablist', { name: 'Client project sections' });
+ await sections.getByRole('tab', { name: 'Requests and work' }).click();
  await page.getByRole('button', { name: 'New project request', exact: true }).click();
  await page.getByLabel('Work title', { exact: true }).fill('Clarify outlet position');
  await page.getByLabel('What is needed?', { exact: true }).fill('Please confirm the marked survey outlet.');
- await sections.getByRole('button', { name: 'Messages', exact: true }).click();
- await sections.getByRole('button', { name: 'Requests and work' }).click();
+ await sections.getByRole('tab', { name: 'Messages', exact: true }).click();
+ await sections.getByRole('tab', { name: 'Requests and work' }).click();
  await page.getByRole('button', { name: 'New project request', exact: true }).click();
  await expect(page.getByLabel('Work title', { exact: true })).toHaveValue('Clarify outlet position');
  await page.getByRole('button', { name: 'Send project request', exact: true }).click();

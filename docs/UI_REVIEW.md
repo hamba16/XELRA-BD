@@ -1,7 +1,7 @@
 # UI verification boundary
 Current local client-delivery work is described in [CLIENT_DELIVERY_IMPLEMENTATION.md](CLIENT_DELIVERY_IMPLEMENTATION.md). It adds focused client dashboard tabs, contextual document reading, explicit audience controls, work review and linked activity. Its browser scenarios cover client draft retention, director relationships, search destinations and narrow-screen access; hosted acceptance remains separate.
 
-Date: 2026-12-15
+Date: 2026-12-16
 
 The Crossing System replaces the stacked legacy stylesheets. Existing workflow behaviour is retained while navigation and reusable surfaces share a single architecture.
 
@@ -11,4 +11,12 @@ Role Explorer coverage visits every reference profile, exercises sample tasks an
 
 Screenshots under docs/design/evidence are synthetic local evidence. They do not certify hosted permissions, private object storage, physical devices, WebKit or owner vocabulary acceptance.
 
-Settings uses category navigation with one visible panel, a compact mobile selector and addressable category links. Hidden panels stay mounted to preserve drafts; role checks still determine which company categories exist. Regression coverage checks history, direct category entry, notification draft retention, theme preferences and narrow-screen accessibility. Project milestones appear as a list in the selected project's summary, assets use aligned register rows, and document templates use a searchable list. Document libraries and project folders use a sidebar list with a mobile selector. Shared section controls use an underline for selection; document list/grid preferences remain available.
+Settings uses category navigation with one visible panel, a compact mobile selector and addressable category links. Hidden panels stay mounted to preserve drafts; role checks still determine which company categories exist. Regression coverage checks history, direct category entry, notification draft retention, theme preferences and narrow-screen accessibility. Project milestones appear as a list in the selected project's summary, assets use aligned register rows, and document templates use a searchable list. Document libraries and project folders use a sidebar list with a mobile selector. Record filters retain pressed-button semantics; document list/grid preferences remain available.
+
+The main application now uses `apps/web/src/design/WorkbenchTabs.tsx` for Home, Finance, project detail and client project sections. Workspace and record-level tracks have distinct hierarchy, explicit tab/panel relationships, roving keyboard focus, manual activation, count/status support, disabled states and bounded horizontal scrolling. Panels mount on first activation and can retain local forms while hidden; Finance overview reloads when revisited, while client forms retain their existing persisted-draft behaviour. Identity and context boundaries remain with the callers.
+
+Production source scope: `apps/web/src/main.tsx`, `apps/web/src/InboxDashboard.tsx`, `apps/web/src/FinanceWorkspace.tsx`, `apps/web/src/BusinessWorkspace.tsx`, `apps/web/src/ClientWorkspace.tsx`, `apps/web/src/design/WorkbenchTabs.tsx`, `apps/web/src/design/PageParts.tsx`, `apps/web/src/design/OverviewPanels.tsx`, `apps/web/src/design/surfaces.css` and `apps/web/src/design/pages.css`. Shared tokens, the CSS entry, chrome controls, backend interfaces and migrations are unchanged.
+
+`apps/web/src/InboxDashboard.tsx` now composes the active Home screen: scope and refresh context, existing signals, an asymmetric decision/follow-up split, then Overview, Records, Activity and Evidence panels filtered by existing permissions and snapshot scope. Decisions remain visible while the workbench changes, and an unsent decision reason survives a lens change when its request remains in view. Portfolio, financial context and new record/evidence surfaces are solid; existing glass cards and the unchanged rail/header retain their current treatment. No trends, balances or records were invented.
+
+Focused browser coverage lives in `tests/browser/workbench.spec.ts`, including draft retention, identity separation, permission-driven tab removal, focus recovery, overflow, narrow layouts, enlarged text, both themes and forced-colour selection. Synthetic screenshots are written to `.validation/workbench-*`. Existing documentation validation failures in `docs/STATE.md` and `docs/CLIENT_DELIVERY_IMPLEMENTATION.md` are deliberately left unchanged at the owner's request. Local UI evidence does not establish hosted acceptance.

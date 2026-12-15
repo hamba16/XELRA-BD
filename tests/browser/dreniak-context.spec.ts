@@ -45,7 +45,7 @@ test('division and combined views retain linked sample records, totals and revie
     await page.getByRole('button', { name: /P014.*Kampala infrastructure survey/ }).click();
     const project = page.getByRole('region', { name: 'Project details', exact: true });
     await expect(project).toContainText('Which survey levels and drawing revision support the proposed drainage alignment?');
-    await project.getByRole('button', { name: 'Milestones', exact: true }).click();
+    await project.getByRole('tab', { name: /^Milestones/ }).click();
     await expect(project.getByText('Drainage options review', { exact: true })).toBeVisible();
     await expect(project).toContainText('UGX 24,000,000');
     await navigate(page, 'Engineering');

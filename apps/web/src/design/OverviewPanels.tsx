@@ -16,8 +16,8 @@ export function OverviewPanels({ data, showAssets, showFinance, onAssets, onFina
   const budget = data.projects.reduce((sum, project) => sum + project.budget_ugx, 0);
   const actual = data.projects.reduce((sum, project) => sum + project.actual_ugx, 0);
   if (!showAssets && !showFinance) return null;
-  return <details className="overview-more"><summary>More · portfolio and financial context</summary><div className="family-panels">
-    {showAssets && <Panel id="overview-portfolio" title="Asset portfolio" action={<button onClick={onAssets}>Open assets</button>}>
+  return <div className="family-panels">
+    {showAssets && <Panel solid id="overview-portfolio" title="Asset portfolio" action={<button onClick={onAssets}>Open assets</button>}>
       <p className="muted">Loaded authorised portfolio records, grouped by category.</p>
       {assets.length ? <>
         <div className="portfolio-chart">
@@ -32,16 +32,16 @@ export function OverviewPanels({ data, showAssets, showFinance, onAssets, onFina
         <h3>Locations</h3><ul>{assets.slice(0, 8).map(asset => <li key={asset.id}>{asset.title}: {asset.data.location || "Location not recorded"}</li>)}</ul>
       </> : <p>No portfolio records are available in this snapshot. Open assets to view the register or add an authorised record.</p>}
     </Panel>}
-    {showAssets && conditions.size > 0 && <Panel id="overview-condition" title="Asset condition">
+    {showAssets && conditions.size > 0 && <Panel solid id="overview-condition" title="Asset condition">
       <ul>{[...conditions].map(([condition, count]) => <li key={condition}><span className="status">{condition}</span> {count}</li>)}</ul>
       <p className="muted">Only assets with a recorded condition are included.</p>
     </Panel>}
-    {showFinance && <Panel id="overview-finance" title="Finance snapshot" action={<button onClick={onFinance}>Open finance</button>}>
+    {showFinance && <Panel solid id="overview-finance" title="Finance snapshot" action={<button onClick={onFinance}>Open finance</button>}>
       <p>Budget and recorded cost of loaded authorised projects. Cash balances and payment confirmation remain in Finance.</p>
       {data.projects.length ? <>
         {budget > 0 && <><p>{Math.round(actual / budget * 100)}% of project budget recorded</p><progress value={Math.min(actual, budget)} max={budget} aria-label="Recorded project cost against budget" /></>}
         <table><caption>Project financial context</caption><tbody><tr><th scope="row">Budget</th><td>{budget ? ugxShort(budget) : "Not recorded"}</td></tr><tr><th scope="row">Recorded cost</th><td>{ugxShort(actual)}</td></tr></tbody></table>
       </> : <p>No authorised project financial records are available yet.</p>}
     </Panel>}
-  </div></details>;
+  </div>;
 }

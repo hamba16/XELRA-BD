@@ -6,6 +6,7 @@ import { CountryChip } from './CountryControls';
 import { formatLegacyUgx } from './money';
 import { openWorkspace } from './workspace-links';
 import DeliveryWork from './DeliveryWork';
+import { WorkbenchTabs } from './design/WorkbenchTabs';
 
 type Props = { backend: Backend; data: Snapshot; onChanged: () => void };
 type Client = { id: string; name: string; division: string; owner_id: string | null; owner_name: string | null; notes: string; version: number; projects: { code: string; title: string; status: string; progress: number; country_code: string | null; overdue_milestones: number; last_update: string | null }[] };
@@ -47,8 +48,9 @@ export function ClientDashboard({ backend, data, onChanged, discussion }: Props 
   <LoadState {...projects} />
   {active ? <><label>Your project<select aria-label="Your project" value={active} onChange={e => { setSelected(e.target.value); history.replaceState({}, '', `/projects?project=${encodeURIComponent(e.target.value)}`); }}>{visible.map(p => <option key={p.code} value={p.code}>{p.code} · {p.title}</option>)}{selected && !visible.some(p => p.code === selected) && <option value={selected}>{selected}</option>}</select></label>
    {(projectOffset > 0 || projects.data?.has_more) && <div className="actions"><button disabled={!projectOffset} onClick={() => { setProjectOffset(value => value - 50); setSelected(''); }}>Previous projects</button><button disabled={!projects.data?.has_more} onClick={() => { setProjectOffset(value => value + 50); setSelected(''); }}>Next projects</button></div>}
-   <nav className="project-tabs" aria-label="Client project sections">{sections.map(([id,label]) => <button key={id} type="button" aria-pressed={section === id} onClick={() => setSection(id)}>{label}</button>)}</nav>
-   {section === 'messages' ? discussion(active) : <ProjectDelivery key={`delivery-${active}`} backend={backend} data={data} project={active} section={section} onChanged={onChanged} />}</>
+   <WorkbenchTabs key={`${data.profile.id}:${active}`} level="panel" label="Client project sections" value={section} onChange={setSection} tabs={sections.map(([value, label]) => ({
+    value, label, retain: false, content: value === 'messages' ? discussion(active) : <ProjectDelivery backend={backend} data={data} project={active} section={value} onChanged={onChanged} />,
+   }))} /></>
    : !projects.loading && !projects.error && <div className="empty"><h3>No published project is available yet.</h3><p>Your project appears once Dreniak has confirmed your membership, published the project and recorded the required payment. Contact your project team or use Helpdesk if you expected access.</p></div>}
  </section>;
 }

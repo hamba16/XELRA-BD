@@ -9,6 +9,7 @@ import type { FinanceChartStyle } from "./workspace-preferences";
 import { formatLegacyUgx } from "./money";
 import { WORKSPACE_EMPTY_STATES } from "./reference/empty-states";
 import { FigureRow, Panel } from './design/PageParts';
+import { WorkbenchTabs } from './design/WorkbenchTabs';
 
 type Props = { backend: Backend; data: Snapshot };
 const money = (amount: number) => Number.isSafeInteger(amount) ? formatLegacyUgx(amount) : "Unavailable";
@@ -183,11 +184,11 @@ function FinanceOverview({ backend, data, chartStyle, onTab }: Props & { chartSt
       { label: "Bills due in 14 days", value: records.error ? "—" : billsDue },
     ]} />
     <div className="calm-row">
-      <Panel id="finance-cashflow" title="Cash flow · next 13 weeks">
+      <section className="finance-context" aria-labelledby="finance-cashflow"><h2 id="finance-cashflow">Cash flow · next 13 weeks</h2>
         <p className="finance-empty-chart">{cashUnset
           ? "Appears once an opening balance is recorded. It projects budget burn, billing, payroll and approved requisitions forward."
           : "The 13-week forecast is not built yet. The opening balance is recorded."}</p>
-      </Panel>
+      </section>
       <Panel id="finance-payroll" title={period ? `Payroll · ${text(period.title)}` : "Payroll"} quiet action={onTab && <button type="button" className="calm-link" onClick={() => onTab("payroll")}>Open payroll →</button>}>
         <ol className="calm-steps" aria-label="Payroll steps">{["Prepare", "Approve", "Lock", "Pay"].map((step, i) =>
           <li key={step} className={i < stepIndex ? "is-done" : i === stepIndex ? "is-current" : undefined}><i aria-hidden="true">{i + 1}</i>{step}</li>)}</ol>
@@ -229,7 +230,8 @@ export default function FinanceWorkspace({ ...props }: Props & { chartStyle: Fin
   const personal = !["finance.read", "finance.manage", "payroll.read"].some(p => perms.includes(p));
   const [tab, setTab] = useState(personal ? "records" : "overview");
   const tabs = personal ? ["records", "payroll"] : ["overview", "records", "payroll", ...(perms.includes("finance.read") ? ["journals", "reconciliation"] : [])];
-  return <div className="workflow-stack"><div className="calm-segmented" role="group" aria-label="Finance workspace">{tabs.map(t => <button key={t} type="button" aria-pressed={tab === t} onClick={() => setTab(t)}>{t[0].toUpperCase() + t.slice(1)}</button>)}</div>
-    {tab === "overview" ? <FinanceOverview {...props} onTab={setTab} /> : tab === "records" ? <FinancialRecords {...props} /> : tab === "payroll" ? <Payroll {...props} /> : tab === "journals" ? <Journals {...props} /> : <Reconciliation profileId={props.data.profile.id} />}
-  </div>;
+  return <WorkbenchTabs label="Finance workspace" value={tab} onChange={setTab} tabs={tabs.map(value => ({
+    value, label: value[0].toUpperCase() + value.slice(1), retain: value !== "overview",
+    content: value === "overview" ? <FinanceOverview {...props} onTab={setTab} /> : value === "records" ? <FinancialRecords {...props} /> : value === "payroll" ? <Payroll {...props} /> : value === "journals" ? <Journals {...props} /> : <Reconciliation profileId={props.data.profile.id} />,
+  }))} />;
 }

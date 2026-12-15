@@ -202,8 +202,8 @@ test("dark workspace pages and nested workflows retain contrast and mobile reflo
   await page.getByText('Manage project', { exact: true }).click();
   await page.getByText('Manage project', { exact: true }).click();
   await expect(page.getByLabel('Title', { exact: true }).first()).toHaveValue('Kept project edit');
-  await page.getByRole('button', { name: 'Milestones', exact: true }).click();
-  await page.getByRole('button', { name: 'Activity', exact: true }).click();
+  await page.getByRole('tab', { name: /^Milestones/ }).click();
+  await page.getByRole('tab', { name: /^Activity/ }).click();
   await navigate(page, 'people');
   await page.getByRole('group', { name: 'People' }).getByRole('button').first().click();
   await page.getByText('Manage employment and leave', { exact: true }).click();
@@ -261,7 +261,7 @@ for (const width of [360, 768, 1440]) {
     ] as const) {
       await navigate(page, route);
       for (const tab of tabs) {
-        await page.getByRole("group", { name: group }).getByRole("button", { name: tab, exact: true }).click();
+        await page.getByRole(route === "finance" ? "tablist" : "group", { name: group }).getByRole(route === "finance" ? "tab" : "button", { name: tab, exact: true }).click();
         await expect(page.locator('main').getByText(/^Loading/)).toHaveCount(0);
         if (capture) await page.screenshot({ path: `.validation/ui/${capture}/${route}-${tab.toLowerCase()}-${width}.png`, fullPage: true, animations: 'disabled' });
         if (capture !== "before") expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${route}/${tab}`).toBe(true);

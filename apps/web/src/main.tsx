@@ -7,6 +7,7 @@ import {
   type Approval,
 } from "../../../packages/lab/src/ui/ApprovalCard";
 import { OverviewPanels } from "./design/OverviewPanels";
+import { InboxDashboard } from "./InboxDashboard";
 import { CommandPalette, type PaletteCommand } from "./design/CommandPalette";
 import { type Command } from "../../../packages/lab/src/ui/commands";
 import { Outbox } from "../../../packages/lab/src/lib/offline-queue";
@@ -1431,14 +1432,16 @@ function App() {
             );
             const oldest = pending.length ? Math.floor((Date.now() - Math.min(...pending.map((r) => new Date(r.created_at).getTime()))) / 86400000) : null;
             return (
-              <div className={`home-calm${bothDivisions ? " is-director" : ""}`}>
-                <Suspense fallback={<p role="status">Loading actions…</p>}><ActionCentre backend={scopedBackend!} data={data} queueCount={queueCount} /></Suspense>
-                {bothDivisions && (
+              <InboxDashboard key={data.profile.id}
+                context={`${lens === "combined" ? "Combined divisions" : lens === "eng" ? "Engineering" : "Asset Management"} · ${data.region || "All regions"}`}
+                pending={pending.length} queueCount={queueCount} refreshing={loading} onRefresh={() => void refresh()}
+                actionCentre={<Suspense fallback={<p role="status">Loading actions…</p>}><ActionCentre backend={scopedBackend!} data={data} queueCount={queueCount} /></Suspense>}
+                signals={bothDivisions && (
                   <Suspense fallback={<p role="status">Loading…</p>}>
                     <MorningBoard showFinance={managesFinance} showPeople={managesPeople} backend={scopedBackend!} pending={pending.length} oldestDays={oldest} onOpenFinance={() => nav("finance")} />
                   </Suspense>
                 )}
-                <div className={`home-row-top${bothDivisions ? " has-pulse" : ""}`}>
+                decisions={
                   <section className={`home-card home-focus x-glass${bothDivisions ? pending.length ? " is-deciding" : " is-clear" : ""}`} aria-labelledby="home-waiting">
                     <header className="home-card-head">
                       <h2 id="home-waiting" className={pending.length ? "home-badge" : undefined}>
@@ -1490,10 +1493,11 @@ function App() {
                       )}
                     </div>
                   </section>
-                  {bothDivisions
+                }
+                attention={bothDivisions
                     ? <Suspense fallback={<p role="status">Loading…</p>}><NeedsAttention backend={backend} onOpenRequests={() => nav("requests")} onOpenRegisters={() => nav("people")} /></Suspense>
-                    : activity}
-                </div>
+                    : undefined}
+                overview={<>
                 {bothDivisions && lens === "combined" && (
                   <section className="division-panels is-calm" aria-label="Divisions at a glance">
                     {(["ENG", "AMG"] as const).map((division) => {
@@ -1544,7 +1548,7 @@ function App() {
                     })}
                   </section>
                 )}
-                {!bothDivisions && <div className="family-panels">
+                {(!bothDivisions || lens !== "combined") && <div className="family-panels">
                   {can("records.read") && <Panel id="overview-upcoming" title="Upcoming">
                     {data.records.filter(r => r.expires_on).length ? <ul className="calm-list">{data.records.filter(r => r.expires_on).sort((a,b) => a.expires_on!.localeCompare(b.expires_on!)).slice(0,5).map(r => <li key={r.id}><strong>{r.title}</strong><p>{r.expires_on} · {label(r.status)}</p></li>)}</ul> : <p>No dated register activities are available. Add a due date in the register workspace.</p>}
                     <button onClick={() => nav("people")}>Open registers</button>
@@ -1553,9 +1557,21 @@ function App() {
                     {projects.length ? <ul className="calm-list">{projects.slice(0,5).map(p => <li key={p.code}><strong>{p.title}</strong><p>{p.progress}% complete · {ugxShort(p.actual_ugx)} spent{p.budget_ugx ? ` of ${ugxShort(p.budget_ugx)}` : " · Budget unavailable"}</p><progress value={p.progress} max={100} aria-label={`${p.title} progress`} /></li>)}</ul> : <p>No authorised projects are available yet.</p>}
                   </Panel>}
                 </div>}
-                {!bothDivisions && <OverviewPanels data={data} showAssets={canSee.amg && can("records.read")} showFinance={managesFinance} onAssets={() => nav("assets")} onFinance={() => nav("finance")} />}
-                {bothDivisions && activity}
-                {!bothDivisions && dashboardActions.length > 0 && (
+                <OverviewPanels data={{ ...data, projects, records: data.records.filter(row => lens === "combined" || row.division === (lens === "eng" ? "ENG" : "AMG")) }} showAssets={canSee.amg && lens !== "eng" && can("records.read")} showFinance={managesFinance} onAssets={() => nav("assets")} onFinance={() => nav("finance")} />
+                {!bothDivisions && !can("records.read") && !can("projects.read") && projects.length === 0 && <p className="notice">Your requests and activity are available in this workspace. No project or register records are assigned to this view.</p>}
+                </>}
+                activity={activity}
+                recordCount={projects.length}
+                records={(can("projects.read") || projects.length > 0) && <Panel solid id="workbench-projects" title="Projects in view" action={<button onClick={() => nav("projects")}>Open project register</button>}>
+                  <p>Loaded projects in the selected division and region.</p>
+                  {projects.length ? <ul className="calm-list">{projects.map(project => <li key={project.code}><strong>{project.code} · {project.title}</strong><span>{project.division} · {project.progress}% recorded progress</span><progress value={project.progress} max={100} aria-label={`${project.title} progress`} /><button onClick={() => nav("projects", `project=${encodeURIComponent(project.code)}`)}>Open {project.code}</button></li>)}</ul> : <p>No authorised project records are available in this view.</p>}
+                </Panel>}
+                documentCount={documents.length}
+                evidence={(can("documents.read") || documents.length > 0) && <Panel solid id="workbench-documents" title="Document evidence" action={<button onClick={() => nav("documents")}>Open documents</button>}>
+                  <p>Loaded documents in the selected division and region. Document access is checked when opened.</p>
+                  {documents.length ? <ul className="calm-list">{documents.map(document => <li key={document.id}><strong>{document.doc_no} · {document.title}</strong><span>{label(document.status)}</span><button onClick={() => nav("documents", `document=${encodeURIComponent(document.id)}`)}>Open {document.doc_no}</button></li>)}</ul> : <p>No authorised documents are available in this view.</p>}
+                </Panel>}
+                quickActions={!bothDivisions && dashboardActions.length > 0 && (
                   <section className="home-card x-glass" aria-labelledby="quick-actions-heading">
                     <header className="home-card-head"><h2 id="quick-actions-heading">Start something</h2></header>
                     <div className="quick-action-grid">
@@ -1568,7 +1584,7 @@ function App() {
                     </div>
                   </section>
                 )}
-              </div>
+              />
             );
           })()}
           {page === "requests" && <Suspense fallback={<p role="status">Loading…</p>}><RequestsOverview backend={backend} data={data} onDecide={decide} /></Suspense>}

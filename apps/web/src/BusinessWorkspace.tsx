@@ -13,6 +13,7 @@ import { Action, DivisionField, LoadState, Records, RpcForm, Timeline, options, 
 import { parseCsv } from "../../../packages/lab/src/lib/finance";
 import { acknowledgementSla, type WorkingCalendar } from "../../../packages/lab/src/lib/working-calendar";
 import { CountUp } from "./design/Animate";
+import { WorkbenchTabs } from "./design/WorkbenchTabs";
 import { Chip, DIVISION_NAME, DIVISION_TONE, FigureRow, Panel, Segmented, dayMonth, daysFromToday, ugxShort } from "./design/PageParts";
 
 type Props = { backend: Backend; data: Snapshot; onChanged: () => void };
@@ -205,15 +206,11 @@ function ProjectDetail({ backend, data, code, onChanged }: Props & { code: strin
       <div><dt>Budget remaining</dt><dd>{amount(p.variance_ugx)}</dd></div>
     </dl>
     {p.health && <p className="muted">Project health: {({ green: "On track", amber: "Needs attention", red: "At risk" } as Record<string, string>)[String(p.health)] || text(p.health)}</p>}
-    <nav className="project-tabs" aria-label="Project sections">
-      {["overview", "milestones", "activity"].map(value => (
-        <button key={value} type="button" aria-pressed={tab === value} onClick={() => setTab(value)}>
-          {value === "overview" ? "Overview" : value === "milestones" ? "Milestones" : "Activity"}
-        </button>
-      ))}
-    </nav>
-    {tab === "overview" && <p className="muted">Project details, budget and progress are shown above. Milestones and activity are available in their tabs.</p>}
-    {tab === "milestones" && <Records rows={detail.data!.milestones} columns={[["title", "Milestone"], ["due_on", "Due"], ["completed_at", "Completed"]]} />}
+    <WorkbenchTabs level="panel" label="Project sections" value={tab} onChange={setTab} tabs={[
+      { value: "overview", label: "Overview", content: <p className="muted">Project details, budget and progress are shown above. Milestones and activity are available in their tabs.</p> },
+      { value: "milestones", label: "Milestones", count: detail.data!.milestones.length, content: <Records rows={detail.data!.milestones} columns={[["title", "Milestone"], ["due_on", "Due"], ["completed_at", "Completed"]]} /> },
+      { value: "activity", label: "Activity", count: detail.data!.timeline.length, content: <Timeline events={detail.data!.timeline} /> },
+    ]} />
     {manage && <details className="workflow-disclosure"><summary>Manage project</summary><div className="workflow-stack">
       {detail.data!.milestones.filter(m => !m.completed_at).map(m => <Action key={String(m.id)} backend={backend} name="save_milestone" args={{ p_project: code, p_id: m.id, p_title: m.title, p_due: m.due_on, p_completed: true, p_published: m.published }} onDone={refresh}>Complete {text(m.title)}</Action>)}
       <RpcForm key={String(p.version)} backend={backend} profile={data.profile} name="save_project" initialKey={`${code}:${p.version}`} title="Project administration" fields={[
@@ -227,7 +224,7 @@ function ProjectDetail({ backend, data, code, onChanged }: Props & { code: strin
       <RpcForm backend={backend} profile={data.profile} name="assign_project_member" initialKey={code} title="Grant time-limited project membership" fields={[
         { name: "p_person", label: "Person", options: personOptions(data), required: true }, { name: "expiry", label: "Access expires on (UTC)", type: "date", required: true },
       ]} build={v => ({ p_project: code, p_person: v.p_person, p_expires: `${v.expiry}T23:59:59Z` })} onSaved={refresh} />
-  </div></details>}{(data.profile.principal === "auditor" || data.profile.permissions.includes("audit.finding.approve")) && <AuditorFindings backend={backend} data={data} code={code} onChanged={onChanged} />}{data.profile.principal !== "auditor" && <ProjectThread backend={backend} data={data} code={code} onChanged={onChanged} />}{tab === "activity" && <Timeline events={detail.data!.timeline} />}
+  </div></details>}{(data.profile.principal === "auditor" || data.profile.permissions.includes("audit.finding.approve")) && <AuditorFindings backend={backend} data={data} code={code} onChanged={onChanged} />}{data.profile.principal !== "auditor" && <ProjectThread backend={backend} data={data} code={code} onChanged={onChanged} />}
     <ProjectDelivery backend={backend} data={data} project={code} onChanged={onChanged} />
   </>}</section>;
 }

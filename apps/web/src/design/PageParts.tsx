@@ -43,10 +43,10 @@ export function FigureRow({ items, label = "Key figures" }: { items: Figure[]; l
   </section>;
 }
 
-export function Panel({ id, title, action, quiet = false, className = "", children }: {
-  id: string; title: ReactNode; action?: ReactNode; quiet?: boolean; className?: string; children?: ReactNode;
+export function Panel({ id, title, action, quiet = false, solid = false, className = "", children }: {
+  id: string; title: ReactNode; action?: ReactNode; quiet?: boolean; solid?: boolean; className?: string; children?: ReactNode;
 }) {
-  return <section className={`calm-panel${quiet ? " is-quiet" : ""}${className ? ` ${className}` : ""}`} aria-labelledby={id}>
+  return <section className={`${solid ? "workbench-surface" : "calm-panel"}${quiet ? " is-quiet" : ""}${className ? ` ${className}` : ""}`} aria-labelledby={id}>
     <header className="calm-panel-head"><h2 id={id}>{title}</h2>{action}</header>
     {children}
   </section>;

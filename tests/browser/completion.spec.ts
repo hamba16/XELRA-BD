@@ -39,7 +39,7 @@ test("checklist templates produce completable runs and registers keep lifecycle 
   await expect(page.getByRole("row").filter({ hasText: "Survey kit" })).toContainText("inactive");
 });
 test("reconciliation reviews a many-to-one group and exports its history", async ({ page }) => {
-  await login(page); await page.getByRole("button", { name: "Finance", exact: true }).click(); await page.getByRole("button", { name: "Reconciliation", exact: true }).click();
+  await login(page); await page.getByRole("button", { name: "Finance", exact: true }).click(); await page.getByRole("tab", { name: "Reconciliation", exact: true }).click();
   const header = "reference,date,amount,description\n";
   await page.getByLabel("Bank CSV").setInputFiles({ name: "bank.csv", mimeType: "text/csv", buffer: Buffer.from(header + "B,2026-11-01,300,Settlement") });
   await page.getByLabel("Ledger CSV").setInputFiles({ name: "ledger.csv", mimeType: "text/csv", buffer: Buffer.from(header + "L1,2026-11-01,100,First bill\nL2,2026-11-02,200,Second bill") });
