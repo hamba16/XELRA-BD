@@ -45,6 +45,7 @@ test('document portal filters and facets stay inside each caller\'s document sco
     await verifiedDocument(db, as, value, id(2), report);
     await as(id(2), () => value('select api.submit_document($1)', [report]));
     await as(id(1), () => value('select api.release_document($1)', [report]));
+    await as(id(1), () => value('select api.set_document_audience($1,true,1)', [report]));
     await db.exec("update work.projects set published=true,payment_recorded_at=now() where code='P014'");
     const client = await lib(5, "select api.document_library('', 'all', null, null, 'ANY')");
     assert.deepEqual(client.items.map(d => d.title), ['Portal survey report']);

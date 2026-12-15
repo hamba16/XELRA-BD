@@ -6,6 +6,7 @@ const names = new Set(["create_ticket", "ticket_page", "ticket_detail", "reply_t
 export function createWorkflowSamples(profile: Profile, snapshot: Snapshot) {
   for (const name of ["audit_finding_page", "submit_audit_finding", "dashboard", "health", "set_support_calendar", "assign_project_member", "project_thread", "post_project_message", "timesheet_page", "save_timesheet", "submit_timesheet", "export_audit_archive", "verify_audit_archive"]) names.add(name);
   for (const name of ['regional_register_page', 'regional_financial_page', 'regional_dashboard', 'assign_country']) names.add(name);
+  for (const name of ['client_invoices', 'publish_client_invoice', 'record_client_receipt']) names.add(name);
   const tables = new Map<string, Row[]>();
   const table = (name: string) => { if (!tables.has(name)) tables.set(name, []); return tables.get(name)!; };
   const can = (permission: string) => profile.permissions.includes(permission);
@@ -115,6 +116,27 @@ export function createWorkflowSamples(profile: Profile, snapshot: Snapshot) {
       const country = regional ? sampleRegion(a.p_country) : undefined;
       if (regional) name = name.slice('regional_'.length);
       switch (name) {
+        case 'client_invoices': {
+          if (!snapshot.projects.some(p => p.code === a.p_project)) throw Error('This project is not available to you.');
+          return structuredClone(table('financial').filter(r => r.kind === 'invoice' && r.project === a.p_project && (can('finance.read') || (profile.principal === 'client' && r.client_visible && r.status === 'released'))).map(r => {
+            const paid = table('receipts').filter(p => p.invoice === r.id).reduce((sum, p) => sum + Number(p.amount), 0);
+            return { id: r.id, title: r.title, number: r.number || r.id, total_ugx: r.total_ugx, status: r.status, version: r.version, client_visible: r.client_visible, due_on: r.due_on, document_id: r.document_id, recorded_paid_ugx: paid, outstanding_ugx: Number(r.total_ugx) - paid };
+          }));
+        }
+        case 'publish_client_invoice': {
+          require('finance.manage'); const r = find('financial', a.p_id);
+          if (r.kind !== 'invoice' || r.version !== a.p_version) throw Error('This invoice changed. Refresh before publishing.');
+          if (a.p_visible && !snapshot.documents.some(d => d.id === r.document_id && d.project === r.project && d.status === 'released' && d.external_shared && d.doc_no.split('-')[3] === 'INV')) throw Error('Link a released, externally shared invoice document in this project first.');
+          r.client_visible = Boolean(a.p_visible); if (a.p_visible) r.status = 'released'; r.version = Number(r.version) + 1; return r.version;
+        }
+        case 'record_client_receipt': {
+          require('finance.manage'); const r = find('financial', a.p_invoice), previous = table('receipts').find(p => p.id === a.p_id);
+          if (previous) { if (previous.invoice === r.id && previous.amount === a.p_amount && previous.reference === a.p_reference && previous.received === a.p_received) return previous.id; throw Error('This payment identifier is already in use.'); }
+          const paid = table('receipts').filter(p => p.invoice === r.id).reduce((sum, p) => sum + Number(p.amount), 0);
+          if (r.status !== 'released' || !Number.isSafeInteger(a.p_amount) || Number(a.p_amount) <= 0 || Number(a.p_amount) > Number(r.total_ugx) - paid || !String(a.p_reference || '').trim() || !a.p_received || String(a.p_received) > new Date().toISOString().slice(0,10)) throw Error('Provide a valid receipt within the remaining invoice balance.');
+          if (table('receipts').some(p => p.invoice === r.id && p.reference === a.p_reference)) throw Error('This payment reference is already recorded.');
+          table('receipts').push({ id: a.p_id, invoice: r.id, amount: a.p_amount, reference: a.p_reference, received: a.p_received }); return a.p_id;
+        }
         case "audit_finding_page": if (profile.principal !== "auditor" && !can("audit.finding.approve")) throw Error("An active auditor seat is required."); if (!snapshot.projects.some(project => project.code === a.p_project)) throw Error("This project is not available to your seat."); return structuredClone(table("findings").filter(f => f.project === a.p_project));
         case "submit_audit_finding": if (profile.principal !== "auditor") throw Error("An active auditor seat is required."); if (!snapshot.projects.some(project => project.code === a.p_project)) throw Error("This project is not available to your seat."); return add("findings", { project: a.p_project, title: a.p_title, body: a.p_body, seat_holder: profile.name, initials: profile.name.split(" ").map(s => s[0]).slice(0, 2).join(""), approval_status: "pending" }).id;
         case "dashboard": {

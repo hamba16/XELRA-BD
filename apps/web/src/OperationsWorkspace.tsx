@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Backend, Snapshot } from "./data";
 import { Registers, Checklists } from "./BusinessWorkspace";
 import { FinancialRecords } from "./FinanceWorkspace";
+import DeliveryWork from './DeliveryWork';
 
 export default function OperationsWorkspace({ mode, backend, data, onChanged, onDocuments }: {
   mode: "work-orders" | "maintenance" | "procurement" | "inventory";
@@ -10,6 +11,7 @@ export default function OperationsWorkspace({ mode, backend, data, onChanged, on
   const [tab, setTab] = useState("records");
   const supplierAccess = data.profile.permissions.includes("suppliers.manage");
   return <div className="workflow-stack">
+    {(mode === 'work-orders' || mode === 'maintenance') && <DeliveryWork backend={backend} data={data} kind={mode === 'maintenance' ? 'maintenance' : 'delivery'} onChanged={onChanged} />}
     <section className="calm-panel">
       <h2>{mode === "work-orders" ? "Project work and quality checks" : mode === "maintenance" ? "Asset maintenance tasks" : mode === "inventory" ? "Equipment and custody register" : "Purchasing workspace"}</h2>
       <p>{mode === "work-orders" ? "Create reusable project checklists, assign owners and due dates, and track each task to completion. Use the subject to identify the project or work package." : mode === "maintenance" ? "Use asset checklists for inspections and maintenance work. Record the asset reference, responsible person and due date, then complete the verified tasks." : mode === "inventory" ? "Record equipment, its identifying details and location. Open a record to update its condition, assign custody and review the history." : "Prepare requisitions with line items, supplier references and supporting documents. Submit requisitions to the existing approval workflow and follow their status."}</p>

@@ -60,6 +60,7 @@ const testProfiles = [
     permissions: [],
     divisions: ["COR"],
   },
+  { id: 'test-client', name: 'Sample Client', principal: 'client', permissions: [], divisions: ['ENG'] },
 ];
 export default defineConfig({
   testDir: "tests/browser",

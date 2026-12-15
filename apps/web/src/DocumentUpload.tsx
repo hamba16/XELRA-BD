@@ -1,16 +1,19 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { liveFileDelivery, type DocumentRow, type Profile } from './data';
 import { LocalFileStore, type StoredFile } from './local-files';
+import { fileSize } from './DocumentReader';
 import type { UploadContext } from './file-delivery';
 
 interface Pending { id: string; expected: string | null }
 export default function DocumentUpload({ profile, document, onSaved, deliver }: {
   profile: Profile; document: DocumentRow; onSaved: () => void;
-  deliver?: (file: StoredFile, context: UploadContext) => Promise<unknown>;
+  deliver?: (file: StoredFile, context: UploadContext, signal?: AbortSignal) => Promise<unknown>;
 }) {
   const key = `xelra-document-upload:${profile.id}:${document.id}`;
   const [pending, setPending] = useState<Pending | null>(null), [file, setFile] = useState<StoredFile | null>(null);
   const [busy, setBusy] = useState(false), [error, setError] = useState(''), [status, setStatus] = useState('');
+  const controller = useRef<AbortController | null>(null);
+  useEffect(() => () => controller.current?.abort(), []);
   useEffect(() => {
     let current = true;
     void (async () => {
@@ -37,17 +40,19 @@ export default function DocumentUpload({ profile, document, onSaved, deliver }: 
       } catch (e) { setError((e as Error).message); setStatus(''); } finally { setBusy(false); }
     }} /></label>
     <small>Up to 20 MB. Replacing a draft file does not change earlier revisions.</small>
-    {file && pending && <><span>{file.name}</span><div className="actions">
+    {file && pending && <><span><span>{file.name}</span> · {fileSize(file.size)}</span><div className="actions">
       <button disabled={busy} onClick={async () => {
         setBusy(true); setError(''); setStatus('Uploading and verifying private file…');
+        controller.current = new AbortController();
         try {
-          await (deliver || liveFileDelivery(profile.id).upload)(file, { purpose: 'document', record: document.id, expected: pending.expected });
+          await (deliver || liveFileDelivery(profile.id).upload)(file, { purpose: 'document', record: document.id, expected: pending.expected }, controller.current.signal);
           await new LocalFileStore(profile.id).remove(pending.id);
           localStorage.removeItem(key);
           setFile(null); setPending(null); setStatus('File verified and attached.'); onSaved();
-        } catch (e) { setError((e as Error).message); setStatus('Saved on this device. Retry when ready.'); }
-        finally { setBusy(false); }
+        } catch (e) { setError(controller.current?.signal.aborted ? 'Upload interrupted. Retry to confirm whether the file was attached.' : (e as Error).message); setStatus('Saved on this device. Retry when ready.'); }
+        finally { controller.current = null; setBusy(false); }
       }}>{busy ? 'Uploading…' : 'Upload saved file'}</button>
+      {busy && <button type="button" onClick={() => controller.current?.abort()}>Stop upload</button>}
       <button disabled={busy} onClick={async () => {
         try { await new LocalFileStore(profile.id).remove(pending.id); localStorage.removeItem(key); setPending(null); setFile(null); setStatus('Saved upload discarded. The attached document is unchanged.'); setError(''); }
         catch (e) { setError((e as Error).message); }

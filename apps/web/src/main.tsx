@@ -50,6 +50,7 @@ import { LocalFileStore, compressPhoto, fileDigest, type StoredFile } from "./lo
 const AssetWorkspace = lazy(() => import("./AssetWorkspace"));
 const EngineeringWorkspace = lazy(() => import("./EngineeringWorkspace"));
 const BusinessWorkspace = lazy(() => import("./BusinessWorkspace"));
+const ActionCentre = lazy(() => import('./ActionCentre'));
 const FinanceWorkspace = lazy(() => import("./FinanceWorkspace"));
 const SettingsWorkspace = lazy(() => import("./WorkspaceSettings"));
 const DocumentWorkspace = lazy(() => import("./DocumentWorkspace"));
@@ -137,6 +138,9 @@ function App() {
   const [mobileMenu, setMobileMenu] = useState(false);
   const notificationsDialog = useRef<HTMLDialogElement>(null);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [routeQuery, setRouteQuery] = useState(location.search);
+  const [recordSearch, setRecordSearch] = useState<Array<{ id: string; kind: string; label: string; link: string }>>([]);
+  const [recordSearchStatus, setRecordSearchStatus] = useState('');
   const [lastDecision, setLastDecision] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   useEffect(() => { if (notificationsOpen) notificationsDialog.current?.showModal(); else notificationsDialog.current?.close(); }, [notificationsOpen]);
@@ -185,6 +189,17 @@ function App() {
   const loadGeneration = useRef(0);
   const hasCountry = Boolean(data?.country);
   const scopedBackend = useMemo(() => backend && hasCountry ? regionBackend(backend, data?.region) : backend, [backend, hasCountry, data?.region]);
+  useEffect(() => {
+    let current = true; setRecordSearch([]); setRecordSearchStatus('');
+    if (!palette || !backend || query.trim().length < 2) return;
+    const timer = setTimeout(() => {
+      setRecordSearchStatus('Searching authorised records…');
+      void backend.rpc('workspace_search', { p_query: query.trim().slice(0,200), p_country: data?.region || null }).then(result => {
+        if (current) { setRecordSearch(result as typeof recordSearch); setRecordSearchStatus(''); }
+      }).catch((error: Error) => { if (current) setRecordSearchStatus(error.message); });
+    }, 250);
+    return () => { current = false; clearTimeout(timer); };
+  }, [palette, backend, query, data?.region]);
   async function refresh(b = backend, country: CountryCode | null = requestedRegion.current ?? null) {
     if (!b) return;
     const generation = ++loadGeneration.current;
@@ -239,7 +254,7 @@ function App() {
     } else { loadGeneration.current++; requestedRegion.current = undefined; setTheme("dark"); }
   }, [backend]);
   useEffect(() => {
-    const pop = () => { setPage(location.pathname.split("/")[1] || "inbox"); setPlanned(new URLSearchParams(location.search).get("planned") || ""); };
+    const pop = () => { setPage(location.pathname.split("/")[1] || "inbox"); setRouteQuery(location.search); setNotificationsOpen(false); setPlanned(new URLSearchParams(location.search).get("planned") || ""); };
     window.addEventListener("popstate", pop);
     return () => window.removeEventListener("popstate", pop);
   }, []);
@@ -383,6 +398,7 @@ function App() {
   }, [backend]);
   /** Opens a page; query ("library=div-ENG", "view=waiting") lands it on the right filter. */
   function nav(next: string, query = "") {
+    setRouteQuery(query ? `?${query}` : '');
     setPlanned("");
     setPage(next);
     setForm("");
@@ -888,6 +904,7 @@ function App() {
   const canFieldReport = data.profile.principal === "staff" || data.profile.principal === "contractor";
   // The command bar leads with what needs this person, then their projects, then the usual pages and actions.
   const paletteCommands: PaletteCommand[] = [
+    ...recordSearch.map(record => ({ id: `search-${record.id}`, group: record.kind, label: record.label, searchMatch: true, run: () => { const target = new URL(record.link, location.origin); if (target.origin === location.origin) nav(target.pathname.slice(1), target.search.slice(1)); setPalette(false); } })),
     ...pending.slice(0, 5).map((r) => ({ id: `decide-${r.id}`, group: "Needs you", label: `Review ${r.payload.title}${r.amount_ugx != null ? ` · UGX ${r.amount_ugx.toLocaleString("en-GB")}` : ""}`, run: () => nav("inbox") })),
     ...data.projects.slice(0, 8).map((p) => ({ id: `project-${p.code}`, group: "Projects", label: `Open ${p.code} · ${p.title}`, run: () => nav("projects", `project=${encodeURIComponent(p.code)}`) })),
     ...(canFieldReport ? [{ id: "new-field-report", group: "Create", label: "New field report", run: () => nav("capture", "new=1") }] : []),
@@ -1415,6 +1432,7 @@ function App() {
             const oldest = pending.length ? Math.floor((Date.now() - Math.min(...pending.map((r) => new Date(r.created_at).getTime()))) / 86400000) : null;
             return (
               <div className={`home-calm${bothDivisions ? " is-director" : ""}`}>
+                <Suspense fallback={<p role="status">Loading actions…</p>}><ActionCentre backend={scopedBackend!} data={data} queueCount={queueCount} /></Suspense>
                 {bothDivisions && (
                   <Suspense fallback={<p role="status">Loading…</p>}>
                     <MorningBoard showFinance={managesFinance} showPeople={managesPeople} backend={scopedBackend!} pending={pending.length} oldestDays={oldest} onOpenFinance={() => nav("finance")} />
@@ -1556,14 +1574,14 @@ function App() {
           {page === "requests" && <Suspense fallback={<p role="status">Loading…</p>}><RequestsOverview backend={backend} data={data} onDecide={decide} /></Suspense>}
           {page === "requests" && (
             <RequestWorkspace
-              key={`${data.profile.id}-${lens}`}
+              key={`${data.profile.id}-${lens}:${routeQuery}`}
               backend={backend}
               data={data}
               division={lens === "combined" ? null : lens === "eng" ? "ENG" : "AMG"}
               onChanged={() => refresh()}
             />
           )}
-          {page === "projects" && <Suspense fallback={<p>Loading workspace…</p>}><BusinessWorkspace key={`${data.profile.id}:${data.region || "all"}`} mode="projects" backend={scopedBackend!} data={data} onChanged={() => void refresh()} /></Suspense>}
+          {page === "projects" && <Suspense fallback={<p>Loading workspace…</p>}><BusinessWorkspace key={`${data.profile.id}:${data.region || "all"}:${routeQuery}`} mode="projects" backend={scopedBackend!} data={data} onChanged={() => void refresh()} /></Suspense>}
           {page === "engineering" && <Suspense fallback={<p>Loading Engineering…</p>}><EngineeringWorkspace key={`${data.profile.id}:${data.region || "all"}`}
             backend={scopedBackend!} data={data} onOpenDocuments={() => nav("documents", "library=div-ENG")} onOpenProjects={() => nav("projects", "division=ENG")}
             onOpenRequests={() => nav("requests", "view=waiting")} onOpenFieldReports={() => nav("capture")}
@@ -1572,7 +1590,7 @@ function App() {
             backend={scopedBackend!} data={data} onOpenDocuments={() => nav("documents", "library=div-AMG")} onOpenProjects={() => nav("projects", "division=AMG")}
             onOpenRequests={() => nav("requests", "view=waiting")} onDecide={decide} onRefresh={() => void refresh()} /></Suspense>}
           {page === "documents" && <Suspense fallback={<p>Loading documents…</p>}><DocumentWorkspace
-            key={`${data.profile.id}-${lens}:${data.region || "all"}`} backend={scopedBackend!} profile={data.profile}
+            key={`${data.profile.id}-${lens}:${data.region || "all"}:${routeQuery}`} backend={scopedBackend!} profile={data.profile}
             division={lens === "combined" ? null : lens === "eng" ? "ENG" : "AMG"}
             sampleMode={sampleMode} onChanged={() => void refresh()} tone={heroTone}
             onNewFieldReport={canFieldReport ? () => nav("capture") : undefined} /></Suspense>}
@@ -1689,6 +1707,7 @@ function App() {
         {notificationsOpen && <Suspense fallback={<p role="status">Loading notifications…</p>}><NotificationsCard backend={backend} /></Suspense>}
       </dialog>
       <CommandPalette dialog={dialog} commands={paletteCommands} query={query} onQuery={setQuery}
+        status={recordSearchStatus}
         onClose={() => setPalette(false)} onRun={command => command.run(nav)} />
       {canViewAs && (
         <dialog

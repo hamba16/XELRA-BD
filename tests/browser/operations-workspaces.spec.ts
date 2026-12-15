@@ -40,7 +40,7 @@ async function mount(page: Page, component: "Registers" | "Checklists" | "Financ
 
 test("fixed asset registers preserve structured details and unknown record data", async ({ page }) => {
   const record = { id: "sample-asset", module: "assets", division: "ENG", title: "Sample meter", version: 2, status: "active", expires_on: null, owner_id: "sample-operations-owner", data: { description: "Sample instrument", tag: "S-01", serial: "SAMPLE-02", location: "Sample store", category: "Survey", condition: "Good", retained: { note: "Keep this metadata" } } };
-  const host = await mount(page, "Registers", ["registers.manage"], { fixedModule: "assets" }, { register_page: [record], record_detail: { record, timeline: [], custody: [] }, update_record: 3 });
+  const host = await mount(page, "Registers", ["registers.manage"], { fixedModule: "assets" }, { register_page: [record], record_detail: { record, timeline: [], custody: [] }, delivery_items: { items: [], has_more: false }, update_record: 3 });
   await expect(host.getByLabel("Register", { exact: true })).toHaveCount(0);
   await expect(host.getByText("S-01", { exact: true })).toBeVisible();
   await host.getByRole("button", { name: "Sample meter", exact: true }).click();

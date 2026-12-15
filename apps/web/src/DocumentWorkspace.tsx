@@ -3,7 +3,6 @@ import { downloadFile, type Backend, type Division, type DocumentRow, type Profi
 import { Action, DivisionField, LoadState, RpcForm, options, useRpc } from './workflow-ui';
 import DocumentHistory from './DocumentHistory';
 import DocumentReader from './DocumentReader';
-import DocumentUpload from './DocumentUpload';
 import LocalDocumentFile from './LocalDocumentFile';
 import DocumentTemplates from './DocumentTemplates';
 import { DOCUMENT_TEMPLATES, templateDraft, validateDocumentExcerpt } from './document-templates';
@@ -63,7 +62,7 @@ export default function DocumentWorkspace({ backend, profile, division, sampleMo
       return { search: linked ? '' : String(saved.search || '').slice(0, 200), status: linked ? 'all' : STATUSES.includes(saved.status || '') ? saved.status! : 'all', library: String(linked || saved.library || 'all') };
     } catch { return { search: '', status: 'all', library: 'all' }; }
   });
-  const [search, setSearch] = useState(filters.search), [offset, setOffset] = useState(0), [selected, setSelected] = useState(''), [error, setError] = useState(''), [message, setMessage] = useState('');
+  const [search, setSearch] = useState(filters.search), [offset, setOffset] = useState(0), [selected, setSelected] = useState(() => new URLSearchParams(location.search).get('document') || ''), [error, setError] = useState(''), [message, setMessage] = useState('');
   const [view, setView] = useState<'list' | 'grid'>(() => store.get(`${preference}:view`) === 'grid' ? 'grid' : 'list');
   const composeKey = `xelra-documents-compose:${profileKey}`;
   const [composing, setComposing] = useState(() => { try { return sessionStorage.getItem(composeKey) === '1'; } catch { return false; } });
@@ -113,7 +112,7 @@ export default function DocumentWorkspace({ backend, profile, division, sampleMo
     <button data-document-open type="button" onClick={() => setSelected(d.id)}>View history</button>
     {!sampleMode && d.has_file && <button type="button" onClick={() => void downloadFile(d.id).catch((e: Error) => setError(e.message))}>Download</button>}
     {!readOnly && sampleMode && d.can_manage && <LocalDocumentFile backend={backend} profile={profile} document={d} onSaved={refresh} />}
-    {!readOnly && !sampleMode && d.can_manage && d.status === 'draft' && <DocumentUpload profile={profile} document={d} onSaved={refresh} />}
+    {!readOnly && !sampleMode && d.can_manage && d.status === 'draft' && <button type="button" onClick={() => setSelected(d.id)}>Attach or replace file</button>}
     {!readOnly && d.can_manage && d.status === 'draft' && <Action backend={backend} name="submit_document" args={{ p_id: d.id }} onDone={refresh}>Submit for review</Action>}
     {!readOnly && d.can_release && d.status === 'in_review' && <Action backend={backend} name="release_document" args={{ p_id: d.id }} onDone={refresh}>Release</Action>}
     {!readOnly && d.can_manage && d.status === 'released' && <Action backend={backend} name="create_document_revision" args={{ p_id: d.id }} onDone={refresh}>Create revision</Action>}
@@ -243,7 +242,7 @@ export default function DocumentWorkspace({ backend, profile, division, sampleMo
       </div>}
       {(offset > 0 || list.data?.has_more) && <div className="actions"><button disabled={list.loading || !offset} onClick={() => { setOffset(n => Math.max(0, n - 50)); setSelected(''); }}>Previous documents</button>
         <span>Page {offset / 50 + 1}</span><button disabled={list.loading || !list.data?.has_more} onClick={() => { setOffset(n => n + 50); setSelected(''); }}>Next documents</button></div>}
-      {selected && <DocumentHistory key={selected} backend={backend} profile={profile} id={selected} onChanged={refresh} onClose={() => setSelected('')} />}
+      {selected && <DocumentHistory key={selected} backend={backend} profile={profile} id={selected} onChanged={refresh} onClose={() => setSelected('')} onRead={setReader} />}
     </div>
   </div>
   </>;

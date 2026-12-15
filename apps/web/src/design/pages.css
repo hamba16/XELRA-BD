@@ -143,6 +143,9 @@ main > * { min-width:0; }
 .reader-thumbnails { width:100px; flex-shrink:0; }
 .reader-thumbnails button { width:100%; }
 .reader-pdf { width:100%; height:65dvh; border:0; }
+.reader-hint { margin:.75rem 0; color:var(--muted); font-size:var(--fs-2); }
+.viewer-toolbar > div { min-width:0; overflow-wrap:anywhere; }
+.context-document { padding:1rem 0; border-bottom:1px solid var(--rule); overflow-wrap:anywhere; }
 .viewer-toolbar,.floating-bar { display:flex; align-items:center; gap:.75rem; flex-wrap:wrap; }
 .viewer-toolbar small { display:block; }
 .navigation-sheet nav { display:grid; gap:.5rem; }

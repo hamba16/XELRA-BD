@@ -1,7 +1,7 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import type { Command } from '../../../../packages/lab/src/ui/commands';
 
-export type PaletteCommand = Omit<Command, 'group'> & { group: string };
+export type PaletteCommand = Omit<Command, 'group'> & { group: string; searchMatch?: boolean };
 function matches(label: string, query: string) {
   const indices: number[] = [];
   let cursor = 0;
@@ -12,12 +12,13 @@ function matches(label: string, query: string) {
   }
   return indices;
 }
-export function CommandPalette({ dialog, commands, query, onQuery, onClose, onRun }: {
+export function CommandPalette({ dialog, commands, query, onQuery, onClose, onRun, status }: {
   dialog: RefObject<HTMLDialogElement | null>; commands: PaletteCommand[]; query: string;
   onQuery: (value: string) => void; onClose: () => void; onRun: (command: PaletteCommand) => void;
+  status?: string;
 }) {
   const input = useRef<HTMLInputElement>(null);
-  const results = commands.map(command => ({ command, hits: matches(command.label, query) })).filter(result => result.hits !== null);
+  const results = commands.map(command => ({ command, hits: command.searchMatch ? [] : matches(command.label, query) })).filter(result => result.hits !== null);
   const groups = [...new Set(results.map(result => result.command.group))];
   useEffect(() => { if (dialog.current?.open) input.current?.focus(); }, [query, dialog]);
   return <dialog ref={dialog} className="cmdk glass-overlay" aria-label="XELRA command centre" onCancel={onClose} onClick={event => { if (event.target === dialog.current) onClose(); }} onKeyDown={event => {
@@ -33,6 +34,7 @@ export function CommandPalette({ dialog, commands, query, onQuery, onClose, onRu
       <p className="command-brand">XELRA / Command centre</p>
       <div className="actions"><input ref={input} autoFocus aria-label="Find a page or action" value={query} onChange={event => onQuery(event.target.value)} placeholder="Find a page or action…" /><button type="button" onClick={onClose}>Close</button></div>
       <div className="command-results">
+        {status && <p role="status">{status}</p>}
         {groups.map(group => <section className="command-group" key={group} aria-label={group}><h2>{group}</h2>{results.filter(result => result.command.group === group).map(({ command, hits }) => <button key={command.id} type="button" data-command onClick={() => onRun(command)}>
           <span>{[...command.label].map((letter, index) => hits?.includes(index) ? <mark key={index}>{letter}</mark> : letter)}</span>{' '}<small>{command.group}</small>{' '}<kbd aria-hidden="true">Enter</kbd>
         </button>)}</section>)}

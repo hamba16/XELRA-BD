@@ -37,6 +37,7 @@ const regionalReads: Readonly<Record<string, string>> = {
 };
 export function regionBackend(backend: Backend, country?: CountryCode): Backend {
   return {
+    localFiles: backend.localFiles,
     load: () => backend.load(country),
     signOut: () => backend.signOut(),
     rpc: (name, args) => regionalReads[name]

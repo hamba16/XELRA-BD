@@ -1,5 +1,7 @@
 # UI verification boundary
-Date: 2026-12-09
+Current local client-delivery work is described in [CLIENT_DELIVERY_IMPLEMENTATION.md](CLIENT_DELIVERY_IMPLEMENTATION.md). It adds focused client dashboard tabs, contextual document reading, explicit audience controls, work review and linked activity. Its browser scenarios cover client draft retention, director relationships, search destinations and narrow-screen access; hosted acceptance remains separate.
+
+Date: 2026-12-15
 
 The Crossing System replaces the stacked legacy stylesheets. Existing workflow behaviour is retained while navigation and reusable surfaces share a single architecture.
 

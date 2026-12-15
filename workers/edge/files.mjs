@@ -46,7 +46,8 @@ export async function serveFile(req, env, fetcher = fetch) {
         ...headers,
         "Content-Type":
           descriptor.type || "application/octet-stream",
-        "Content-Disposition": "attachment",
+        "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(String(descriptor.name || `xelra-${m[2]}`).replace(/[\\/\x00-\x1f\x7f]/g, '_').slice(0, 200)).replace(/'/g, '%27')}`,
+        "Access-Control-Expose-Headers": "Content-Disposition",
         "Content-Security-Policy": "default-src 'none'; sandbox",
       },
     });

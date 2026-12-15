@@ -94,6 +94,7 @@ test('regional reads retain external masking, native permissions and current ide
       values('ENG','P014','DRN-ENG-P014-RPT-0001-R00','Synthetic client release','released',$1),
       ('ENG','P014','DRN-ENG-P014-RPT-0002-R00','Synthetic internal draft','draft',$1),
       ('AMG','P022','DRN-AMG-P022-RPT-0001-R00','Synthetic unrelated release','released',$1)`, [id(1)]);
+    await db.exec("update docs.files set external_shared=true where title='Synthetic client release'");
     await db.query(`insert into work.records(module,division,title,country_code,created_by)
       values('assets','ENG','Synthetic restricted asset','KE',$1),('benefits','ENG','Synthetic private benefit','KE',$1)`, [id(1)]);
     await db.query(`insert into fin.records(kind,division,title,lines,total_ugx,country_code,created_by)

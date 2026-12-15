@@ -47,6 +47,7 @@ test('document uploads require verified, owned receipts; stale writes, roles and
     assert.equal((await as(id(2), () => value('select api.file_descriptor($1)', [doc]))).sha256, 'b'.repeat(64));
     await as(id(5), () => assert.rejects(() => value('select api.file_descriptor($1)', [doc]), /not available/));
     await db.exec("update work.projects set published=true,payment_recorded_at=now() where code='P014'");
+    await as(id(1), () => value('select api.set_document_audience($1,true,1)', [doc]));
     assert.equal((await as(id(5), () => value('select api.file_descriptor($1)', [doc]))).verified, true);
     await as(id(5), () => value("select api.acknowledge_document($1,'Synthetic client')", [doc]));
     const acknowledgement = await value("select detail from audit.events where entity_id=$1 and action='document.acknowledged'", [doc]);

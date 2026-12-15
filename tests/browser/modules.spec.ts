@@ -50,7 +50,7 @@ test("the unified walkthrough carries sample records through the blueprint works
   await expect(page.getByText(/Synthetic samples/)).toBeVisible();
 
   await page.locator(".rail nav").getByRole("button", { name: "Projects", exact: true }).click();
-  await page.getByRole("button", { name: /P014/ }).click();
+  await page.getByRole('group', { name: 'Projects', exact: true }).getByRole("button", { name: /P014/ }).click();
   const projectTabs = page.getByRole("navigation", { name: "Project sections" });
   await projectTabs.getByRole("button", { name: "Milestones" }).click();
   await expect(page.getByRole("region", { name: "Project details", exact: true }).getByText("Drainage options review", { exact: true })).toBeVisible();

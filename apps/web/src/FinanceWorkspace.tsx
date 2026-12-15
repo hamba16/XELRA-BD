@@ -37,6 +37,7 @@ function FinancialRecordList({ backend, data, procurement = false }: Props & { p
       {r.approval_status === "pending" && <Action backend={backend} name="withdraw_request" args={{ p_id: r.request_id, p_reason: "Withdrawn by the owner" }} onDone={list.reload}>Withdraw claim</Action>}
       {["rejected", "cancelled"].includes(String(r.approval_status)) && <Action backend={backend} name="reopen_financial_record" args={{ p_id: r.id }} onDone={list.reload}>Reopen draft</Action>}
     </div>)}
+    {manage && !profile.impersonation?.active && rows.filter(r => r.kind === 'invoice').map(row => <InvoiceActions key={`${row.id}:${row.version}`} backend={backend} data={data} row={row} onChanged={list.reload} />)}
     <button disabled={!rows.length} onClick={() => saveCsv(procurement ? "xelra-procurement-records.csv" : "xelra-financial-records.csv", csvExport(["number", "kind", "title", "division", "total_ugx", "status"], rows.map(r => [String(r.number || r.id), String(r.kind), String(r.title), String(r.division), Number(r.total_ugx), String(r.approval_status || r.status)])))}>Export visible records</button>
     {selected && <CountryAssignment backend={backend} profileId={profile.id} kind="financial" id={String(selected.id)} country={isCountryCode(selected.country_code) ? selected.country_code : null} version={Number(selected.version)} canManage={data.country?.can_manage ?? false} disabled={selected.status !== "draft"} onChanged={() => { setSelected(null); list.reload(); }} />}
     <RpcForm key={draftKey} initialKey={draftKey} backend={backend} profile={profile} name="save_financial_record" title={selected ? (procurement ? "Edit procurement draft" : "Edit financial draft") : (procurement ? "New procurement draft" : "New financial draft")} fields={[
@@ -51,8 +52,17 @@ function FinancialRecordList({ backend, data, procurement = false }: Props & { p
       if (!kinds.includes(v.p_kind)) throw Error("Choose an available record type for this workspace.");
       const lines = parseCsv(v.lines, 100).map(r => { if (r.length !== 3 || !/^\d+$/.test(r[1]) || !/^\d+$/.test(r[2])) throw Error("Use three columns: description, whole quantity, whole unit amount."); return { description: r[0], quantity: Number(r[1]), unit_ugx: Number(r[2]) }; });
       return { p_kind: v.p_kind, p_division: v.p_division, p_title: v.p_title, p_lines: lines, p_project: v.p_project || null, p_supplier: v.p_supplier || null, p_document: v.p_document || null, p_due: v.p_due || null, p_id: selected?.id || null, p_version: selected?.version || 0 };
-    }} onSaved={() => { setSelected(null); list.reload(); }}><p className="muted">{procurement ? "Requisitions use the existing approval workflow. Purchase-order and supplier-bill records remain drafts until their approval routing is agreed." : "Expenses require a receipt before submission. Invoice, bill and purchase-order records remain drafts until their approval routing is agreed."}</p></RpcForm>
+    }} onSaved={() => { setSelected(null); list.reload(); }}><p className="muted">{procurement ? "Requisitions use the existing approval workflow. Purchase-order and supplier-bill records remain drafts until their approval routing is agreed." : "Expenses require a receipt. Publish an invoice after linking its released, externally shared invoice document. Bills and purchase orders remain drafts."}</p></RpcForm>
   </section>;
+}
+function InvoiceActions({ backend, data, row, onChanged }: Props & { row: Row; onChanged: () => void }) {
+  const [recording, setRecording] = useState(false), [receipt, setReceipt] = useState(() => crypto.randomUUID());
+  return <details className="workflow-disclosure"><summary>Client invoice · {String(row.number)}</summary><div className="actions">
+    <Action backend={backend} name="publish_client_invoice" args={{ p_id: row.id, p_version: row.version, p_visible: !row.client_visible }} onDone={onChanged}>{row.client_visible ? 'Stop invoice sharing' : 'Publish verified invoice'}</Action>
+    {row.status === 'released' && <button type="button" onClick={() => setRecording(value => !value)}>Record payment</button>}
+  </div>{recording && <RpcForm backend={backend} profile={data.profile} name="record_client_receipt" initialKey={String(row.id)} title="Record invoice receipt" fields={[
+    { name: 'p_amount', label: 'Received amount (UGX)', type: 'number', required: true, min: 1 }, { name: 'p_reference', label: 'Payment reference', required: true }, { name: 'p_received', label: 'Received date', type: 'date', required: true },
+  ]} build={v => ({ ...v, p_id: receipt, p_invoice: row.id, p_amount: Number(v.p_amount) })} onSaved={() => { setReceipt(crypto.randomUUID()); setRecording(false); onChanged(); }}><p>Records a received payment reference. Bank reconciliation remains separate.</p></RpcForm>}</details>;
 }
 function Journals({ backend, data }: Props) {
   const list = useRpc<Row[]>(backend, "journal_page"), profile = data.profile;

@@ -1,46 +1,57 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { readPrivateFile, type DocumentRow, type Profile } from './data';
+import { readPrivateFileWithName, type DocumentRow, type Profile } from './data';
 import { LocalFileStore } from './local-files';
 import { Reader } from './archetypes';
 
-export default function DocumentReader({ document: record, profile, preview, onClose, detail }: { document: DocumentRow; profile: Profile; preview: boolean; onClose: () => void; detail?: ReactNode }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [file, setFile] = useState<{ url: string; type: string; name: string } | null>(null);
-  const [error, setError] = useState(''), [notice, setNotice] = useState('');
-  const [zoom, setZoom] = useState(1), [page, setPage] = useState(1), [thumbnails, setThumbnails] = useState(true);
-  useEffect(() => {
-    const trigger = window.document.activeElement as HTMLElement | null;
-    const panel = dialog.current; panel?.showModal();
-    return () => { panel?.close(); trigger?.focus(); };
-  }, []);
-  useEffect(() => {
-    let current = true, objectUrl = '';
-    const controller = new AbortController();
-    void (async () => {
-      try {
-        const saved = preview ? await new LocalFileStore(profile.id).get(record.id) : null;
-        if (preview && !saved) throw Error('The local file is unavailable in this profile. Attach it again from the document list.');
-        const blob = saved?.blob || await readPrivateFile(record.id, 'document', controller.signal);
-        if (!current) return;
-        objectUrl = URL.createObjectURL(blob);
-        setFile({ url: objectUrl, type: blob.type, name: saved?.name || record.doc_no });
-      } catch (failure) { if (current) setError(failure instanceof Error ? failure.message : 'The file could not be opened. Close this view and try again.'); }
-    })();
-    return () => { current = false; controller.abort(); if (objectUrl) URL.revokeObjectURL(objectUrl); };
-  }, [record.id, record.doc_no, profile.id, preview]);
-  const image = !!file && ['image/jpeg', 'image/png', 'image/webp'].includes(file.type);
-  const pdf = file?.type === 'application/pdf';
-  const changeZoom = (amount: number) => setZoom(value => Math.max(.5, Math.min(2, value + amount)));
-  return <dialog ref={dialog} role="dialog" className="reader-dialog glass-overlay" aria-label={`Preview ${record.title}`} onCancel={onClose} onKeyDown={event => {
-    if (event.target instanceof HTMLInputElement) return;
-    if (['+', '=', '-', '0'].includes(event.key)) { event.preventDefault(); if (event.key === '0') setZoom(1); else changeZoom(event.key === '-' ? -.25 : .25); }
-    if (pdf && ['ArrowLeft', 'ArrowRight'].includes(event.key)) { event.preventDefault(); setPage(value => Math.max(1, value + (event.key === 'ArrowRight' ? 1 : -1))); }
-  }}>
-    <Reader detail={detail} toolbar={<header className="viewer-toolbar lg"><div><nav aria-label="Document breadcrumb">Documents / {record.doc_no}</nav><strong>{record.title}</strong><small>{record.doc_no} · Revision {record.revision}</small></div><button type="button" onClick={() => setThumbnails(value => !value)} aria-pressed={thumbnails}>Thumbnails</button>{file && <a className="reader-download" href={file.url} download={file.name}>Download</a>}<button type="button" onClick={() => { void navigator.clipboard.writeText(record.doc_no).then(() => setNotice('Document number copied.')).catch(() => setNotice('Copy is unavailable in this browser.')); }}>Copy number</button><button type="button" onClick={onClose}>Close preview</button></header>}
-      thumbnails={thumbnails && <aside className="reader-thumbnails" aria-label="Document thumbnail"><button type="button" title="Return to first page" onClick={() => { setPage(1); setZoom(1); }}>{image && file ? <img src={file.url} alt="" /> : <span aria-hidden="true">1</span>}<small>{pdf ? 'Return to first page' : 'Reset document view'}</small></button></aside>}>
-      {error ? <p role="alert" className="notice error">{error}</p> : !file ? <div className="reader-paper loading-state" role="status">Opening private document…</div> : image ? <img className="reader-paper" src={file.url} alt={record.title} style={{ width: `${zoom * 100}%`, maxWidth: 'none' }} /> : pdf ? <iframe className="reader-paper reader-pdf" src={`${file.url}#page=${page}&zoom=${Math.round(zoom * 100)}`} title={record.title} /> : <div className="reader-paper reader-fallback"><h2>Download to read this document</h2><p>This format opens in its own application. Your file stays private.</p><a className="reader-download" href={file.url} download={file.name}>Download {file.name}</a></div>}
-      {(image || pdf) && <div className="floating-bar lg" aria-label="Document zoom"><button type="button" onClick={() => changeZoom(-.25)} disabled={zoom <= .5} aria-label="Zoom out">−</button><button type="button" onClick={() => setZoom(1)} aria-label="Reset zoom">{Math.round(zoom * 100)}%</button><button type="button" onClick={() => changeZoom(.25)} disabled={zoom >= 2} aria-label="Zoom in">+</button>{pdf && <label>Page<input type="number" min={1} value={page} onChange={event => setPage(Math.max(1, Number(event.target.value) || 1))} /></label>}</div>}
-      {notice && <p role="status" className="reader-notice">{notice}</p>}
-    </Reader>
-  </dialog>;
+export const fileSize = (bytes: number) => bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+export default function DocumentReader({ document: record, profile, preview, onClose, detail, kind = 'document' }: {
+ document: DocumentRow; profile: Profile; preview: boolean; onClose: () => void; detail?: ReactNode; kind?: 'document' | 'field';
+}) {
+ const dialog = useRef<HTMLDialogElement>(null);
+ const [file, setFile] = useState<{ url: string; type: string; name: string; size: number } | null>(null);
+ const [error, setError] = useState(''), [notice, setNotice] = useState('');
+ const [zoom, setZoom] = useState(1), [fit, setFit] = useState(true), [details, setDetails] = useState(false), [retry, setRetry] = useState(0);
+ useEffect(() => {
+  const trigger = window.document.activeElement as HTMLElement | null;
+  const panel = dialog.current; panel?.showModal();
+  return () => { panel?.close(); trigger?.focus(); };
+ }, []);
+ useEffect(() => {
+  let current = true, objectUrl = '';
+  const controller = new AbortController(); setFile(null); setError('');
+  void (async () => {
+   try {
+    const saved = preview ? await new LocalFileStore(profile.id).get(record.id) : null;
+    if (preview && !saved) throw Error('The local file is unavailable in this profile. Attach it again from the document list.');
+    const loaded = saved ? { blob: saved.blob, name: saved.name } : await readPrivateFileWithName(record.id, kind, controller.signal);
+    if (!current) return;
+    objectUrl = URL.createObjectURL(loaded.blob);
+    setFile({ url: objectUrl, type: loaded.blob.type, name: loaded.name, size: loaded.blob.size });
+   } catch (failure) { if (current) setError(failure instanceof Error ? failure.message : 'The file could not be opened. Try again.'); }
+  })();
+  return () => { current = false; controller.abort(); if (objectUrl) URL.revokeObjectURL(objectUrl); };
+ }, [record.id, profile.id, preview, retry, kind]);
+ const isImage = !!file && ['image/jpeg', 'image/png', 'image/webp'].includes(file.type);
+ const pdf = file?.type === 'application/pdf';
+ const changeZoom = (amount: number) => { setFit(false); setZoom(value => Math.max(.5, Math.min(3, value + amount))); };
+ return <dialog ref={dialog} className="reader-dialog glass-overlay" aria-label={`Preview ${record.title}`} onCancel={onClose} onKeyDown={event => {
+  if (!isImage || (event.target instanceof HTMLElement && event.target.matches('input,textarea,select'))) return;
+  if (['+', '=', '-', '0'].includes(event.key)) { event.preventDefault(); if (event.key === '0') setFit(true); else changeZoom(event.key === '-' ? -.25 : .25); }
+ }}>
+  <Reader detail={details ? detail : undefined} toolbar={<header className="viewer-toolbar lg">
+   <div><nav aria-label="Document breadcrumb">{record.project || 'Documents'} / {record.doc_no}</nav><strong>{record.title}</strong><small>{kind === 'document' ? `Revision ${record.revision} · ${record.status.replaceAll('_', ' ')}` : 'Field report attachment'}{file && ` · ${fileSize(file.size)} · ${file.name}`}</small></div>
+   {detail && <button type="button" aria-expanded={details} onClick={() => setDetails(value => !value)}>Details and comments</button>}
+   {file && <a className="reader-download" href={file.url} download={file.name}>Download</a>}
+   <button type="button" onClick={() => { void navigator.clipboard.writeText(record.doc_no).then(() => setNotice('Document number copied.')).catch(() => setNotice('Copy is unavailable in this browser.')); }}>Copy number</button>
+   <button type="button" onClick={onClose}>Close preview</button>
+  </header>}>
+   {error ? <div className="notice error"><p role="alert">{error}</p><button type="button" onClick={() => setRetry(value => value + 1)}>Retry opening document</button></div>
+    : !file ? <div className="reader-paper loading-state" role="status">Opening private document…</div>
+    : isImage ? <img className="reader-paper" src={file.url} alt={record.title} style={{ width: fit ? '100%' : `${zoom * 100}%`, maxWidth: fit ? '100%' : 'none', height: 'auto' }} />
+    : pdf ? <><iframe className="reader-paper reader-pdf" src={`${file.url}#page=1&zoom=page-width`} title={record.title} /><p className="reader-hint">Use the PDF toolbar to search, change page or zoom. If your browser cannot display the file, use Download.</p></>
+    : <div className="reader-paper reader-fallback"><h2>Open this file in its own application</h2><p>{file.name} · {fileSize(file.size)}</p><p>Download the original Office, drawing or archive file to view it.</p><a className="reader-download" href={file.url} download={file.name}>Download {file.name}</a></div>}
+   {isImage && <div className="floating-bar lg" aria-label="Document zoom"><button type="button" onClick={() => changeZoom(-.25)} disabled={!fit && zoom <= .5}>Zoom out</button><button type="button" aria-pressed={fit} onClick={() => { setFit(true); setZoom(1); }}>Fit to width</button><button type="button" onClick={() => changeZoom(.25)} disabled={!fit && zoom >= 3}>Zoom in</button><span>{fit ? 'Fit' : `${Math.round(zoom * 100)}%`}</span></div>}
+   {notice && <p role="status" className="reader-notice">{notice}</p>}
+  </Reader>
+ </dialog>;
 }

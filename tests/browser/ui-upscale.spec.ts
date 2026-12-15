@@ -196,17 +196,17 @@ test("dark workspace pages and nested workflows retain contrast and mobile reflo
     if (capture) await page.screenshot({ path: `.validation/ui/${capture}/${route}-dark-360.png`, fullPage: true, animations: 'disabled' });
   }
   await navigate(page, 'projects');
-  await page.locator('.workflow-disclosure > summary').click();
+  await page.getByText('Manage project', { exact: true }).click();
   await expect(page.getByRole('form', { name: 'Project administration' })).toBeVisible();
   await page.getByLabel('Title', { exact: true }).first().fill('Kept project edit');
-  await page.locator('.workflow-disclosure > summary').click();
-  await page.locator('.workflow-disclosure > summary').click();
+  await page.getByText('Manage project', { exact: true }).click();
+  await page.getByText('Manage project', { exact: true }).click();
   await expect(page.getByLabel('Title', { exact: true }).first()).toHaveValue('Kept project edit');
   await page.getByRole('button', { name: 'Milestones', exact: true }).click();
   await page.getByRole('button', { name: 'Activity', exact: true }).click();
   await navigate(page, 'people');
   await page.getByRole('group', { name: 'People' }).getByRole('button').first().click();
-  await page.locator('.workflow-disclosure > summary').click();
+  await page.getByText('Manage employment and leave', { exact: true }).click();
   await expect(page.getByRole('form', { name: 'Add effective-dated contract' })).toBeVisible();
   await navigate(page, 'people');
   await page.getByRole('button', { name: 'Registers', exact: true }).click();

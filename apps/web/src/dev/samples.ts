@@ -8,6 +8,8 @@ import type {
   RequestDetail,
 } from "../data";
 import { createWorkflowSamples } from "./workflows";
+import { createClientSamples } from './client-samples';
+import { createDeliverySamples } from './delivery-samples';
 import { createCountrySamples, sampleCountry, sampleMatchesRegion, sampleRegion } from './country-samples';
 import type { CountryCode } from '../country';
 export const marker = "__XELRA_DEV_SWITCHER__";
@@ -132,7 +134,7 @@ export function createSampleBackend(profile: Profile): Backend {
             profile.permissions.includes("view.combined") ||
             profile.divisions.includes(p.division),
         ))
-      : profile.principal === "auditor" && curatedDemo
+      : (profile.principal === "auditor" && curatedDemo) || profile.principal === 'client'
         ? structuredClone(sampleProjects.filter(project => project.code === "P014"))
         : [],
     documents: sampleDocuments(profile),
@@ -211,6 +213,8 @@ export function createSampleBackend(profile: Profile): Backend {
     }));
   }
   const workflows = createWorkflowSamples(profile, state);
+  const clients = createClientSamples(profile, state, workflows);
+  const delivery = createDeliverySamples(profile, state);
   const countries = createCountrySamples(profile, state, workflows.audit);
   const regionalDocuments = (country?: CountryCode) => state.documents.map(document => ({ ...document,
     country_code: sampleCountry(state.projects.find(project => project.code === document.project) ?? {}),
@@ -224,13 +228,41 @@ export function createSampleBackend(profile: Profile): Backend {
   const revisionParents = new Map<string, string>();
   const documentEvents = new Map<string, { at: string; actor: string; action: string }[]>();
   const logDocument = (id: string, action: string) => documentEvents.set(id, [...(documentEvents.get(id) || []), { at: new Date().toISOString(), actor: profile.name, action }]);
+  const documentComments: Record<string, unknown>[] = [];
   return {
+    localFiles: true,
     async load(country?: CountryCode) {
       sampleRegion(country);
       return structuredClone({ ...state, ...regionalSnapshot(country), country: countries.workspace(), region: country });
     },
     async signOut() {},
     async rpc(name, args) {
+      if (name === 'workspace_search' && profile.permissions.includes('projects.manage')) {
+        const matches = await delivery.rpc(name, args) as { id: string; kind: string; label: string; link: string }[];
+        if (String(args.p_query || '').trim().length < 2) return matches;
+        const found = await clients.rpc('client_portfolio', { p_search: args.p_query, p_country: args.p_country }) as { items: { id: string; name: string }[] };
+        return [...matches, ...found.items.slice(0,20).map(client => ({ id: `client:${client.id}`, kind: 'Clients', label: client.name, link: `/projects?view=clients&client=${client.id}` }))];
+      }
+      if (name === 'client_project_page') { const offset = Number(args.p_offset || 0); return structuredClone({ items: state.projects.slice(offset, offset + 50).map(({ code, title, division, progress, country_code }) => ({ code, title, division, progress, country_code })), has_more: state.projects.length > offset + 50 }); }
+      if (name === 'request_evidence') return [];
+      if (delivery.has(name)) return delivery.rpc(name, args);
+      if (clients.has(name)) return clients.rpc(name, args);
+      if (['set_document_audience', 'document_comments', 'add_document_comment'].includes(name)) {
+        const doc = state.documents.find(d => d.id === args.p_id);
+        if (!doc) throw Error('This document is not available.');
+        if (name === 'document_comments') return structuredClone(documentComments.filter(c => c.document === doc.id && (profile.principal === 'staff' || c.audience === 'shared')).slice(Number(args.p_offset || 0), Number(args.p_offset || 0) + 50));
+        if (profile.impersonation?.active) throw Error('Read-only while viewing as another user.');
+        if (name === 'set_document_audience') {
+          if (!profile.permissions.includes('documents.release')) throw Error('Only an authorised document releaser can change the audience.');
+          if ((doc.audience_version || 1) !== args.p_version) throw Error('The document audience changed. Refresh before saving.');
+          if (args.p_shared && (doc.status !== 'released' || !doc.project)) throw Error('Release a project document before sharing it.');
+          doc.external_shared = Boolean(args.p_shared); doc.audience_version = (doc.audience_version || 1) + 1;
+          logDocument(doc.id, doc.external_shared ? 'document.shared' : 'document.sharing_revoked'); return doc.audience_version;
+        }
+        if (!String(args.p_body || '').trim() || String(args.p_body).length > 4000 || (args.p_audience === 'shared' && !doc.external_shared)) throw Error('Choose an available audience and a comment of 1 to 4000 characters.');
+        if (!documentComments.some(c => c.id === args.p_comment)) documentComments.unshift({ id: args.p_comment, document: doc.id, body: args.p_body, page_number: args.p_page, audience: args.p_audience, author: profile.name, created_at: new Date().toISOString() });
+        return args.p_comment;
+      }
       if (countries.has(name)) return countries.rpc(name, args);
       if (name === 'regional_snapshot') return structuredClone(regionalSnapshot(sampleRegion(args.p_country)));
       if (name === "field_report_page") {

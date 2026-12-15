@@ -34,7 +34,7 @@ test("production frame policy permits the private PDF reader and blocks remote f
   await page.getByRole("button", { name: "Read document", exact: true }).first().click();
   const reader = page.locator(".reader-pdf");
   await expect(reader).toBeVisible();
-  await expect(reader).toHaveAttribute("src", /^blob:.*#page=1&zoom=100$/);
+  await expect(reader).toHaveAttribute("src", /^blob:.*#page=1&zoom=page-width$/);
   await expect.poll(() => page.frames().some(frame => frame.url().startsWith("blob:"))).toBe(true);
   expect(await page.evaluate(() => (window as unknown as { frameViolations: string[] }).frameViolations)).toEqual([]);
   await page.evaluate(() => {

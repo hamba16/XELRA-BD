@@ -1,6 +1,9 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { EmptyState } from "./design/EmptyState";
 import { WORKSPACE_EMPTY_STATES } from "./reference/empty-states";
+import { ClientDashboard, ClientPortfolio, ProjectDelivery } from './ClientWorkspace';
+import DeliveryWork from './DeliveryWork';
+import { ActivityFeed, WorkspaceLink } from './ActionCentre';
 import { CHECKLIST_REFERENCES, checklistDraft } from "./reference/checklists";
 const ChecklistReferencePicker = lazy(() => import("./ChecklistReferencePicker"));
 import { CountryAssignment, CountryChip } from "./CountryControls";
@@ -91,6 +94,7 @@ function ProjectMilestones({ milestones }: { milestones: Milestone[] }) {
 }
 function Projects(props: Props) {
   const { backend, data } = props, profile = data.profile;
+  const [workspace, setWorkspace] = useState(new URLSearchParams(location.search).get('view') === 'clients' ? 'clients' : 'projects');
   // Links such as "All projects →" on a division page open the register on that division.
   const linked = new URLSearchParams(location.search);
   const [division, setDivision] = useState(() => { const d = linked.get("division"); return d === "ENG" || d === "AMG" ? d : ""; });
@@ -116,6 +120,8 @@ function Projects(props: Props) {
   const atRisk = live.filter(p => ["warn", "bad"].includes(health(p).key)).length;
   const chosen = data.projects.find(p => p.code === selected);
   return <div className="calm-page">
+    {manage && <div className="actions" role="group" aria-label="Project workspace"><button aria-pressed={workspace === 'projects'} onClick={() => { setWorkspace('projects'); history.replaceState({}, '', '/projects'); }}>Project register</button><button aria-pressed={workspace === 'clients'} onClick={() => { setWorkspace('clients'); history.replaceState({}, '', '/projects?view=clients'); }}>Client portfolio</button></div>}
+    {workspace === 'clients' && manage ? <ClientPortfolio {...props} /> : <>
     <FigureRow items={[
       { label: "Live projects", value: live.length },
       { label: "Budget", value: budget ? ugxShort(budget).replace(/m$/, "M") : "—" },
@@ -159,6 +165,7 @@ function Projects(props: Props) {
       </div>
     </div>
     {chosen && <Panel id="projects-detail" title="Project details"><ProjectDetail key={selected} {...props} code={selected} /></Panel>}
+    </>}
   </div>;
 }
 const DIVISION_LABEL: Record<string, string> = { ENG: "Engineering", AMG: "Asset Management", COR: "Company" };
@@ -221,6 +228,7 @@ function ProjectDetail({ backend, data, code, onChanged }: Props & { code: strin
         { name: "p_person", label: "Person", options: personOptions(data), required: true }, { name: "expiry", label: "Access expires on (UTC)", type: "date", required: true },
       ]} build={v => ({ p_project: code, p_person: v.p_person, p_expires: `${v.expiry}T23:59:59Z` })} onSaved={refresh} />
   </div></details>}{(data.profile.principal === "auditor" || data.profile.permissions.includes("audit.finding.approve")) && <AuditorFindings backend={backend} data={data} code={code} onChanged={onChanged} />}{data.profile.principal !== "auditor" && <ProjectThread backend={backend} data={data} code={code} onChanged={onChanged} />}{tab === "activity" && <Timeline events={detail.data!.timeline} />}
+    <ProjectDelivery backend={backend} data={data} project={code} onChanged={onChanged} />
   </>}</section>;
 }
 function AuditorFindings({ backend, data, code }: Props & { code: string }) {
@@ -373,6 +381,7 @@ function ProjectThread({ backend, data, code }: Props & { code: string }) {
   const [offset, setOffset] = useState(0);
   const list = useRpc<Row[]>(backend, "project_thread", { p_project: code, p_offset: offset });
   return <section className="workflow-stack"><h3>Project discussion</h3><LoadState {...list} />
+    <p className="notice">Shared discussion: messages are visible to authorised project participants, including clients and contractors. Use internal project updates for staff-only notes.</p>
     <Records state={list} rows={list.data || []} columns={[["author", "From"], ["body", "Message"], ["created_at", "Time"]]} />
     <div className="actions"><button disabled={!offset} onClick={() => setOffset(n => n - 50)}>Newer messages</button><button disabled={(list.data?.length || 0) < 50} onClick={() => setOffset(n => n + 50)}>Older messages</button></div>
     {data.profile.principal !== "auditor" && <RpcForm backend={backend} profile={data.profile} name="post_project_message" title="Message the project" initialKey={code} fields={[{ name: "p_body", label: "Project message", type: "textarea", required: true }]}
@@ -420,6 +429,7 @@ function RecordDetail({ backend, data, row, onChanged }: Props & { row: Row }) {
     {row.module === "assets" && <RpcForm backend={backend} profile={data.profile} name="assign_asset" title="Assign custody" initialKey={String(row.id)} fields={[{ name: "p_person", label: "Custodian", options: personOptions(data), required: true }]} build={v => ({ ...v, p_asset: row.id })} onSaved={detail.reload} />}
     {!!detail.data?.custody?.length && <><Records rows={detail.data.custody} columns={[["person_id", "Custodian"], ["assigned_at", "Assigned"], ["returned_at", "Returned"]]} />{detail.data.custody.filter(c => !c.returned_at).map(c => <Action key={String(c.id)} backend={backend} name="return_asset" args={{ p_id: c.id, p_note: "Return confirmed by the register manager" }} onDone={detail.reload}>Confirm return of assignment {String(c.id).slice(0, 8)}</Action>)}</>}
     {detail.data && <Timeline events={detail.data.timeline} />}
+    {['assets','portfolio'].includes(String(row.module)) && <DeliveryWork backend={backend} data={data} asset={String(row.id)} kind="maintenance" onChanged={onChanged} />}
   </section>;
 }
 export function Checklists(props: Props & { kind?: "project" | "asset" }) {
@@ -491,9 +501,11 @@ export function NotificationsCard({ backend, embedded = false, heading = false, 
     {rows.length ? <ul className="home-list">{rows.map(row => <li key={String(row.id)}>
       <span className={`home-dot${row.read_at ? "" : " is-unread"}`} aria-hidden="true" />
       <div className="home-list-main"><strong>{sentence(row.event)}</strong><small>{row.read_at ? "Read" : "Unread"}{row.failed_at ? " · Delivery failed" : ""}</small></div>
+      {typeof row.link === 'string' && <WorkspaceLink href={row.link}>Open record</WorkspaceLink>}
       {row.created_at ? <small className="home-when">{ago(String(row.created_at))}</small> : null}
       {!row.read_at && <Action backend={backend} name="read_notification" args={{ p_id: row.id }} onDone={list.reload}>Mark read</Action>}
     </li>)}</ul> : !list.loading && !list.error && <p className="home-empty">{emptyText}</p>}
+    {!embedded && <ActivityFeed backend={backend} />}
   </Wrap>;
 }
 export function CompanyOverview({ backend }: { backend: Backend }) {
@@ -632,6 +644,7 @@ function AuditEvents({ backend, after, onNext }: { backend: Backend; after: numb
 /** The audit trail, shown in Settings › Company controls and on the IT Administrator's page. */
 export function AuditPanel(props: Props) { return <Audit {...props} />; }
 export default function BusinessWorkspace(props: Props & { mode: string }) {
+  if (props.mode === 'projects' && props.data.profile.principal === 'client') return <ClientDashboard {...props} discussion={code => <ProjectThread key={code} {...props} code={code} />} />;
   if (props.mode === "projects") return <Projects {...props} />;
   if (props.mode === "people") return <People {...props} />;
   if (props.mode === "admin") return <Audit {...props} />;

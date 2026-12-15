@@ -1,5 +1,6 @@
 import { useCountryContext, formatViewerDate } from "./CountryContext";
 import { Detail } from "./design/PageParts";
+import { RequestEvidence } from './ContextDocuments';
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { DecisionToast, useUndoDecision } from '../../../packages/lab/src/ui/UndoDecision';
 import type {
@@ -116,7 +117,7 @@ export function RequestWorkspace({
     [loading, setLoading] = useState(true);
   const [attention, setAttention] = useState<ApprovalAttention | null>(null),
     [attentionError, setAttentionError] = useState("");
-  const [selected, setSelected] = useState<string | null>(null),
+  const [selected, setSelected] = useState<string | null>(() => new URLSearchParams(location.search).get('request')),
     [detail, setDetail] = useState<RequestDetail | null>(null),
     [detailError, setDetailError] = useState(""),
     [detailLoading, setDetailLoading] = useState(false);
@@ -531,6 +532,7 @@ export function RequestWorkspace({
                   {stateLabel(detail.request.kind)}
                 </p>
                 <h3>{detail.request.payload.title}</h3>
+                <RequestEvidence backend={backend} profile={data.profile} request={detail.request.id} />
                 <p>
                   <strong>{stateLabel(detail.request.status)}</strong> ·{" "}
                   {detail.request.requester_name}

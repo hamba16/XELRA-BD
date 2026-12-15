@@ -54,7 +54,8 @@ test('Worker verifies bytes, forwards caller authority, attests privately and re
   assert.equal((await uploadFile(request(), env, fetcher)).status, 200); assert.equal(env.DOCS.puts, 1);
   const download = await serveFile(new Request(`https://files.test/files/${upload}`, { headers: { Origin: env.APP_ORIGIN, Authorization: 'Bearer user-test-token' } }), env, fetcher);
   assert.equal(download.status, 200); assert.equal(await download.text(), new TextDecoder().decode(bytes));
-  assert.equal(download.headers.get('content-disposition'), 'attachment');
+  assert.equal(download.headers.get('content-disposition'), "attachment; filename*=UTF-8''report.pdf");
+  assert.equal(download.headers.get('access-control-expose-headers'), 'Content-Disposition');
   assert.match(download.headers.get('content-security-policy'), /sandbox/);
   const head = await serveFile(new Request(`https://files.test/files/${upload}`, { method: 'HEAD', headers: { Authorization: 'Bearer user-test-token' } }), env, fetcher);
   assert.equal(head.status, 200); assert.equal(await head.text(), '');

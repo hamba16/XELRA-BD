@@ -13,7 +13,7 @@ export function createFileDelivery({ origin, token, rpc, fetcher = fetch }: Deli
   const url = new URL(origin);
   if (url.protocol !== 'https:' || url.origin !== origin) throw Error('The private file service must use an HTTPS origin.');
   return {
-    async upload(file: StoredFile, context: UploadContext): Promise<UploadReceipt> {
+    async upload(file: StoredFile, context: UploadContext, signal?: AbortSignal): Promise<UploadReceipt> {
       await validateFile(new File([file.blob], file.name, { type: file.type }));
       if (file.size !== file.blob.size || await fileDigest(file.blob) !== file.sha256) throw Error('The saved file failed its checksum check. Keep the original.');
       const type = file.type || ({ pdf: 'application/pdf', csv: 'text/csv', zip: 'application/zip',
@@ -29,7 +29,7 @@ export function createFileDelivery({ origin, token, rpc, fetcher = fetch }: Deli
         p_project: context.project || null, p_expected: context.expected || null });
       const response = await fetcher(`${origin}/uploads/${encodeURIComponent(file.id)}`, {
         method: 'PUT', headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': type },
-        body: file.blob, cache: 'no-store', signal: AbortSignal.timeout(120000),
+        body: file.blob, cache: 'no-store', signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(120000)]) : AbortSignal.timeout(120000),
       });
       if (!response.ok) throw Error(response.status === 403
         ? 'Your access or document changed. Reload before retrying. The file remains saved on this device.'

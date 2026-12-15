@@ -82,6 +82,8 @@ export interface Project {
   progress: number;
 }
 export interface DocumentRow {
+  external_shared?: boolean;
+  audience_version?: number;
   country_code?: CountryCode | null;
   id: string;
   doc_no: string;
@@ -126,6 +128,7 @@ export interface Snapshot {
   records: RecordRow[];
 }
 export interface Backend {
+  readonly localFiles?: boolean;
   load(country?: CountryCode): Promise<Snapshot>;
   rpc(name: string, args: Record<string, unknown>): Promise<unknown>;
   signOut(): Promise<void>;
@@ -264,7 +267,7 @@ export function liveFileDelivery(profileId: string) {
   if (!origin || !supabase) throw Error('Private file delivery is not configured. Your saved files remain on this device.');
   return createFileDelivery({ origin, rpc: (name, args) => liveProfileRpc(profileId, name, args), token: () => profileToken(profileId) });
 }
-export async function readPrivateFile(id: string, kind: 'document' | 'field' = 'document', signal?: AbortSignal): Promise<Blob> {
+export async function readPrivateFileWithName(id: string, kind: 'document' | 'field' = 'document', signal?: AbortSignal): Promise<{ blob: Blob; name: string }> {
   const origin = import.meta.env.VITE_FILES_ORIGIN;
   if (!origin || !supabase)
     throw Error("Document delivery has not been configured.");
@@ -278,13 +281,22 @@ export async function readPrivateFile(id: string, kind: 'document' | 'field' = '
     throw Error(
       "This file could not be downloaded. Your access may have changed.",
     );
-  return response.blob();
+  const disposition = response.headers.get('Content-Disposition') || '';
+  let name = '';
+  try { name = decodeURIComponent(disposition.match(/filename\*=UTF-8''([^;]+)/i)?.[1] || ''); } catch { /* Fall back to a safe reference. */ }
+  const blob = await response.blob();
+  const extension = ({ 'application/pdf': '.pdf', 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'text/csv': '.csv' } as Record<string, string>)[blob.type] || '';
+  return { blob, name: name.replace(/[\\/\u0000-\u001f\u007f]/g, '_').slice(0, 200) || `xelra-${id}${extension}` };
 }
-export async function downloadFile(id: string, kind: 'document' | 'field' = 'document', filename = 'xelra-document') {
-  const href = URL.createObjectURL(await readPrivateFile(id, kind));
+export async function readPrivateFile(id: string, kind: 'document' | 'field' = 'document', signal?: AbortSignal): Promise<Blob> {
+  return (await readPrivateFileWithName(id, kind, signal)).blob;
+}
+export async function downloadFile(id: string, kind: 'document' | 'field' = 'document', filename?: string) {
+  const file = await readPrivateFileWithName(id, kind);
+  const href = URL.createObjectURL(file.blob);
   const a = document.createElement("a");
   a.href = href;
-  a.download = filename;
+  a.download = filename || file.name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(href), 1000);
 }

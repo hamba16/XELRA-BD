@@ -35,7 +35,8 @@ for (const width of [320, 360, 768, 1280, 1440, 1920]) for (const theme of ["lig
         const trigger = page.getByRole("button", { name: "Read document", exact: true }).first();
         await trigger.click();
         await expect(page.locator('[data-family="reader"]')).toBeVisible();
-        await expect(page.getByRole("heading", { name: "Download to read this document" })).toBeVisible();
+        await expect(page.getByRole("heading", { name: "Open this file in its own application" })).toBeVisible();
+        await page.getByRole('button', { name: 'Details and comments', exact: true }).click();
         await expect(page.getByRole("dialog").getByLabel("Your typed name")).toBeVisible();
         const readerScan = await new AxeBuilder({ page }).analyze();
         expect(readerScan.violations.filter(v => ["serious", "critical"].includes(v.impact || ""))).toEqual([]);

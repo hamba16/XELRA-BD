@@ -5,6 +5,7 @@ import { LocalFileStore, downloadLocal } from './local-files';
 import { EmptyState } from './design/EmptyState';
 import { Chip, DIVISION_TONE, FigureRow } from './design/PageParts';
 import { formatViewerDate, useCountryContext } from './CountryContext';
+import DocumentReader from './DocumentReader';
 interface Report {
   id: string; project: string; captured_at: string; note: string;
   photos: { id: string; name: string; size: number; sha256: string }[];
@@ -28,8 +29,10 @@ export default function FieldReportHistory({ backend, profile, sampleMode, divis
 }) {
   const { timeZone } = useCountryContext();
   const [offset, setOffset] = useState(0), [error, setError] = useState('');
+  const [photoPreview, setPhotoPreview] = useState<{ id: string; name: string; project: string; report: string } | null>(null);
   const list = useRpc<{ items: Report[]; has_more: boolean }>(backend, 'field_report_page', { p_offset: offset });
   return <section className="calm-panel field-history" aria-label="Synced field reports">
+    {photoPreview && <DocumentReader kind="field" document={{ id: photoPreview.id, title: photoPreview.name, project: photoPreview.project, doc_no: photoPreview.report, revision: 0, status: 'attached', division: 'COR' }} profile={profile} preview={sampleMode} onClose={() => setPhotoPreview(null)} />}
     <header className="calm-panel-head"><h2>From site</h2><button type="button" className="calm-link" onClick={list.reload}>Refresh synced reports</button></header>
     <LoadState {...list} />
     {error && <p role="alert" className="error">{error}</p>}
@@ -39,7 +42,7 @@ export default function FieldReportHistory({ backend, profile, sampleMode, divis
         <strong>{(report.note || 'Site note').split(/\r?\n/)[0].slice(0, 120)}</strong>
         <small>{formatViewerDate(report.captured_at, timeZone)}{report.photos.length ? ` · ${report.photos.length} photo${report.photos.length === 1 ? '' : 's'}` : ''}</small>
         {report.note && report.note.length > 120 && <small className="field-note">{report.note}</small>}
-        {report.photos.length > 0 && <span className="actions">{report.photos.map(photo => <button key={photo.id} onClick={async () => {
+        {report.photos.length > 0 && <span className="actions">{report.photos.map(photo => <span key={photo.id}><button type="button" onClick={() => setPhotoPreview({ ...photo, project: report.project, report: report.id })}>Preview {photo.name}</button><button onClick={async () => {
           setError('');
           try {
             if (sampleMode) {
@@ -48,7 +51,7 @@ export default function FieldReportHistory({ backend, profile, sampleMode, divis
               downloadLocal(saved);
             } else await downloadFile(photo.id, 'field', photo.name);
           } catch (e) { setError((e as Error).message); }
-        }}>Download {photo.name}</button>)}</span>}
+        }}>Download {photo.name}</button></span>)}</span>}
       </span>
       <Chip tone={DIVISION_TONE[divisionOf(report.project) || ''] || 'neutral'}>{report.project}</Chip>
     </article></li>)}</ul>}
