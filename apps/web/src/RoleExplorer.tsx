@@ -1,3 +1,5 @@
+import { downloadDocx } from "./document-docx";
+import { DocumentPreview } from "./DocumentPreview";
 import { useEffect, useRef, useState } from "react";
 import { referenceProfiles, roleDefinitions, roleCatalogueNotice, type ReferenceProfile, type SampleDocument } from "./role-catalog";
 
@@ -9,13 +11,6 @@ function sampleDocument(profile: ReferenceProfile, document: SampleDocument): st
     "", "## Review checklist", ...profile.responsibilities.map(task => `- [ ] ${task}`), "", "## Evidence and decision",
     "[Attach verified evidence in an authorised live draft. This sample has no attachments, signatures or real decisions.]",
     "", "## Implementation boundary", profile.implementationBoundary, ""].join("\n");
-}
-
-function downloadSample(profile: ReferenceProfile, document: SampleDocument): void {
-  const url = URL.createObjectURL(new Blob([sampleDocument(profile, document)], { type: "text/plain;charset=utf-8" }));
-  const link = window.document.createElement("a");
-  link.href = url; link.download = `sample-${profile.code}-document-${profile.sampleWorkspace.documents.indexOf(document) + 1}.txt`; link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function SampleProfile({ profile, onExit }: { profile: ReferenceProfile; onExit: () => void }) {
@@ -50,8 +45,8 @@ function SampleProfile({ profile, onExit }: { profile: ReferenceProfile; onExit:
     </>}
     {tab === "Documents" && <>
       <p>These locally generated outlines demonstrate the profile’s document context. They contain no private files.</p>
-      <div className="document-grid">{profile.sampleWorkspace.documents.map((item, index) => <article className="document-card" key={item.title}><p className="eyebrow">Sample · {item.kind} · {item.status.replaceAll("_", " ")}</p><h3>{item.title}</h3><p>{item.visibility}</p><div className="actions"><button onClick={() => setDocumentIndex(index)} aria-pressed={documentIndex === index}>Read sample {index + 1}</button><button onClick={() => downloadSample(profile, item)}>Download sample {index + 1}</button></div></article>)}</div>
-      {document && <section className="calm-panel" aria-label="Sample document reader"><div className="section-heading"><h3>{document.title}</h3><button onClick={() => setDocumentIndex(null)}>Close sample document</button></div><pre className="sample-document-text">{sampleDocument(profile, document)}</pre></section>}
+      <div className="document-grid">{profile.sampleWorkspace.documents.map((item, index) => <article className="document-card" key={item.title}><p className="eyebrow">Sample · {item.kind} · {item.status.replaceAll("_", " ")}</p><h3>{item.title}</h3><p>{item.visibility}</p><div className="actions"><button onClick={() => setDocumentIndex(index)} aria-pressed={documentIndex === index}>Read sample {index + 1}</button><button onClick={() => void downloadDocx(`sample-${profile.code}-document-${index + 1}`, item.title, sampleDocument(profile, item)).catch(error => setMessage((error as Error).message))}>Download sample {index + 1}</button></div></article>)}</div>
+      {document && <section className="calm-panel" aria-label="Sample document reader"><div className="section-heading"><h3>{document.title}</h3><button onClick={() => setDocumentIndex(null)}>Close sample document</button></div><div className="sample-document-text"><DocumentPreview title={document.title} content={sampleDocument(profile, document)} /></div></section>}
     </>}
     {tab === "Permissions" && <section className="calm-panel"><h3>Role permission reference</h3><p>These are seeded role bundles. Active assignments, delegation, expiry, project membership and database policies determine real access.</p>
       {profile.permissions.length ? <div className="table-wrap" role="region" aria-label="Sample role permissions" tabIndex={0}><table><thead><tr><th>Permission</th><th>Scope</th></tr></thead><tbody>{profile.permissions.map(permission => <tr key={`${permission.code}:${permission.scope}`}><td>{permission.code}</td><td>{permission.scope}</td></tr>)}</tbody></table></div> : <p>No static role permissions. Any project membership or delegation must be granted and checked separately.</p>}

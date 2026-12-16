@@ -12,7 +12,11 @@ test("IT Admin can explore every role without changing identity or contacting bu
   await expect(page.getByLabel("Preview profile")).toBeVisible();
   const actor = await page.locator(".rail-profile-name").textContent();
   const requests: string[] = [];
-  page.on("request", request => { if (["fetch", "xhr"].includes(request.resourceType())) requests.push(request.url()); });
+  page.on("request", request => {
+    const url = new URL(request.url());
+    const brandAsset = request.method() === 'GET' && url.origin === new URL(page.url()).origin && url.pathname === '/brand/dreniak-document.png';
+    if (["fetch", "xhr"].includes(request.resourceType()) && !brandAsset) requests.push(request.url());
+  });
   for (const profile of referenceProfiles) {
     await page.getByLabel("Preview profile").selectOption(profile.code);
     const sample = page.getByRole("region", { name: `Sample ${profile.name} workspace`, exact: true });
@@ -37,7 +41,7 @@ test("IT Admin can explore every role without changing identity or contacting bu
   await page.getByRole("group", { name: "Sample workspace sections" }).getByRole("button", { name: "Documents", exact: true }).click();
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download sample 1", exact: true }).click();
-  expect((await download).suggestedFilename()).toBe("sample-central_director-document-1.txt");
+  expect((await download).suggestedFilename()).toBe("dreniak-limited-sample-central_director-document-1.docx");
   expect(requests).toEqual([]);
   await expect(page.locator(".rail-profile-name")).toHaveText(actor || "");
   await expect(page.locator(".app")).toHaveAttribute("data-impersonating", "false");

@@ -3,6 +3,9 @@ import {
   DOCUMENT_EXCERPT_BYTES, DOCUMENT_TEMPLATES, TEMPLATE_CATEGORIES, documentExcerptBytes,
   filterDocumentTemplates, templateOutline, templateOutlineStorageKey, type DocumentTemplate,
 } from './document-templates';
+import { DocumentPreview } from './DocumentPreview';
+import { downloadDocx } from './document-docx';
+import { DOCUMENT_CONTENT_LIMIT } from './document-content';
 
 const ReferenceLibrary = lazy(() => import('./ReferenceLibrary'));
 interface CataloguePreferences { query: string; category: string; selected: string; mode: 'documents' | 'reference' }
@@ -18,18 +21,6 @@ function preferences(key: string): CataloguePreferences {
   } catch { return { query: '', category: 'all', selected: '', mode: 'documents' }; }
 }
 
-function downloadOutline(template: DocumentTemplate, content: string, format: 'md' | 'txt', blank: boolean): void {
-  const blob = new Blob([content], { type: format === 'md' ? 'text/markdown;charset=utf-8' : 'text/plain;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `${template.id}-${blank ? 'blank-template' : 'draft'}.${format}`;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
 export default function DocumentTemplates({ profileId, onUse }: {
   profileId: string; onUse?: (template: DocumentTemplate, outline: string) => void;
 }) {
@@ -37,6 +28,7 @@ export default function DocumentTemplates({ profileId, onUse }: {
   const [filters, setFilters] = useState(() => preferences(storageKey));
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [downloading, setDownloading] = useState(false);
   const headingId = useId();
   const editorHeading = useRef<HTMLHeadingElement>(null);
   const shouldFocusEditor = useRef(false);
@@ -49,9 +41,11 @@ export default function DocumentTemplates({ profileId, onUse }: {
   }, [filters.selected, filters.mode]);
   const templates = filterDocumentTemplates(filters.query, filters.category);
   const selected = DOCUMENT_TEMPLATES.find(template => template.id === filters.selected);
-  const download = (template: DocumentTemplate, content: string, format: 'md' | 'txt', blank: boolean) => {
-    try { downloadOutline(template, content, format, blank); setError(''); setMessage(`${blank ? 'Blank template' : 'Edited outline'} download started.`); }
-    catch { setError('The download could not start. Copy the outline text or try again.'); }
+  const download = async (template: DocumentTemplate, content: string, blank: boolean) => {
+    setDownloading(true); setError('');
+    try { await downloadDocx(`${template.id}-${blank ? 'blank-template' : 'draft'}`, template.title, content); setMessage('Branded Word document download started.'); }
+    catch (error) { setError((error as Error).message); }
+    finally { setDownloading(false); }
   };
 
   const navigation = <div className="calm-segmented" role="group" aria-label="Template resources"><button type="button" aria-pressed={filters.mode === 'documents'} onClick={() => setFilters(current => ({ ...current, mode: 'documents' }))}>Document outlines</button><button type="button" aria-pressed={filters.mode === 'reference'} onClick={() => setFilters(current => ({ ...current, mode: 'reference' }))}>Operating reference library</button></div>;
@@ -63,7 +57,7 @@ export default function DocumentTemplates({ profileId, onUse }: {
     <div className="doc-toolbar">
       <p className="eyebrow">Document hub</p>
       <h2 id={headingId}>Templates</h2>
-      <p>Start with a blank outline, adapt it to the work, and download it as Markdown or text. Creating a numbered draft uses your existing document permissions.</p>
+      <p>Preview a Dreniak Limited document, complete its guidance and download an editable Word file. Creating a numbered draft uses your existing document permissions.</p>
       <div className="doc-filters">
         <label className="doc-search">Search templates<input type="search" value={filters.query} maxLength={200} placeholder="Inspection, handover, minutes…" onChange={event => setFilters(current => ({ ...current, query: event.target.value }))} /></label>
         <label>Template category<select value={filters.category} onChange={event => setFilters(current => ({ ...current, category: event.target.value }))}>
@@ -74,7 +68,7 @@ export default function DocumentTemplates({ profileId, onUse }: {
       {(filters.query || filters.category !== 'all') && <button type="button" onClick={() => setFilters(current => ({ ...current, query: '', category: 'all' }))}>Clear template filters</button>}
     </div>
 
-    {selected && <TemplateEditor key={`${profileId}:${selected.id}`} template={selected} profileId={profileId} headingRef={editorHeading} onUse={onUse} onDownload={download}
+    {selected && <TemplateEditor key={`${profileId}:${selected.id}`} template={selected} profileId={profileId} headingRef={editorHeading} onUse={onUse} onDownload={download} downloading={downloading}
       onClose={() => setFilters(current => ({ ...current, selected: '' }))} />}
 
     {error && <p className="error" role="alert">{error}</p>}
@@ -87,11 +81,11 @@ export default function DocumentTemplates({ profileId, onUse }: {
         <p>{template.description}</p>
         </div>
         <div className="actions">
-          <button type="button" aria-label={`Edit outline for ${template.title} template`} aria-pressed={selected?.id === template.id} onClick={() => {
+          <button type="button" aria-label={`Preview and edit ${template.title} template`} aria-pressed={selected?.id === template.id} onClick={() => {
             if (filters.selected === template.id) editorHeading.current?.focus();
             else { shouldFocusEditor.current = true; setFilters(current => ({ ...current, selected: template.id })); }
-          }}>Edit outline</button>
-          <button type="button" aria-label={`Download blank ${template.title} template`} onClick={() => download(template, templateOutline(template), 'md', true)}>Download blank</button>
+          }}>Preview and edit</button>
+          <button type="button" disabled={downloading} aria-label={`Download blank ${template.title} template`} onClick={() => void download(template, templateOutline(template), true)}>Download blank</button>
         </div>
       </li>)}
     </ul>
@@ -99,10 +93,11 @@ export default function DocumentTemplates({ profileId, onUse }: {
   </section>;
 }
 
-function TemplateEditor({ template, profileId, headingRef, onUse, onDownload, onClose }: {
+function TemplateEditor({ template, profileId, headingRef, onUse, onDownload, onClose, downloading }: {
   template: DocumentTemplate; profileId: string; headingRef: RefObject<HTMLHeadingElement | null>;
   onUse?: (template: DocumentTemplate, outline: string) => void;
-  onDownload: (template: DocumentTemplate, content: string, format: 'md' | 'txt', blank: boolean) => void;
+  onDownload: (template: DocumentTemplate, content: string, blank: boolean) => Promise<void>;
+  downloading: boolean;
   onClose: () => void;
 }) {
   const storageKey = templateOutlineStorageKey(profileId, template.id);
@@ -111,27 +106,28 @@ function TemplateEditor({ template, profileId, headingRef, onUse, onDownload, on
     catch { return templateOutline(template); }
   });
   const [saved, setSaved] = useState('');
-  const [format, setFormat] = useState<'md' | 'txt'>('md');
   const editorId = useId();
   const bytes = documentExcerptBytes(outline);
-  const tooLong = bytes > DOCUMENT_EXCERPT_BYTES;
+  const tooLong = bytes > DOCUMENT_CONTENT_LIMIT;
   useEffect(() => {
     try { sessionStorage.setItem(storageKey, outline); setSaved('Outline saved in this tab for your profile.'); }
     catch { setSaved('Outline could not be saved in this tab. Download it before leaving.'); }
   }, [storageKey, outline]);
   return <section className="form-panel" aria-labelledby={`${editorId}-heading`}>
-    <div className="section-heading"><h3 id={`${editorId}-heading`} ref={headingRef} tabIndex={-1}>{template.title} outline</h3><button type="button" onClick={onClose}>Close outline</button></div>
+    <div className="section-heading"><h3 id={`${editorId}-heading`} ref={headingRef} tabIndex={-1}>{template.title} document</h3><button type="button" onClick={onClose}>Close document</button></div>
     <p>{template.description}</p>
-    <label>Editable template outline<textarea value={outline} rows={18} aria-describedby={`${editorId}-help ${editorId}-size`} onChange={event => setOutline(event.target.value)} /></label>
-    <p id={`${editorId}-help`} className="muted">Plain text with Markdown headings. Replace the bracketed prompts with verified details. Download a copy for your document file.</p>
-    <p id={`${editorId}-size`} className={tooLong ? 'error' : 'muted'}>{bytes.toLocaleString()} / {DOCUMENT_EXCERPT_BYTES.toLocaleString()} bytes for the draft excerpt.{tooLong ? ' Shorten the outline to use it as an excerpt, or download the full outline.' : ''}</p>
+    <details className="document-content-editor"><summary>Edit document content</summary>
+      <label htmlFor={`${editorId}-content`}>Document content</label><textarea id={`${editorId}-content`} value={outline} rows={18} aria-describedby={`${editorId}-help ${editorId}-size`} onChange={event => setOutline(event.target.value)} />
+      <p id={`${editorId}-help`} className="muted">Replace bracketed prompts with verified details. Existing heading, list and table notation is converted into Word formatting.</p>
+    </details>
+    <p id={`${editorId}-size`} className={tooLong ? 'error' : 'muted'}>{bytes.toLocaleString()} bytes in the full document.{tooLong ? ' Maximum 256 KB. Split the document before continuing.' : bytes > DOCUMENT_EXCERPT_BYTES ? ' A short catalogue summary will be used for the 4 KB excerpt; the DOCX keeps the complete content.' : ''}</p>
     <div className="actions">
-      <label>Outline download format<select value={format} onChange={event => setFormat(event.target.value === 'txt' ? 'txt' : 'md')}><option value="md">Markdown (.md)</option><option value="txt">Plain text (.txt)</option></select></label>
-      <button type="button" onClick={() => onDownload(template, outline, format, false)}>Download edited outline</button>
+      <button type="button" disabled={downloading || tooLong || !outline.trim()} onClick={() => void onDownload(template, outline, false)}>{downloading ? 'Preparing DOCX…' : 'Download DOCX'}</button>
       {onUse && <button type="button" className="primary" disabled={tooLong || !outline.trim()} onClick={() => onUse(template, outline)}>Use template</button>}
     </div>
-    {onUse ? <p className="muted">Use template fills the title, type and excerpt of a new draft. If this template already has a draft, its saved edits are resumed. Attach a supported document file before submitting for review.</p>
+    {onUse ? <p className="muted">Use template opens the document metadata and keeps the complete working copy. Saved draft edits are resumed. Download the branded DOCX and attach it to the numbered draft before review.</p>
       : <p className="muted">You can edit and download these blank resources. This profile cannot create document drafts.</p>}
     <p role="status" className="muted">{saved}</p>
+    <DocumentPreview title={template.title} content={outline} />
   </section>;
 }

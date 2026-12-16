@@ -56,7 +56,7 @@ test('policy skeletons are editable controlled-document drafts with separate jur
     const outline = documents.templateOutline(document);
     assert.match(outline, /Draft; not adopted/);
     assert.match(outline, /Director approval/);
-    assert.ok(documents.documentExcerptBytes(outline) <= 4096);
+    assert.ok(documents.documentExcerptBytes(documents.templateDraft(document, outline).p_excerpt) <= 4096);
   }
   const privacy = documents.templateOutline(documents.DOCUMENT_TEMPLATES.find(item => item.id === 'data-protection-policy'));
   for (const heading of ['Uganda DPPA', 'Kenya Data Protection Act 2019', 'UK GDPR']) assert.ok(privacy.includes(`## ${heading}`));

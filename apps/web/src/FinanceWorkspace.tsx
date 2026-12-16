@@ -10,13 +10,10 @@ import { formatLegacyUgx } from "./money";
 import { WORKSPACE_EMPTY_STATES } from "./reference/empty-states";
 import { FigureRow, Panel } from './design/PageParts';
 import { WorkbenchTabs } from './design/WorkbenchTabs';
+import { ReportExport } from './ReportExport';
 
 type Props = { backend: Backend; data: Snapshot };
 const money = (amount: number) => Number.isSafeInteger(amount) ? formatLegacyUgx(amount) : "Unavailable";
-export function saveCsv(name: string, content: string) {
-  const url = URL.createObjectURL(new Blob([content], { type: "text/csv;charset=utf-8" }));
-  const link = document.createElement("a"); link.href = url; link.download = name; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 export function FinancialRecords(props: Props & { procurement?: boolean }) {
   return <FinancialRecordList key={`${props.data.profile.id}:${props.procurement ? "procurement" : "finance"}`} {...props} />;
 }
@@ -39,7 +36,7 @@ function FinancialRecordList({ backend, data, procurement = false }: Props & { p
       {["rejected", "cancelled"].includes(String(r.approval_status)) && <Action backend={backend} name="reopen_financial_record" args={{ p_id: r.id }} onDone={list.reload}>Reopen draft</Action>}
     </div>)}
     {manage && !profile.impersonation?.active && rows.filter(r => r.kind === 'invoice').map(row => <InvoiceActions key={`${row.id}:${row.version}`} backend={backend} data={data} row={row} onChanged={list.reload} />)}
-    <button disabled={!rows.length} onClick={() => saveCsv(procurement ? "xelra-procurement-records.csv" : "xelra-financial-records.csv", csvExport(["number", "kind", "title", "division", "total_ugx", "status"], rows.map(r => [String(r.number || r.id), String(r.kind), String(r.title), String(r.division), Number(r.total_ugx), String(r.approval_status || r.status)])))}>Export visible records</button>
+    <ReportExport disabled={!rows.length} name={procurement ? "xelra-procurement-records.csv" : "xelra-financial-records.csv"} content={() => csvExport(["number", "kind", "title", "division", "total_ugx", "status"], rows.map(r => [String(r.number || r.id), String(r.kind), String(r.title), String(r.division), Number(r.total_ugx), String(r.approval_status || r.status)]))} label="Export visible records" />
     {selected && <CountryAssignment backend={backend} profileId={profile.id} kind="financial" id={String(selected.id)} country={isCountryCode(selected.country_code) ? selected.country_code : null} version={Number(selected.version)} canManage={data.country?.can_manage ?? false} disabled={selected.status !== "draft"} onChanged={() => { setSelected(null); list.reload(); }} />}
     <RpcForm key={draftKey} initialKey={draftKey} backend={backend} profile={profile} name="save_financial_record" title={selected ? (procurement ? "Edit procurement draft" : "Edit financial draft") : (procurement ? "New procurement draft" : "New financial draft")} fields={[
       { name: "p_kind", label: "Record type", value: String(selected?.kind || (procurement ? "requisition" : "expense")), options: options(kinds), required: true },
@@ -68,7 +65,7 @@ function InvoiceActions({ backend, data, row, onChanged }: Props & { row: Row; o
 function Journals({ backend, data }: Props) {
   const list = useRpc<Row[]>(backend, "journal_page"), profile = data.profile;
   return <section className="workflow-stack"><LoadState {...list} /><Records state={list} rows={list.data || []} columns={[["number", "Journal"], ["date", "Date"], ["description", "Description"], ["division", "Division"]]} />
-    <button disabled={!list.data?.length} onClick={() => saveCsv("xelra-journals.csv", csvExport(["date", "journal_no", "account_code", "account_name", "description", "debit", "credit", "currency", "project_code", "division", "source_doc_no"], (list.data || []).flatMap(j => (j.lines as Row[]).map(l => [String(j.date), String(j.number), String(l.account_code), String(l.account_name || ""), String(j.description), Number(l.debit), Number(l.credit), "UGX", String(j.project || ""), String(j.division), String(j.source_doc_no || "")]))))}>Export journal lines</button>
+    <ReportExport disabled={!list.data?.length} name={"xelra-journals.csv"} content={() => csvExport(["date", "journal_no", "account_code", "account_name", "description", "debit", "credit", "currency", "project_code", "division", "source_doc_no"], (list.data || []).flatMap(j => (j.lines as Row[]).map(l => [String(j.date), String(j.number), String(l.account_code), String(l.account_name || ""), String(j.description), Number(l.debit), Number(l.credit), "UGX", String(j.project || ""), String(j.division), String(j.source_doc_no || "")])))} label="Export journal lines" />
     {profile.permissions.includes("journal.post") && <>
       <RpcForm backend={backend} profile={profile} name="save_account" title="Configure an account" fields={[{ name: "p_code", label: "Account code", required: true }, { name: "p_name", label: "Account name", required: true }]} onSaved={list.reload} />
       <RpcForm backend={backend} profile={profile} name="post_journal" title="Post a balanced internal journal" fields={[DivisionField(profile), { name: "p_date", label: "Journal date", type: "date", required: true }, { name: "p_number", label: "Journal number", required: true }, { name: "p_description", label: "Description", required: true }, { name: "lines", label: "Lines — CSV: account_code,debit,credit (without a header)", type: "textarea", required: true }]}
@@ -82,7 +79,7 @@ function Payroll({ backend, data }: Props) {
     <Records state={workspace} rows={workspace.data?.periods || []} columns={[["title", "Period"], ["starts", "Start"], ["ends", "End"], ["status", "Status"]]} />
     <Records state={workspace} rows={(workspace.data?.lines || []).map(row => ({ ...row, gross_ugx: money(Number(row.gross_ugx)), paye_ugx: money(Number(row.paye_ugx)), net_ugx: money(Number(row.net_ugx)), variance_ugx: money(Number(row.variance_ugx)) }))} columns={[["person_id", "Employee"], ["gross_ugx", "Gross UGX"], ["paye_ugx", "PAYE UGX"], ["net_ugx", "Net UGX"], ["variance_ugx", "Shadow variance UGX"]]} />
     <h3>My shadow payslips</h3><Records state={workspace} rows={(workspace.data?.payslips || []).map(row => ({ ...row, gross_ugx: money(Number(row.gross_ugx)), paye_ugx: money(Number(row.paye_ugx)), other_deductions_ugx: money(Number(row.other_deductions_ugx)), net_ugx: money(Number(row.net_ugx)) }))} columns={[["period", "Period"], ["gross_ugx", "Gross UGX"], ["paye_ugx", "PAYE UGX"], ["other_deductions_ugx", "Other deductions"], ["net_ugx", "Net UGX"]]} />
-    <button disabled={!workspace.data?.payslips.length} onClick={() => saveCsv("xelra-my-shadow-payslips.csv", csvExport(["period", "gross_ugx", "paye_ugx", "other_deductions_ugx", "net_ugx", "mode"], (workspace.data?.payslips || []).map(p => [String(p.period), Number(p.gross_ugx), Number(p.paye_ugx), Number(p.other_deductions_ugx), Number(p.net_ugx), "shadow"])))}>Export my shadow payslips</button>
+    <ReportExport disabled={!workspace.data?.payslips.length} name={"xelra-my-shadow-payslips.csv"} content={() => csvExport(["period", "gross_ugx", "paye_ugx", "other_deductions_ugx", "net_ugx", "mode"], (workspace.data?.payslips || []).map(p => [String(p.period), Number(p.gross_ugx), Number(p.paye_ugx), Number(p.other_deductions_ugx), Number(p.net_ugx), "shadow"]))} label="Export my shadow payslips" />
     {profile.permissions.includes("payroll.prepare") && <>
       {workspace.data?.periods.map(p => <div key={String(p.id)} className="actions"><span>{text(p.title)}</span>{p.status !== "locked" && <Action backend={backend} name={p.status === "preparing" ? "submit_payroll_period" : "lock_payroll_period"} args={{ p_id: p.id }} onDone={workspace.reload}>{p.status === "preparing" ? "Submit for HR and department review" : "Lock approved period"}</Action>}</div>)}
       <RpcForm backend={backend} profile={profile} name="create_payroll_period" title="Prepare a shadow period" fields={[DivisionField(profile), { name: "p_title", label: "Period title", required: true }, { name: "p_starts", label: "Starts", type: "date", required: true }, { name: "p_ends", label: "Ends", type: "date", required: true }]} onSaved={workspace.reload} />
@@ -129,7 +126,7 @@ function Reconciliation({ profileId }: { profileId: string }) {
         setReviewed(r => [...r, { bank: selectedBank, ledger: selectedLedger, at: new Date().toISOString() }]); setSelectedBank([]); setSelectedLedger([]); setError("");
       } catch (e) { setError((e as Error).message); }
     }}>Confirm selected match</button>
-    <button disabled={!reviewed.length} onClick={() => saveCsv("xelra-shadow-reconciliation.csv", csvExport(["bank_references", "ledger_references", "reviewed_at", "mode"], reviewed.map(r => [r.bank.join(";"), r.ledger.join(";"), r.at, "shadow"])))}>Export review history</button>
+    <ReportExport disabled={!reviewed.length} name={"xelra-shadow-reconciliation.csv"} content={() => csvExport(["bank_references", "ledger_references", "reviewed_at", "mode"], reviewed.map(r => [r.bank.join(";"), r.ledger.join(";"), r.at, "shadow"]))} label="Export review history" />
   </section>;
 }
 function FinanceOverview({ backend, data, chartStyle, onTab }: Props & { chartStyle: FinanceChartStyle; onTab?: (tab: string) => void }) {

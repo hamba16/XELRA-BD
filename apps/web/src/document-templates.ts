@@ -1,4 +1,6 @@
 import { DIVISION_DOCUMENT_TEMPLATES, POLICY_DOCUMENT_TEMPLATES } from './reference/documents';
+import { completionSections } from './template-completeness';
+import { validateDocumentContent } from './document-content';
 export const TEMPLATE_CATEGORIES = ['Engineering', 'Asset Management', 'Corporate & director', 'Finance', 'HR', 'External collaboration', 'Policy drafts'] as const;
 export type TemplateCategory = typeof TEMPLATE_CATEGORIES[number];
 export type TemplateDocumentType = 'RPT' | 'DWG' | 'LTR' | 'CTR' | 'VAR' | 'QTN' | 'PO' | 'INV' | 'MIN' | 'POL' | 'FRM' | 'CRT' | 'OTH';
@@ -145,7 +147,7 @@ export const DOCUMENT_TEMPLATES: readonly DocumentTemplate[] = [
 export const DOCUMENT_EXCERPT_BYTES = 4096;
 
 export function templateOutline(template: DocumentTemplate): string {
-  return `# ${template.title}\n\nStatus: Draft for review\nDocument number: [assigned when the document draft is created]\nNumbering: DRN-[division]-[project]-[type]-[sequence]-R[revision]\nProject / division: [select the authorised scope]\nPrepared by / date: [role or reference / date]\n\n${template.sections.map(([heading, prompts]) => `## ${heading}\n\n${prompts}`).join('\n\n')}\n\nReview and approval remain pending until recorded through the authorised workflow.\n`;
+  return `# ${template.title}\n\nDreniak Limited\nStatus: Draft for review\nDocument number: [assigned when the document draft is created]\nNumbering: DRN-[division]-[project]-[type]-[sequence]-R[revision]\nProject / division: [select the authorised scope]\nRegion and confidentiality: [verified scope / classification]\nRevision / issue date: [revision / date]\n\n${completionSections(template).map(([heading, prompts]) => `## ${heading}\n\n${prompts}`).join('\n\n')}\n`;
 }
 
 export function filterDocumentTemplates(query: string, category: string = 'all'): readonly DocumentTemplate[] {
@@ -163,8 +165,9 @@ export function validateDocumentExcerpt(excerpt: string): void {
 }
 
 export function templateDraft(template: DocumentTemplate, outline: string = templateOutline(template)): { p_title: string; p_type: string; p_excerpt: string } {
-  validateDocumentExcerpt(outline);
-  return { p_title: template.title, p_type: template.type, p_excerpt: outline };
+  validateDocumentContent(outline);
+  const excerpt = documentExcerptBytes(outline) <= DOCUMENT_EXCERPT_BYTES ? outline : `${template.title}\n\n${template.description}\n\nFull content is held in the editable DOCX working copy. Attach that file to this draft before review. This excerpt is a catalogue summary, not the complete document.`;
+  return { p_title: template.title, p_type: template.type, p_excerpt: excerpt };
 }
 
 export function templateOutlineStorageKey(profileId: string, templateId: string): string {

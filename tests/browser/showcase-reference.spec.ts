@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { readFile } from 'node:fs/promises';
+import { docxParts } from '../helpers/docx.mjs';
 
 async function login(page: Page, profile = 'test-director') {
   await page.goto('/');
@@ -41,8 +41,8 @@ test('reference discovery, working-copy download and close/navigation preserve i
   const downloadEvent = page.waitForEvent('download');
   await library.getByRole('button', { name: 'Download working copy', exact: true }).click();
   const download = await downloadEvent;
-  expect(download.suggestedFilename()).toBe('asset-management-stages-reference.md');
-  expect(await readFile((await download.path())!, 'utf8')).toBe(copy);
+  expect(download.suggestedFilename()).toBe('dreniak-limited-asset-management-stages-reference.docx');
+  expect(docxParts((await download.path())!)['word/document.xml']).toContain('Pending owner confirmation.');
   await library.getByRole('button', { name: 'Clear reference filters' }).click();
   await library.getByLabel('Search reference library').fill('country setup completeness');
   await library.getByRole('button', { name: /Country setup completeness/ }).click();
@@ -60,9 +60,10 @@ test('policy reference opens the existing controlled-document editor and does no
   await library.getByLabel('Search reference library').fill('data protection policy');
   await library.getByRole('button', { name: /Data protection policy/ }).click();
   await library.getByRole('button', { name: 'Edit policy outline' }).click();
-  await expect(page.getByRole('heading', { name: 'Data protection policy outline', exact: true })).toBeFocused();
-  const editor = page.getByRole('textbox', { name: 'Editable template outline', exact: true });
+  await expect(page.getByRole('heading', { name: 'Data protection policy document', exact: true })).toBeFocused();
+  const editor = page.getByLabel('Document content', { exact: true });
   await expect(editor).toHaveValue(/Requires Dreniak legal review/);
+  await page.locator('.document-content-editor summary').click();
   await editor.fill('# Director policy draft\n\nRestricted local edits.');
   await page.getByRole('button', { name: 'Use template', exact: true }).click();
   await expect(page.getByLabel('Title', { exact: true })).toHaveValue('Data protection policy');

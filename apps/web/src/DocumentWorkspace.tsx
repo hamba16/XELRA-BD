@@ -6,6 +6,8 @@ import DocumentReader from './DocumentReader';
 import LocalDocumentFile from './LocalDocumentFile';
 import DocumentTemplates from './DocumentTemplates';
 import { DOCUMENT_TEMPLATES, templateDraft, validateDocumentExcerpt } from './document-templates';
+import { validateDocumentContent } from './document-content';
+import { downloadDocx } from './document-docx';
 import { PageHero, type HeroTone } from './design/PageHero';
 import { FigureRow } from './design/PageParts';
 import { formatViewerDate, useCountryContext } from './CountryContext';
@@ -71,7 +73,7 @@ export default function DocumentWorkspace({ backend, profile, division, sampleMo
     try {
       const saved = JSON.parse(sessionStorage.getItem(`${composeKey}:template`) || 'null') as { id?: unknown; outline?: unknown } | null;
       if (!saved || typeof saved.id !== 'string' || typeof saved.outline !== 'string' || !DOCUMENT_TEMPLATES.some(template => template.id === saved.id)) return null;
-      validateDocumentExcerpt(saved.outline);
+      validateDocumentContent(saved.outline);
       return { id: saved.id, outline: saved.outline };
     } catch { return null; }
   });
@@ -176,7 +178,7 @@ export default function DocumentWorkspace({ backend, profile, division, sampleMo
       </section>
 
       {templatesOpen && <DocumentTemplates profileId={profileKey} onUse={canCreate ? (template, outline) => {
-        validateDocumentExcerpt(outline);
+        validateDocumentContent(outline);
         setTemplateSeed({ id: template.id, outline }); setComposing(true); setTemplatesOpen(false); focusComposer.current = true;
         setMessage(`${template.title} draft opened. Any saved draft edits have been preserved.`);
       } : undefined} />}
@@ -187,7 +189,8 @@ export default function DocumentWorkspace({ backend, profile, division, sampleMo
         { name: 'p_title', label: 'Title', required: true, value: templateDefaults?.p_title }, { name: 'p_excerpt', label: 'Excerpt', type: 'textarea', value: templateDefaults?.p_excerpt },
       ]} build={v => { validateDocumentExcerpt(v.p_excerpt); return { ...v, p_project: v.p_project && v.p_project !== 'CORP' ? v.p_project : null }; }} onSaved={() => { setOffset(0); setMessage('Draft created. Attach the file, then submit it for review.'); refresh(); }}>
         {activeTemplate && <div className="actions"><p className="muted">Starting point: {activeTemplate.title}. The selected division and project still determine this document’s scope.</p><button type="button" onClick={() => { focusComposer.current = true; setTemplateSeed(null); }}>Use blank document</button></div>}
-        <p className="muted">The excerpt is limited to 4 KB. Download your template outline, prepare a supported file, and attach it to the draft before review.</p>
+        {activeTemplate && templateSeed && <button type="button" onClick={() => void downloadDocx(`${activeTemplate.id}-draft`, activeTemplate.title, templateSeed.outline).catch(error => setError((error as Error).message))}>Download full branded DOCX</button>}
+        <p className="muted">The excerpt is a summary limited to 4 KB. The full document is kept separately. Attach the branded DOCX to the numbered draft before review.</p>
       </RpcForm></div>}
 
       <LoadState {...list} />{error && <p role="alert" className="error">{error}</p>}{message && <p role="status" className="notice">{message}</p>}

@@ -3,7 +3,8 @@ import {createHash} from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { hasPrivateCredential } from './credential-content.mjs';
 const files = readdirSync('out/assets').filter(f => f.endsWith('.js'));
-const budget = 270 * 1024;
+// Owner-approved 16 December 2026: branded DOCX generation and document previews.
+const budget = 280 * 1024;
 let total = 0;
 for (const file of files) {
   const source = readFileSync(`out/assets/${file}`);

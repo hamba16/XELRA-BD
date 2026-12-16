@@ -45,6 +45,7 @@ test("reconciliation reviews a many-to-one group and exports its history", async
   await page.getByLabel("Ledger CSV").setInputFiles({ name: "ledger.csv", mimeType: "text/csv", buffer: Buffer.from(header + "L1,2026-11-01,100,First bill\nL2,2026-11-02,200,Second bill") });
   await page.getByRole("checkbox").nth(0).check(); await page.getByRole("checkbox").nth(1).check(); await page.getByRole("checkbox").nth(2).check();
   await page.getByRole("button", { name: "Confirm selected match" }).click(); await expect(page.getByText(/1 reviewed matches/)).toBeVisible();
+  await page.getByLabel("Export review history format").selectOption("csv");
   const download = page.waitForEvent("download"); await page.getByRole("button", { name: "Export review history" }).click(); expect((await download).suggestedFilename()).toBe("xelra-shadow-reconciliation.csv");
 });
 test("local files are profile-isolated and reject corrupted bytes", async ({ page }) => {

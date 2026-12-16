@@ -21,7 +21,8 @@ test('the catalogue covers core business workflows with usable blank outlines', 
     assert.match(outline, /Status: Draft for review/);
     assert.match(outline, /\[assigned when the document draft is created\]/);
     assert.ok(template.sections.length >= 3);
-    assert.ok(templates.documentExcerptBytes(outline) < templates.DOCUMENT_EXCERPT_BYTES, `${template.id} must fit the backend excerpt limit`);
+    assert.ok(templates.documentExcerptBytes(templates.templateDraft(template).p_excerpt) <= templates.DOCUMENT_EXCERPT_BYTES, `${template.id} summary must fit the backend excerpt limit`);
+    for (const heading of ['Completion brief', 'Evidence and attachment schedule', 'Actions, exceptions and follow-up', 'Preparation, review and issue']) assert.ok(outline.includes(heading), `${template.id}: ${heading}`);
     assert.doesNotMatch(outline, /https?:\/\/|DRN-(ENG|AMG|COR)-|\b\d+(?:\.\d+)?%|\b(?:UGX|USD)\s*\d/i, 'blank resources do not assign document numbers, destinations or financial assumptions');
   }
 });
@@ -47,14 +48,14 @@ test('template drafts carry only editable metadata and preserve literal outline 
   assert.match(templates.templateDraft(template).p_excerpt, /## Observations and evidence/);
 });
 
-test('excerpt limits count UTF-8 bytes and reject overlong content without truncation', () => {
+test('excerpt limits remain enforced while full documents use a separate summary without truncation', () => {
   const template = templates.DOCUMENT_TEMPLATES[0];
   assert.equal(templates.documentExcerptBytes('é'), 2);
   assert.equal(templates.documentExcerptBytes('🛠'), 4);
   assert.equal(templates.templateDraft(template, 'é'.repeat(2048)).p_excerpt.length, 2048);
   assert.doesNotThrow(() => templates.validateDocumentExcerpt('a'.repeat(4096)));
-  assert.throws(() => templates.templateDraft(template, 'é'.repeat(2049)), /4 KB/);
-  assert.throws(() => templates.templateDraft(template, 'a'.repeat(4097)), /4 KB/);
+  assert.match(templates.templateDraft(template, 'é'.repeat(2049)).p_excerpt, /catalogue summary/);
+  assert.throws(() => templates.validateDocumentExcerpt('a'.repeat(4097)), /4 KB/);
 });
 
 test('saved outlines are scoped independently to profile and template', () => {
