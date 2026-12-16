@@ -40,7 +40,7 @@ export function OverviewPanels({ data, showAssets, showFinance, onAssets, onFina
       <p>Budget and recorded cost of loaded authorised projects. Cash balances and payment confirmation remain in Finance.</p>
       {data.projects.length ? <>
         {budget > 0 && <><p>{Math.round(actual / budget * 100)}% of project budget recorded</p><progress value={Math.min(actual, budget)} max={budget} aria-label="Recorded project cost against budget" /></>}
-        <table><caption>Project financial context</caption><tbody><tr><th scope="row">Budget</th><td>{budget ? ugxShort(budget) : "Not recorded"}</td></tr><tr><th scope="row">Recorded cost</th><td>{ugxShort(actual)}</td></tr></tbody></table>
+        <div className="table-wrap" role="region" aria-label="Project financial context" tabIndex={0}><table><caption>Project financial context</caption><tbody><tr><th scope="row">Budget</th><td>{budget ? ugxShort(budget) : "Not recorded"}</td></tr><tr><th scope="row">Recorded cost</th><td>{ugxShort(actual)}</td></tr></tbody></table></div>
       </> : <p>No authorised project financial records are available yet.</p>}
     </Panel>}
   </div>;

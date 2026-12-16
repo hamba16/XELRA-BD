@@ -370,7 +370,8 @@ main > * { min-width:0; }
 .glass-app .calm-tr { width:100%; border:0; border-top:1px solid var(--x-glass-edge); border-radius:var(--r-1); background:transparent; color:var(--text); text-align:left; }
 .glass-app .calm-tr[aria-pressed="true"] { background:var(--x-chip); }
 .glass-app .calm-tr.is-head { border-top:0; }
-.calm-panel .calm-list li { display:flex; justify-content:space-between; align-items:center; gap:1rem; }
+.calm-panel .calm-list li { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:.5rem 1rem; }
+.calm-panel .calm-list li > :first-child { flex:1 1 12rem; min-width:0; }
 @media (max-width:900px) { .calm-page > .calm-row { grid-template-columns:minmax(0,1fr); } }
 @keyframes x-pop { from { opacity:0; transform:translateY(-8px) scale(.98); } }
 @media (max-width:900px) {
@@ -408,3 +409,33 @@ main > * { min-width:0; }
 .document-preview th { background:var(--indigo-50); }
 .document-preview footer { border-top:1px solid var(--indigo-200); margin-top:2rem; padding-top:1rem; font-size:var(--fs-1); }
 @media (max-width:1000px) { .dashboard-split { grid-template-columns:minmax(0,1fr); } }
+
+/* Content columns respond to their workspace width, including the space taken by the rail. */
+@container workspace (max-width:54rem) {
+ .calm-page > .calm-row,.amg-v2-row,.eng-v2-row,.dashboard-split,.reference-layout.has-detail { grid-template-columns:minmax(0,1fr); }
+ .doc-portal.is-calm { grid-template-columns:minmax(0,1fr); }
+ .doc-library-list { display:none; }
+ .doc-library-select { display:grid; }
+}
+@container workspace (max-width:42rem) {
+ .settings-layout,.amg-v2-trio,.eng-v2-trio { grid-template-columns:minmax(0,1fr); }
+ .settings-category-list,.settings-nav > .eyebrow,.settings-scope-note { display:none; }
+ .settings-category-select { display:grid; }
+ .eng-band-stats,.glass-app .amg-band-stats { grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr)); }
+}
+@container workspace (max-width:24rem) {
+ .x-hero-copy { padding-right:0; }
+ .x-hero h1,.x-hero.is-both h1 { font-size:var(--fs-5); }
+ .x-hero.has-long-title h1 { font-size:var(--fs-4); }
+ .x-hero .icon-refresh { position:static; justify-self:start; }
+ .eng-band-head,.amg-band-head { display:grid; grid-template-columns:minmax(0,1fr) auto; }
+ .eng-band-head h1,.amg-band-head h1 { grid-column:1 / -1; grid-row:2; }
+ .eng-band-head .icon-refresh,.amg-band-head .icon-refresh { grid-column:2; grid-row:1; }
+}
+@media (max-width:767px) {
+ /* Retain normal card spacing; yield the inset when enlarged text needs the content width. */
+ .glass-app :is(.home-card,.calm-panel,.eng-card,.amg-card-panel,.morning-tile,.figure-tile) { padding:clamp(12px,calc((100cqi - 15rem)/2),1.75rem); }
+ .home-activity-slim { padding-inline:clamp(12px,calc((100cqi - 15rem)/2),1.75rem); }
+ .glass-app .division-panel { padding:clamp(12px,calc((100cqi - 15rem)/2),1.5rem) clamp(12px,calc((100cqi - 15rem)/2),1.75rem); }
+ .glass-app :is(.eng-band,.amg-band) { padding:min(1.5rem,4vw); }
+}

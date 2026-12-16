@@ -34,7 +34,7 @@ code,kbd,.code,.doc-no { font-family:var(--font-mono); font-size:var(--fs-2); ov
 hr { border:0; border-top:1px solid var(--rule); }
 progress { width:100%; height:8px; accent-color:var(--section); }
 table { width:100%; border-collapse:collapse; text-align:left; }
-th,td { padding:.8rem; border-bottom:1px solid var(--rule); vertical-align:top; overflow-wrap:anywhere; }
+th,td { padding:.8rem; border-bottom:1px solid var(--rule); vertical-align:top; overflow-wrap:normal; }
 th { font-size:var(--fs-2); font-weight:650; color:var(--text-muted); background:var(--sheet); }
 thead th { position:sticky; top:0; z-index:1; }
 dl { margin:0; }

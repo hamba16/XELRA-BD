@@ -132,6 +132,7 @@ test("procurement limits records, actions, exports and draft types to procuremen
   await expect(host.getByLabel("Record type", { exact: true })).toHaveValue("requisition");
   expect(await host.getByLabel("Record type", { exact: true }).locator("option").evaluateAll(options => options.map(option => (option as HTMLOptionElement).value))).toEqual(["requisition", "purchase-order", "supplier-bill"]);
   await host.getByLabel("Title", { exact: true }).fill("Procurement draft kept");
+  await host.getByLabel('Export visible records format').selectOption('csv');
   const downloadPromise = page.waitForEvent("download");
   await host.getByRole("button", { name: "Export visible records", exact: true }).click();
   const download = await downloadPromise;

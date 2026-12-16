@@ -11,7 +11,7 @@ export function PageHero({ tone, eyebrow, title, subtitle, stats = [], onRefresh
   /** Figures only: the page title stays for screen readers but no heading or description is shown. */
   quiet?: boolean;
 }) {
-  return <section className={`x-hero is-${tone}${stats.length ? "" : " no-stats"}${quiet ? " is-quiet" : ""} ${className}`.trim()} aria-label={`${title} overview`}>
+  return <section className={`x-hero is-${tone}${stats.length ? "" : " no-stats"}${quiet ? " is-quiet" : ""}${/\S{13}/.test(title) ? " has-long-title" : ""} ${className}`.trim()} aria-label={`${title} overview`}>
     {quiet ? <h1 className="visually-hidden">{title}</h1> : <div className="x-hero-copy">
       <p className="eyebrow">{eyebrow}</p>
       <h1>{title}</h1>

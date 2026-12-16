@@ -139,9 +139,9 @@ function Projects(props: Props) {
             const h = health(p), pct = p.budget_ugx ? Math.min(100, Math.round(p.actual_ugx / p.budget_ugx * 100)) : 0, tone = DIVISION_TONE[p.division] || "neutral";
             return <button key={p.code} type="button" className="calm-tr projects-grid" aria-pressed={selected === p.code} onClick={() => setSelected(p.code)}>
               <span className="calm-name"><strong><span className={`code is-${tone}`}>{p.code}</span> {p.title}</strong><small>{DIVISION_NAME[p.division] || p.division} · <CountryChip country={p.country_code} /></small></span>
-              <span className="calm-hide-narrow calm-bar-cell"><small>{p.progress}%</small><span className={`calm-bar is-${tone}`} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, p.progress)} aria-label={`${p.code} progress`}><i style={{ width: `${Math.min(100, p.progress)}%` }} /></span></span>
-              <span className="calm-hide-narrow calm-bar-cell"><small>{pct}%</small><span className="calm-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={`${p.code} budget spent`}><i style={{ width: `${pct}%` }} /></span></span>
-              <span><Chip tone={h.key}>{h.text}</Chip></span>
+              <span className="calm-hide-narrow calm-bar-cell"><span className="record-cell-label">Progress</span><small>{p.progress}%</small><span className={`calm-bar is-${tone}`} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, p.progress)} aria-label={`${p.code} progress`}><i style={{ width: `${Math.min(100, p.progress)}%` }} /></span></span>
+              <span className="calm-hide-narrow calm-bar-cell"><span className="record-cell-label">Spend</span><small>{pct}%</small><span className="calm-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={`${p.code} budget spent`}><i style={{ width: `${pct}%` }} /></span></span>
+              <span><span className="record-cell-label">Health</span><Chip tone={h.key}>{h.text}</Chip></span>
             </button>;
           })}
         </div> : tab === "active" ? <EmptyState {...WORKSPACE_EMPTY_STATES.projects} /> : <p className="calm-empty">No completed projects yet. Complete the agreed milestones and authorised review before closing a project. Its final cost and rating then appear here.</p>}
@@ -278,8 +278,8 @@ function PeopleOverview(props: Props & { selected: string; onSelect: (id: string
           <div className="calm-tr is-head people-grid" aria-hidden="true"><span>Person</span><span>Role</span><span>Status</span></div>
           {people.map(p => <button key={p.id} type="button" className="calm-tr people-grid" aria-pressed={selected === p.id} onClick={() => onSelect(selected === p.id ? "" : p.id)}>
             <span className="calm-name"><strong>{p.full_name}</strong>{p.id === profile.id && <small>You</small>}<small><CountryChip country={p.country_code} /></small></span>
-            <span className="calm-muted">{PRINCIPAL_LABEL[p.principal] || p.principal}</span>
-            <span><Chip tone={p.status === "active" ? "ok" : p.status === "suspended" ? "warn" : "neutral"}>{label(p.status)}</Chip></span>
+            <span className="calm-muted"><span className="record-cell-label">Role</span>{PRINCIPAL_LABEL[p.principal] || p.principal}</span>
+            <span><span className="record-cell-label">Status</span><Chip tone={p.status === "active" ? "ok" : p.status === "suspended" ? "warn" : "neutral"}>{label(p.status)}</Chip></span>
           </button>)}
           {!people.length && <p className="calm-empty">No one matches that name.</p>}
         </div>

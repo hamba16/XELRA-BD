@@ -135,10 +135,10 @@ export default function AssetWorkspace({ backend, data, onOpenDocuments, onOpenP
             const next = daysUntil(a.data?.next_survey);
             return <button type="button" key={a.id} className={`amg-row amg-card${selected === a.id ? ' is-selected' : ''}`} aria-pressed={selected === a.id} onClick={() => setSelected(a.id === selected ? '' : a.id)}>
               <span className="amg-row-name"><strong>{a.title}</strong><small>{a.data?.location || 'Location not recorded'}{a.data?.project ? ` · ${a.data.project}` : ''}</small></span>
-              <span className="amg-row-type">{a.data?.asset_class || 'Asset'}</span>
-              <span><span className={`status ${a.data?.condition || 'closed'}`}>{label(a.data?.condition)}</span></span>
-              <span className="amg-row-value">{ugx(a.data?.value_ugx)}</span>
-              <span className={`amg-row-survey${next !== null && next < 0 ? ' is-overdue' : next !== null && next <= 30 ? ' is-soon' : ''}`}>{surveyText(next)}</span>
+              <span className="amg-row-type"><span className="record-cell-label">Type</span>{a.data?.asset_class || 'Asset'}</span>
+              <span><span className="record-cell-label">Condition</span><span className={`status ${a.data?.condition || 'closed'}`}>{label(a.data?.condition)}</span></span>
+              <span className="amg-row-value"><span className="record-cell-label">Value</span>{ugx(a.data?.value_ugx)}</span>
+              <span className={`amg-row-survey${next !== null && next < 0 ? ' is-overdue' : next !== null && next <= 30 ? ' is-soon' : ''}`}><span className="record-cell-label">Next survey</span>{surveyText(next)}</span>
             </button>;
           })}
         </div>}

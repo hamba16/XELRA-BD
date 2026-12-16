@@ -1793,7 +1793,7 @@ function DesignStylePage() {
       <div className="style-lab-grid">
         <article className="matte"><p className="eyebrow">TYPOGRAPHY</p><h2>Clear operating text</h2><p>Inter is the local UI family. Text remains legible on matte and glass surfaces.</p></article>
         <article className="lg"><p className="eyebrow">GLASS CHROME</p><h2>Navigation layer</h2><button className="btn btn-primary">Primary action</button></article>
-        <article className="matte"><p className="eyebrow">TABLE ROW</p><table><tbody><tr><td>Document number</td><td>Released</td></tr></tbody></table></article>
+        <article className="matte"><p className="eyebrow">TABLE ROW</p><div className="table-wrap" role="region" aria-label="Example document table" tabIndex={0}><table><tbody><tr><td>Document number</td><td>Released</td></tr></tbody></table></div></article>
         <article className="matte"><p className="eyebrow">EMPTY STATE</p><h2>No items to show</h2><p className="muted">Create the first item or change the filters.</p><button className="btn btn-primary">Create item</button></article>
       </div>
     </section>
