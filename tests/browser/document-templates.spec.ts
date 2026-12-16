@@ -1,6 +1,6 @@
 import { test, expect, type Download, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { docxParts } from '../helpers/docx.mjs';
+import { docxParts, docxText } from '../helpers/docx.mjs';
 
 async function login(page: Page, profile = 'test-director') {
   await page.goto('/');
@@ -19,7 +19,8 @@ async function openTemplate(page: Page, title: string) {
 async function downloadedText(download: Download): Promise<string> {
   const path = await download.path();
   expect(path).not.toBeNull();
-  return docxParts(path!)['word/document.xml'];
+  docxParts(path!); // Validate the package separately from the visible text structure.
+  return docxText(path!);
 }
 
 test('template search, blank and edited downloads, and metadata create a document draft', async ({ page }) => {
@@ -38,7 +39,8 @@ test('template search, blank and edited downloads, and metadata create a documen
   expect(blank.suggestedFilename()).toBe('dreniak-limited-management-minutes-blank-template.docx');
   const blankText = await downloadedText(blank);
   expect(blankText).toContain('Management meeting minutes');
-  expect(blankText).toContain('Status: Draft for review');
+  expect(blankText).toContain('Draft for review');
+  expect(blankText).toContain('signature / date');
   expect(blankText).toContain('[assigned when the document draft is created]');
 
   await page.getByRole('button', { name: 'Preview and edit Management meeting minutes template', exact: true }).click();
@@ -171,6 +173,26 @@ test('template download reports unavailable branding and permits retry without l
   const pending = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download DOCX', exact: true }).click();
   expect(await downloadedText(await pending)).toContain('Retain this content.');
+});
+
+test('latest working template is opt-in and never silently replaces saved content', async ({ page }) => {
+  await login(page);
+  await openTemplate(page, 'Purchase order draft');
+  const content = page.getByLabel('Document content', { exact: true });
+  await content.fill('# Existing purchase order\n\nKeep my negotiated wording.');
+  page.once('dialog', dialog => dialog.dismiss());
+  await page.getByRole('button', { name: 'Reset to latest template' }).click();
+  await expect(content).toHaveValue(/Keep my negotiated wording/);
+  page.once('dialog', dialog => dialog.accept());
+  await page.getByRole('button', { name: 'Reset to latest template' }).click();
+  await expect(content).toHaveValue(/\| Quantity \| Unit rate \| Line amount \|/);
+  const preview = page.getByRole('region', { name: 'Branded document preview' });
+  await expect(preview.locator('dl')).not.toHaveCount(0);
+  await expect(preview.getByRole('columnheader', { name: 'Quantity', exact: true })).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 812 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  const axe = await new AxeBuilder({ page }).analyze();
+  expect(axe.violations.filter(violation => ['critical', 'serious'].includes(violation.impact || ''))).toEqual([]);
 });
 
 test('financial reports default to branded Word and retain an explicit CSV data option', async ({ page }) => {

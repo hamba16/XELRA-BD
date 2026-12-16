@@ -118,11 +118,14 @@ function TemplateEditor({ template, profileId, headingRef, onUse, onDownload, on
     <p>{template.description}</p>
     <details className="document-content-editor"><summary>Edit document content</summary>
       <label htmlFor={`${editorId}-content`}>Document content</label><textarea id={`${editorId}-content`} value={outline} rows={18} aria-describedby={`${editorId}-help ${editorId}-size`} onChange={event => setOutline(event.target.value)} />
-      <p id={`${editorId}-help`} className="muted">Replace bracketed prompts with verified details. Existing heading, list and table notation is converted into Word formatting.</p>
+      <p id={`${editorId}-help`} className="muted">Replace bracketed prompts with verified details. Duplicate table rows for additional items and explain any fields marked not applicable. Headings, lists and tables become editable Word formatting.</p>
     </details>
     <p id={`${editorId}-size`} className={tooLong ? 'error' : 'muted'}>{bytes.toLocaleString()} bytes in the full document.{tooLong ? ' Maximum 256 KB. Split the document before continuing.' : bytes > DOCUMENT_EXCERPT_BYTES ? ' A short catalogue summary will be used for the 4 KB excerpt; the DOCX keeps the complete content.' : ''}</p>
     <div className="actions">
       <button type="button" disabled={downloading || tooLong || !outline.trim()} onClick={() => void onDownload(template, outline, false)}>{downloading ? 'Preparing DOCX…' : 'Download DOCX'}</button>
+      <button type="button" disabled={downloading} onClick={() => {
+        if (outline === templateOutline(template) || window.confirm('Replace this working copy with the latest blank template? Download your current edits first if you need to keep them.')) setOutline(templateOutline(template));
+      }}>Reset to latest template</button>
       {onUse && <button type="button" className="primary" disabled={tooLong || !outline.trim()} onClick={() => onUse(template, outline)}>Use template</button>}
     </div>
     {onUse ? <p className="muted">Use template opens the document metadata and keeps the complete working copy. Saved draft edits are resumed. Download the branded DOCX and attach it to the numbered draft before review.</p>

@@ -22,13 +22,20 @@ test('the catalogue covers core business workflows with usable blank outlines', 
     assert.match(outline, /\[assigned when the document draft is created\]/);
     assert.ok(template.sections.length >= 3);
     assert.ok(templates.documentExcerptBytes(templates.templateDraft(template).p_excerpt) <= templates.DOCUMENT_EXCERPT_BYTES, `${template.id} summary must fit the backend excerpt limit`);
-    for (const heading of ['Completion brief', 'Evidence and attachment schedule', 'Actions, exceptions and follow-up', 'Preparation, review and issue']) assert.ok(outline.includes(heading), `${template.id}: ${heading}`);
+    assert.match(outline, /## Preparation and review/);
+    assert.match(outline, /signature \/ date/);
+    assert.match(outline, /Pending authorised workflow decision/);
+    assert.doesNotMatch(outline, /## Completion brief|## Actions, exceptions and follow-up/, 'generic padding must not replace the working record');
+    for (const [heading, body] of template.sections) {
+      assert.ok(heading.trim() && body.trim(), template.id);
+      assert.ok(outline.includes(heading) && outline.includes(body), `${template.id}: preserve its actual working content`);
+    }
     assert.doesNotMatch(outline, /https?:\/\/|DRN-(ENG|AMG|COR)-|\b\d+(?:\.\d+)?%|\b(?:UGX|USD)\s*\d/i, 'blank resources do not assign document numbers, destinations or financial assumptions');
   }
 });
 
 test('template discovery combines category, title and workflow terms without changing the catalogue', () => {
-  assert.deepEqual(templates.filterDocumentTemplates('  SITE   inspection ').map(template => template.id), ['site-inspection', 'site-diary', 'site-instruction', 'engineering-method-statement']);
+  assert.deepEqual(templates.filterDocumentTemplates('  SITE   inspection ').map(template => template.id), ['site-inspection', 'contractor-method', 'site-diary', 'engineering-method-statement']);
   assert.deepEqual(templates.filterDocumentTemplates('custody', 'Engineering').map(template => template.id), ['material-test-report']);
   assert.ok(templates.filterDocumentTemplates('custody', 'Asset Management').some(template => template.id === 'asset-custody'));
   assert.ok(templates.filterDocumentTemplates('receipt', 'Finance').some(template => template.id === 'invoice-check'));

@@ -433,6 +433,11 @@ html[data-theme="dark"] .entry-symbol-light { display:none; }
 .document-preview th,.document-preview td { background:var(--brand-white); color:var(--brand-ink); border:1px solid var(--indigo-200); }
 .document-preview th { background:var(--indigo-50); }
 .document-preview footer { border-top:1px solid var(--indigo-200); margin-top:2rem; padding-top:1rem; font-size:var(--fs-1); }
+.document-preview-fields { margin:0 0 1rem; border-top:1px solid var(--indigo-200); }
+.document-preview-fields > div { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2fr); border-bottom:1px solid var(--indigo-200); padding:.45rem 0; gap:.75rem; }
+.document-preview-fields dt { color:var(--brand-indigo); font-weight:600; }
+.document-preview-fields dd { margin:0; }
+.document-preview-checklist { padding-left:0; list-style:none; }
 @media (max-width:1000px) { .dashboard-split { grid-template-columns:minmax(0,1fr); } }
 
 /* Content columns respond to their workspace width, including the space taken by the rail. */
