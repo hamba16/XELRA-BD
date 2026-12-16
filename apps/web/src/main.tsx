@@ -7,6 +7,7 @@ import {
   type Approval,
 } from "../../../packages/lab/src/ui/ApprovalCard";
 import { OverviewPanels } from "./design/OverviewPanels";
+import { WorkspaceStatus } from "./design/WorkspaceStatus";
 import { InboxDashboard } from "./InboxDashboard";
 import { CommandPalette, type PaletteCommand } from "./design/CommandPalette";
 import { type Command } from "../../../packages/lab/src/ui/commands";
@@ -651,6 +652,8 @@ function App() {
   }, [message]);
   const railNav = useRef<HTMLElement | null>(null);
   const railPill = useRailPill(railNav, [page, sidebarCollapsed, navItems.length, data?.profile.id]);
+  if (authEnabled && identity.isLoading)
+    return <WorkspaceStatus loading title="Checking your session…" description="Please wait while we connect you to XELRA." />;
   if (!backend || identity.isPasswordRecovery)
     return (
       <div className="signin glass-signin">
@@ -821,12 +824,15 @@ function App() {
     );
   if (!data)
     return (
-      <main className="loading">
-        <h1>XELRA</h1>
-        <p role="status">{loading ? "Opening your workspace…" : error}</p>
-        {!loading && <button onClick={() => void refresh()}>Try again</button>}
-        <button onClick={() => void signOut()}>Sign out</button>
-      </main>
+      <WorkspaceStatus
+        loading={loading || !error}
+        title={loading || !error ? "Opening your workspace…" : "We couldn’t open your workspace"}
+        description={loading || !error ? "Getting your projects, records and activity ready." : error}
+        actions={<>
+          {!loading && error && <button className="primary" onClick={() => void refresh()}>Try again</button>}
+          <button onClick={() => void signOut()}>Sign out</button>
+        </>}
+      />
     );
   const inLens = (r: { division: Division }) =>
     lens === "combined" || r.division === (lens === "eng" ? "ENG" : "AMG");
